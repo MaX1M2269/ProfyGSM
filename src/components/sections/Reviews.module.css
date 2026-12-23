@@ -1,0 +1,87 @@
+.reviews {
+  row-gap: clamp(3rem, 6vw, 7rem);
+  padding-top: var(--section);
+}
+
+.title {
+  grid-column: 1 / 11;
+  font-size: var(--display-m);
+  font-stretch: var(--expanded);
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+}
+
+.featured {
+  grid-column: 1 / 8;
+}
+
+.featured p {
+  font-size: clamp(1.5rem, 2.5vw, 3.25rem);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  text-wrap: pretty;
+}
+
+.rest {
+  display: grid;
+  grid-column: 9 / 13;
+  gap: var(--s6);
+  align-content: start;
+}
+
+.reviews figcaption {
+  margin-top: var(--s2);
+  color: var(--navy-soft);
+  font-size: var(--small);
+}
+
+/* The padding makes the name easy to tap without moving anything. */
+.reviews figcaption a {
+  padding-block: 0.9rem;
+  color: var(--navy);
+  font-weight: 700;
+  text-underline-offset: 0.2em;
+}
+
+.source {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 0 var(--s4);
+  color: var(--navy-soft);
+  font-size: var(--small);
+}
+
+.source a {
+  color: var(--navy);
+}
+
+@media (max-width: 1023px) {
+  .title,
+  .featured,
+  .rest {
+    grid-column: 1 / -1;
+  }
+
+  .rest {
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--gutter);
+  }
+}
+
+@media (max-width: 640px) {
+  .reviews {
+    row-gap: var(--s4);
+  }
+
+  .featured p {
+    font-size: 1.375rem;
+  }
+
+  .rest {
+    grid-template-columns: 1fr;
+    gap: var(--s4);
+  }
+}

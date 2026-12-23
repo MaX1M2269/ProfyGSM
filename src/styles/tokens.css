@@ -1,0 +1,61 @@
+:root {
+  /* Sampled from raw_GSM: the uniform patch, the logo and the wall sign. */
+  --navy: #212756;
+  --bench: #f3f6f9;
+  --yellow: #fdf100; /* the logo and small active accents only; never text on light */
+  --blue: #00a0e1; /* text on it is always --navy (4.78:1), never white (2.95:1) */
+  --sign: #0049b7;
+
+  --navy-soft: #4d547f; /* secondary text on --bench, 6.8:1 */
+  --bench-deep: #e1e8ee;
+  --white: #ffffff;
+
+  /* Type: one family, Archivo. Width is a style choice and is never animated. */
+  --expanded: 125%;
+  --condensed: 62%;
+  --display-xl: clamp(3.5rem, 11.9vw, 17rem);
+  --display-l: clamp(2.75rem, 7.6vw, 10rem);
+  --display-m: clamp(2rem, 4.2vw, 5.25rem);
+  --title: clamp(1.5rem, 2.1vw, 2.5rem);
+  --lead: clamp(1.125rem, 1.45vw, 1.625rem);
+  --body: clamp(1rem, 1.12vw, 1.25rem);
+  --small: clamp(0.875rem, 0.95vw, 1.0625rem);
+
+  /* Space, on an 8px base */
+  --s1: 0.5rem;
+  --s2: 1rem;
+  --s3: 1.5rem;
+  --s4: 2rem;
+  --s6: 3rem;
+  --s8: 4rem;
+  --s12: 6rem;
+  --section: clamp(6rem, 12vw, 13rem);
+  /* Never narrower than a notch or rounded corner. */
+  --margin: max(clamp(1.25rem, 3.4vw, 5rem), env(safe-area-inset-left), env(safe-area-inset-right));
+  --gutter: clamp(1rem, 1.7vw, 2.25rem);
+
+  --ease-lock: cubic-bezier(0.2, 0.9, 0.25, 1);
+  --ease-open: cubic-bezier(0.7, 0, 0.2, 1);
+}
+
+/*
+ * Breakpoints used across the site:
+ *   phone            up to 640px
+ *   tablet           641px to 1023px
+ *   short landscape  height up to 500px (a phone on its side)
+ */
+@media (max-width: 640px) {
+  :root {
+    --display-xl: 15vw;
+    --display-l: 12.2vw;
+    --display-m: 8.6vw;
+    --section: 5.5rem;
+  }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  :root {
+    --display-xl: 9.6vw;
+    --section: 4.5rem;
+  }
+}

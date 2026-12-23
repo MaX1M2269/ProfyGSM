@@ -1,0 +1,52 @@
+.dialog {
+  width: min(36rem, calc(100vw - 2 * var(--margin)));
+  margin: auto;
+  padding: 0;
+  border: 0;
+  background: var(--bench);
+  color: var(--navy);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dialog[open] {
+    animation: arrive 260ms var(--ease-lock);
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(1.5rem);
+  }
+}
+
+.dialog:focus {
+  outline: none;
+}
+
+/* The panel behind uses yellow rings; on this light surface they would be faint. */
+.dialog[open] :focus-visible {
+  outline-color: var(--sign);
+}
+
+.dialog::backdrop {
+  background: rgb(33 39 86 / 0.72);
+}
+
+.body {
+  display: grid;
+  gap: var(--s3);
+  padding: clamp(1.75rem, 3vw, 3rem);
+}
+
+.body h3 {
+  font-size: var(--title);
+  font-stretch: var(--expanded);
+  line-height: 1.1;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2) var(--s4);
+}

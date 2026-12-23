@@ -1,0 +1,130 @@
+@import "../styles/tokens.css";
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+* {
+  margin: 0;
+}
+
+html {
+  text-size-adjust: 100%;
+  background: var(--bench);
+}
+
+/* Set by the intro script after load, so a deep link jumps straight to its section. */
+html[data-smooth] {
+  scroll-behavior: smooth;
+}
+
+body {
+  /* clip, not hidden: hidden would break sticky and scroll timelines */
+  overflow-x: clip;
+  background: var(--bench);
+  color: var(--navy);
+  font-family: var(--font-archivo), system-ui, sans-serif;
+  font-size: var(--body);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Anything that pokes out sideways would make a phone zoom the whole page out. */
+main {
+  overflow-x: clip;
+}
+
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+img {
+  height: auto;
+}
+
+h1,
+h2,
+h3,
+p,
+blockquote {
+  text-wrap: pretty;
+}
+
+h1,
+h2,
+h3 {
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+ul,
+ol,
+dl,
+dd {
+  padding: 0;
+  list-style: none;
+}
+
+a {
+  color: inherit;
+}
+
+a,
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid var(--sign);
+  outline-offset: 4px;
+}
+
+::selection {
+  background: var(--navy);
+  color: var(--white);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--gutter);
+  padding-inline: var(--margin);
+}
+
+.skip {
+  position: absolute;
+  z-index: 50;
+  top: var(--s2);
+  left: var(--s2);
+  padding: var(--s1) var(--s2);
+  background: var(--navy);
+  color: var(--white);
+  transform: translateY(-200%);
+}
+
+.skip:focus {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-smooth] {
+    scroll-behavior: auto;
+  }
+}

@@ -1,0 +1,217 @@
+/* Navy text only on this blue: white would fall to 2.95:1. */
+.partner {
+  align-items: center;
+  padding-block: clamp(5rem, 9vw, 10rem);
+  background: var(--blue);
+  color: var(--navy);
+}
+
+.copy {
+  grid-column: 1 / 7;
+}
+
+.copy h3 {
+  font-size: var(--display-l);
+  font-stretch: var(--expanded);
+  letter-spacing: -0.045em;
+  line-height: 0.95;
+}
+
+.copy p {
+  margin-top: var(--s4);
+  max-width: 30ch;
+  font-size: var(--title);
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.kiosk {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  grid-column: 7 / 13;
+  align-items: flex-start;
+  justify-content: flex-end;
+}
+
+.body {
+  position: relative;
+  z-index: 1;
+  padding: 1.75rem 1.75rem 4.5rem;
+  border-radius: 1.75rem 0 0 0;
+  background: var(--navy);
+}
+
+.window {
+  display: grid;
+  place-items: center;
+  width: 17.5rem;
+  height: 24.5rem;
+  border-radius: 0.5rem;
+  background: #f6f6f6; /* the animation's own backdrop, so its edges vanish */
+}
+
+.window img {
+  width: 178px;
+  height: 320px;
+}
+
+.slot {
+  position: absolute;
+  right: 1.75rem;
+  bottom: 1.9rem;
+  left: 1.75rem;
+  height: 0.5rem;
+  border-radius: 1rem;
+  background: #0f1335;
+}
+
+/* The printer head joins the terminal's body; the paper feeds down from it. */
+.printer {
+  width: clamp(17rem, 24vw, 25rem);
+  padding: 1.75rem 1rem 0 0.75rem;
+  overflow: clip;
+  background: linear-gradient(var(--navy) 0 0) top / 100% 1.75rem no-repeat;
+  border-radius: 0 0.75rem 0 0;
+}
+
+.receipt {
+  position: relative;
+  z-index: -1;
+  padding: 2rem 2rem 2.75rem;
+  background: var(--white);
+  --tooth: 0.7rem;
+  mask:
+    linear-gradient(#000 0 0) top / 100% calc(100% - var(--tooth)) no-repeat,
+    conic-gradient(from -45deg at 50% 100%, #000 0 90deg, transparent 0) bottom / calc(2 * var(--tooth)) var(--tooth)
+      repeat-x;
+}
+
+.receiptHead {
+  font-size: var(--title);
+  font-stretch: var(--condensed);
+  font-weight: 700;
+}
+
+.receipt ul {
+  margin-top: var(--s2);
+}
+
+.receipt li {
+  display: flex;
+  flex-direction: column;
+  padding-block: 0.6rem;
+  border-top: 1.5px dashed rgb(33 39 86 / 0.35);
+  font-size: var(--small);
+  line-height: 1.35;
+}
+
+.service {
+  font-size: var(--body);
+  font-weight: 700;
+}
+
+.printer[data-phase="armed"] .receipt {
+  transform: translateY(-101%);
+}
+
+/* Prints line by line: a short feed, a short stop. */
+.printer[data-phase="run"] .receipt {
+  animation: print 1700ms linear both;
+}
+
+@keyframes print {
+  0% {
+    transform: translateY(-101%);
+  }
+  8%,
+  14% {
+    transform: translateY(-82%);
+  }
+  22%,
+  28% {
+    transform: translateY(-68%);
+  }
+  36%,
+  42% {
+    transform: translateY(-54%);
+  }
+  50%,
+  56% {
+    transform: translateY(-40%);
+  }
+  64%,
+  70% {
+    transform: translateY(-26%);
+  }
+  78%,
+  84% {
+    transform: translateY(-13%);
+  }
+  94%,
+  100% {
+    transform: none;
+  }
+}
+
+/* Below this width the terminal would run into the headline. */
+@media (max-width: 1100px) {
+  .copy,
+  .kiosk {
+    grid-column: 1 / -1;
+  }
+
+  .copy p {
+    max-width: 38ch;
+  }
+
+  .kiosk {
+    justify-content: flex-start;
+    margin-top: var(--s6);
+  }
+}
+
+/* The receipt comes out underneath, as wide as a phone allows. */
+@media (max-width: 640px) {
+  .partner {
+    padding-block: 4.5rem;
+  }
+
+  .kiosk {
+    flex-direction: column;
+    align-items: stretch;
+    margin-top: var(--s4);
+  }
+
+  .body {
+    padding: 1.25rem;
+    border-radius: 1.5rem 1.5rem 0.75rem 0.75rem;
+  }
+
+  .window {
+    width: 100%;
+    height: 21.5rem;
+  }
+
+  .slot {
+    display: none;
+  }
+
+  .printer {
+    width: auto;
+    padding: 0 1.25rem;
+    background: none;
+    border-radius: 0;
+  }
+
+  .receipt {
+    padding: var(--s3) var(--s3) 2.25rem;
+  }
+
+  .receipt li {
+    flex-flow: row wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0 var(--s2);
+  }
+}

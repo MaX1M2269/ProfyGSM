@@ -1,0 +1,189 @@
+.intro {
+  row-gap: var(--s4);
+  align-items: end;
+  padding-top: var(--section);
+}
+
+.title {
+  grid-column: 1 / 9;
+  font-size: var(--display-l);
+  font-stretch: var(--expanded);
+  letter-spacing: -0.045em;
+  line-height: 0.95;
+}
+
+.lead {
+  grid-column: 9 / 13;
+  font-size: var(--lead);
+  line-height: 1.4;
+}
+
+.bench {
+  position: relative;
+  margin-top: var(--section);
+}
+
+.benchFrame {
+  height: clamp(32rem, 88vh, 68rem);
+  overflow: clip;
+  view-timeline-name: --bench;
+}
+
+.benchPhoto {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 45%;
+}
+
+/* A block of the page cut into the photo, so the text never sits on it. */
+.benchCopy {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: min(100%, 44vw);
+  padding: clamp(2rem, 4vw, 5rem) clamp(2rem, 4vw, 5rem) 0 var(--margin);
+  background: var(--bench);
+}
+
+.benchCopy h3,
+.pair h3,
+.accessories h3 {
+  font-size: var(--display-m);
+  font-stretch: var(--expanded);
+  letter-spacing: -0.04em;
+}
+
+.benchCopy p,
+.pair p,
+.accessories p {
+  margin-top: var(--s3);
+  max-width: 34ch;
+  font-size: var(--lead);
+  line-height: 1.45;
+}
+
+.pair {
+  row-gap: var(--s8);
+  padding-top: clamp(4rem, 8vw, 9rem);
+}
+
+.software {
+  grid-column: 1 / 6;
+}
+
+.unlocking {
+  grid-column: 7 / 13;
+}
+
+.accessories {
+  align-items: end;
+  padding-top: var(--section);
+  padding-right: 0;
+}
+
+.accessoriesCopy {
+  grid-column: 1 / 5;
+}
+
+.wall {
+  grid-column: 5 / 13;
+  width: 100%;
+  aspect-ratio: 1.62;
+  object-fit: cover;
+  object-position: 50% 30%;
+}
+
+.brands {
+  row-gap: var(--s3);
+  padding-block: clamp(4rem, 8vw, 9rem) var(--section);
+}
+
+.brandsLead {
+  grid-column: 1 / 4;
+  font-weight: 600;
+}
+
+.brandList {
+  grid-column: 4 / 13;
+  font-size: var(--display-m);
+  font-stretch: var(--condensed);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.12;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .benchPhoto {
+      animation: drift linear both;
+      animation-timeline: --bench;
+    }
+  }
+}
+
+@keyframes drift {
+  from {
+    transform: translateY(-6%) scale(1.14);
+  }
+  to {
+    transform: translateY(6%) scale(1.14);
+  }
+}
+
+@media (max-width: 640px) {
+  .title,
+  .lead,
+  .software,
+  .unlocking,
+  .accessoriesCopy,
+  .wall,
+  .brandsLead,
+  .brandList {
+    grid-column: 1 / -1;
+  }
+
+  .intro {
+    row-gap: var(--s3);
+  }
+
+  .benchFrame {
+    height: min(62svh, 112vw);
+  }
+
+  /* Still cut into the photo, as on desktop. */
+  .benchCopy {
+    position: relative;
+    width: 88%;
+    margin-top: -4rem;
+    padding: var(--s4) var(--s2) 0 var(--margin);
+  }
+
+  .benchCopy p,
+  .pair p,
+  .accessories p {
+    margin-top: var(--s2);
+  }
+
+  .pair {
+    row-gap: var(--s6);
+    padding-top: var(--s8);
+  }
+
+  .accessories {
+    row-gap: var(--s4);
+    padding-right: var(--margin);
+  }
+
+  .wall {
+    width: calc(100% + 2 * var(--margin));
+    max-width: none;
+    margin-inline: calc(-1 * var(--margin));
+    aspect-ratio: 1.15;
+  }
+
+  .brands {
+    row-gap: var(--s2);
+    padding-top: var(--s6);
+  }
+}

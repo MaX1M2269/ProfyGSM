@@ -1,0 +1,173 @@
+.hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: max(100svh, 34rem);
+  padding: var(--s4) var(--margin) clamp(2rem, 4.5svh, 4rem);
+  overflow: clip;
+}
+
+.lens {
+  position: absolute;
+  top: -14svh;
+  right: -9vw;
+  width: min(66vw, 104svh);
+}
+
+.photo {
+  object-fit: cover;
+  /* Keeps the light, blurred corner behind the title so it stays readable. */
+  object-position: 0% 50%;
+}
+
+.logo {
+  position: relative;
+  width: clamp(3.5rem, 5vw, 6rem);
+}
+
+.copy {
+  position: relative;
+}
+
+.name,
+.tagline {
+  display: block;
+}
+
+.name {
+  margin-left: -0.05em;
+  font-size: var(--display-xl);
+  font-stretch: var(--expanded);
+  font-weight: 800;
+  line-height: 0.86;
+  letter-spacing: -0.05em;
+}
+
+.tagline {
+  margin-top: 0.55em;
+  font-size: var(--display-m);
+  font-weight: 500;
+  letter-spacing: -0.035em;
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3) var(--s6);
+  margin-top: clamp(1.25rem, 3svh, 2.5rem);
+}
+
+.motto {
+  font-size: var(--lead);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s4);
+}
+
+/* As the intro opens, the lens underneath comes to rest. */
+:global(html[data-intro="play"]) .lens {
+  animation: focus 560ms var(--ease-lock) 900ms both;
+}
+
+@keyframes focus {
+  from {
+    transform: rotate(-24deg) scale(0.88);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    .photo {
+      animation: magnify linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 100svh;
+    }
+
+    .lens :global([data-lens-ring]) {
+      animation: turn linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 100svh;
+    }
+  }
+}
+
+@keyframes magnify {
+  to {
+    transform: scale(1.14);
+  }
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(140deg);
+  }
+}
+
+/* Upright screens: the lens hangs from the title instead of the top, so the two meet at any height. */
+@media (max-width: 1200px) and (orientation: portrait) {
+  .hero {
+    --copy: clamp(13rem, 24vw, 16rem);
+    --overhang: -14vw;
+  }
+
+  .lens {
+    top: auto;
+    right: var(--overhang);
+    bottom: var(--copy);
+    width: min(130vw, calc(100svh - var(--copy) - 5rem));
+  }
+}
+
+@media (max-width: 640px) {
+  .hero {
+    --copy: 16.75rem;
+    --overhang: -32vw;
+    padding-block: 1.5rem 1rem;
+  }
+
+  .tagline {
+    margin-top: 0.45em;
+  }
+
+  .foot {
+    display: grid;
+    gap: var(--s2);
+    margin-top: 0.9rem;
+  }
+
+  /* Stacked on the left: the dial rests in the lower right corner. */
+  .actions {
+    display: grid;
+    gap: 0.25rem;
+    justify-items: start;
+  }
+}
+
+/* Low and wide: title and lens sit side by side, clear of each other. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .hero {
+    min-height: 100svh;
+    padding-block: 1.25rem;
+  }
+
+  .lens {
+    top: -20svh;
+    right: -18vw;
+    width: min(66vw, 94svh);
+  }
+
+  .tagline {
+    margin-top: 0.35em;
+  }
+
+  .foot {
+    gap: var(--s2) var(--s3);
+    margin-top: 0.75rem;
+  }
+}

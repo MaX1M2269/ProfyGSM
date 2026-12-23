@@ -1,0 +1,181 @@
+/*
+ * 1.46s in total: the two ring halves spin in against each other and lock
+ * (0 to 0.7s), the monogram and name settle, the mark holds, then the ring
+ * opens like an aperture onto the page (0.9 to 1.46s).
+ * Transform and opacity only.
+ */
+.intro {
+  --logo: 36vmin;
+  --open-at: 900ms;
+  --open-for: 560ms;
+  --ease-out-zoom: cubic-bezier(0.75, 0, 0.7, 0.35);
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+  display: none;
+  overflow: clip;
+  contain: strict;
+}
+
+@media (orientation: portrait) {
+  .intro {
+    --logo: 50vmin;
+  }
+}
+
+:global(html[data-intro]) .intro {
+  display: block;
+}
+
+/* Skipped: get out of the way at once. */
+:global(html[data-intro="leave"]) .intro {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms linear;
+}
+
+/* A navy frame with a round hole, the size of the ring. Scaling it opens the page. */
+.iris {
+  --hole: calc(var(--logo) * 0.46);
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at center, transparent calc(var(--hole) - 0.5px), var(--navy) var(--hole));
+  animation: open var(--open-for) var(--ease-out-zoom) var(--open-at) both;
+}
+
+/* Fills the hole until the ring is ready to open. */
+.shutter {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(var(--logo) * 0.94);
+  height: calc(var(--logo) * 0.94);
+  margin: calc(var(--logo) * -0.47) 0 0 calc(var(--logo) * -0.47);
+  border-radius: 50%;
+  background: var(--navy);
+  animation: vanish 140ms linear var(--open-at) both;
+}
+
+/* Drawn at twice the size it is shown, so it stays sharp while it grows. */
+.logo {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(var(--logo) * 2);
+  height: calc(var(--logo) * 2);
+  margin: calc(var(--logo) * -1) 0 0 calc(var(--logo) * -1);
+  animation: open-logo var(--open-for) var(--ease-out-zoom) var(--open-at) both;
+}
+
+.piece {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Takes over from the spinning halves once they have locked over it. */
+.ring {
+  animation: appear 1ms linear 820ms both;
+}
+
+.yellow {
+  animation:
+    spin-yellow 700ms var(--ease-lock) both,
+    vanish 160ms linear var(--open-at) forwards;
+}
+
+.blue {
+  animation:
+    spin-blue 700ms var(--ease-lock) both,
+    vanish 160ms linear var(--open-at) forwards;
+}
+
+.monogram {
+  animation:
+    settle 420ms var(--ease-lock) 300ms both,
+    vanish 160ms linear var(--open-at) forwards;
+}
+
+.wordmark {
+  animation:
+    appear 180ms linear 560ms both,
+    vanish 120ms linear var(--open-at) forwards;
+}
+
+@keyframes spin-yellow {
+  from {
+    opacity: 0;
+    transform: rotate(-300deg) scale(0.86);
+  }
+  18% {
+    opacity: 1;
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes spin-blue {
+  from {
+    opacity: 0;
+    transform: rotate(240deg) scale(0.86);
+  }
+  18% {
+    opacity: 1;
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: rotate(-70deg) scale(0.5);
+  }
+  40% {
+    opacity: 1;
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes vanish {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes open {
+  from {
+    transform: scale(1);
+  }
+  92% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: scale(9);
+  }
+}
+
+@keyframes open-logo {
+  from {
+    transform: scale(0.5);
+  }
+  92% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: scale(4.5);
+  }
+}

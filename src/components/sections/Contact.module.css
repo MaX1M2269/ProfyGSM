@@ -1,0 +1,158 @@
+.contact {
+  padding-top: var(--section);
+}
+
+.top h2 {
+  grid-column: 1 / 10;
+  font-size: var(--display-m);
+  font-stretch: var(--expanded);
+  letter-spacing: -0.04em;
+}
+
+.phone {
+  display: block;
+  padding-inline: var(--margin);
+  margin-top: 0.12em;
+  font-size: 24.2vw;
+  font-stretch: var(--condensed);
+  font-weight: 700;
+  line-height: 0.92;
+  letter-spacing: -0.035em;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+@media (hover: hover) {
+  .phone:hover,
+  .email:hover {
+    color: var(--sign);
+  }
+}
+
+.details {
+  align-items: end;
+  padding-top: clamp(3rem, 6vw, 7rem);
+  padding-right: 0;
+}
+
+.address,
+.hours {
+  align-self: start;
+}
+
+.address {
+  grid-column: 1 / 4;
+}
+
+.hours {
+  grid-column: 4 / 7;
+}
+
+.details h3 {
+  margin-bottom: var(--s2);
+  font-size: var(--body);
+  letter-spacing: 0;
+}
+
+.address address {
+  font-size: var(--lead);
+  font-style: normal;
+  line-height: 1.4;
+}
+
+.address p {
+  margin-block: var(--s2) var(--s4);
+  color: var(--navy-soft);
+}
+
+.details .emailTitle {
+  margin-top: var(--s4);
+}
+
+.email,
+.footer a {
+  padding-block: 0.75rem; /* easier to tap, moves nothing */
+}
+
+.email {
+  font-size: var(--lead);
+  text-underline-offset: 0.25em;
+}
+
+.cards {
+  grid-column: 7 / 13;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  object-position: 40% 100%;
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+  padding: var(--s3) var(--margin);
+  background: var(--navy);
+  color: var(--white);
+  font-size: var(--small);
+}
+
+.footer a {
+  text-underline-offset: 0.25em;
+}
+
+.footer :focus-visible {
+  outline-color: var(--yellow);
+}
+
+@media (max-width: 1023px) {
+  .details {
+    row-gap: var(--s6);
+    padding-right: var(--margin);
+  }
+
+  .address {
+    grid-column: 1 / 7;
+  }
+
+  .hours {
+    grid-column: 7 / 13;
+  }
+
+  .cards {
+    grid-column: 1 / -1;
+    width: calc(100% + 2 * var(--margin));
+    max-width: none;
+    margin-inline: calc(-1 * var(--margin));
+    aspect-ratio: 16 / 9;
+  }
+}
+
+@media (max-width: 640px) {
+  .top h2,
+  .address,
+  .hours {
+    grid-column: 1 / -1;
+  }
+
+  .phone {
+    margin-top: var(--s2);
+  }
+
+  .details {
+    padding-top: var(--s4);
+  }
+
+  .cards {
+    aspect-ratio: 5 / 4;
+  }
+
+  /* Room for the dial, which rests over the end of the page. */
+  .footer {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
+    padding-block: var(--s3) calc(var(--s3) + env(safe-area-inset-bottom));
+    padding-right: 7rem;
+  }
+}
