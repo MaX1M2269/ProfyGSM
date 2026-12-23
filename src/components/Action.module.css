@@ -4,8 +4,9 @@
   z-index: 0;
   display: inline-flex;
   align-items: center;
-  min-height: 3.5rem;
-  padding: 0.75rem 1.75rem 0.75rem 2rem;
+  justify-content: center;
+  min-height: 3.25rem;
+  padding: 0.7rem 1.6rem 0.7rem 1.85rem;
   font-size: var(--body);
   font-weight: 600;
   line-height: 1.2;
@@ -56,6 +57,26 @@
 
 .light:focus-visible {
   outline-color: var(--yellow);
+}
+
+/* The same cut corner, drawn as an outline. */
+.line {
+  --fill: var(--navy);
+}
+
+.line::after {
+  position: absolute;
+  z-index: -1;
+  inset: 2px;
+  background: var(--bench);
+  clip-path: polygon(1.03rem 0, 100% 0, 100% 100%, 0 100%, 0 1.31rem);
+  content: "";
+}
+
+@media (hover: hover) {
+  .line:hover::after {
+    background: var(--white);
+  }
 }
 
 .quiet {

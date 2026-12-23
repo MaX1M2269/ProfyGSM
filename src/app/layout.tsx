@@ -21,7 +21,7 @@ export const viewport: Viewport = { themeColor: "#212756", viewportFit: "cover" 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   // The intro script sets data-intro on this element before React loads.
   return (
-    <html lang="ro" className={archivo.variable} data-scroll-behavior="smooth" suppressHydrationWarning>
+    <html lang="ro" className={archivo.variable} suppressHydrationWarning>
       <body>
         <Intro />
         {children}

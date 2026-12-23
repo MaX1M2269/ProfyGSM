@@ -42,6 +42,7 @@ export const sections = [
   { id: "servicii", label: "Servicii" },
   { id: "despre-noi", label: "Despre noi" },
   { id: "noutati", label: "Noutăți" },
+  { id: "startpay", label: "StartPay" },
   { id: "contact", label: "Contact" },
 ] as const;
 

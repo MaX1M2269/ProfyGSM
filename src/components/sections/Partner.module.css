@@ -1,217 +1,123 @@
 /* Navy text only on this blue: white would fall to 2.95:1. */
 .partner {
-  align-items: center;
-  padding-block: clamp(5rem, 9vw, 10rem);
+  padding-block: clamp(3.5rem, 6vw, 6rem);
   background: var(--blue);
   color: var(--navy);
 }
 
-.copy {
-  grid-column: 1 / 7;
+.partner :focus-visible {
+  outline-color: var(--navy);
 }
 
-.copy h3 {
-  font-size: var(--display-l);
-  font-stretch: var(--expanded);
-  letter-spacing: -0.045em;
-  line-height: 0.95;
-}
-
-.copy p {
-  margin-top: var(--s4);
-  max-width: 30ch;
-  font-size: var(--title);
-  font-weight: 500;
-  line-height: 1.3;
-}
-
-.kiosk {
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  grid-column: 7 / 13;
-  align-items: flex-start;
-  justify-content: flex-end;
-}
-
-.body {
-  position: relative;
-  z-index: 1;
-  padding: 1.75rem 1.75rem 4.5rem;
-  border-radius: 1.75rem 0 0 0;
-  background: var(--navy);
-}
-
-.window {
+/* Three services, the terminal, three services. The list stays one list in the document. */
+.layout {
   display: grid;
-  place-items: center;
-  width: 17.5rem;
-  height: 24.5rem;
-  border-radius: 0.5rem;
-  background: #f6f6f6; /* the animation's own backdrop, so its edges vanish */
-}
-
-.window img {
-  width: 178px;
-  height: 320px;
-}
-
-.slot {
-  position: absolute;
-  right: 1.75rem;
-  bottom: 1.9rem;
-  left: 1.75rem;
-  height: 0.5rem;
-  border-radius: 1rem;
-  background: #0f1335;
-}
-
-/* The printer head joins the terminal's body; the paper feeds down from it. */
-.printer {
-  width: clamp(17rem, 24vw, 25rem);
-  padding: 1.75rem 1rem 0 0.75rem;
-  overflow: clip;
-  background: linear-gradient(var(--navy) 0 0) top / 100% 1.75rem no-repeat;
-  border-radius: 0 0.75rem 0 0;
-}
-
-.receipt {
-  position: relative;
-  z-index: -1;
-  padding: 2rem 2rem 2.75rem;
-  background: var(--white);
-  --tooth: 0.7rem;
-  mask:
-    linear-gradient(#000 0 0) top / 100% calc(100% - var(--tooth)) no-repeat,
-    conic-gradient(from -45deg at 50% 100%, #000 0 90deg, transparent 0) bottom / calc(2 * var(--tooth)) var(--tooth)
-      repeat-x;
-}
-
-.receiptHead {
-  font-size: var(--title);
-  font-stretch: var(--condensed);
-  font-weight: 700;
-}
-
-.receipt ul {
+  grid-template-rows: 1fr repeat(3, auto) 1fr;
+  grid-template-columns: 1fr minmax(20rem, 1.1fr) 1fr;
+  row-gap: clamp(0.75rem, 2.4svh, 1.75rem);
+  justify-items: center;
   margin-top: var(--s2);
 }
 
-.receipt li {
-  display: flex;
-  flex-direction: column;
-  padding-block: 0.6rem;
-  border-top: 1.5px dashed rgb(33 39 86 / 0.35);
-  font-size: var(--small);
-  line-height: 1.35;
+.stage {
+  position: relative;
+  grid-area: 1 / 2 / -1 / 3;
+  width: 100%;
+  height: clamp(28rem, 68svh, 48rem);
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
 }
 
-.service {
-  font-size: var(--body);
+.stage:active {
+  cursor: grabbing;
+}
+
+.services {
+  display: contents;
+}
+
+.services li {
+  grid-row: 2;
+  grid-column: 1;
+}
+
+.services li:nth-child(n + 3) {
+  grid-row: 3;
+}
+
+.services li:nth-child(n + 5) {
+  grid-row: 4;
+}
+
+.services li:nth-child(even) {
+  grid-column: 3;
+}
+
+.services button {
+  position: relative;
+  display: grid;
+  gap: 0.15rem;
+  justify-items: center;
+  width: clamp(14rem, 19vw, 17rem);
+  padding: 0.9rem 1rem;
+  text-align: center;
+}
+
+.services button::before {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  background: var(--yellow);
+  clip-path: polygon(1.1rem 0, 100% 0, 100% 100%, 0 100%, 0 1.4rem);
+  opacity: 0;
+  content: "";
+}
+
+.services button[aria-pressed="true"]::before {
+  opacity: 1;
+}
+
+.services span {
+  position: relative;
+  font-size: var(--title);
   font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
 }
 
-.printer[data-phase="armed"] .receipt {
-  transform: translateY(-101%);
+.services small {
+  position: relative;
+  font-size: var(--body);
+  font-weight: 500;
 }
 
-/* Prints line by line: a short feed, a short stop. */
-.printer[data-phase="run"] .receipt {
-  animation: print 1700ms linear both;
-}
-
-@keyframes print {
-  0% {
-    transform: translateY(-101%);
-  }
-  8%,
-  14% {
-    transform: translateY(-82%);
-  }
-  22%,
-  28% {
-    transform: translateY(-68%);
-  }
-  36%,
-  42% {
-    transform: translateY(-54%);
-  }
-  50%,
-  56% {
-    transform: translateY(-40%);
-  }
-  64%,
-  70% {
-    transform: translateY(-26%);
-  }
-  78%,
-  84% {
-    transform: translateY(-13%);
-  }
-  94%,
-  100% {
-    transform: none;
+@media (prefers-reduced-motion: no-preference) {
+  .services button::before {
+    transition: opacity 160ms linear;
   }
 }
 
-/* Below this width the terminal would run into the headline. */
-@media (max-width: 1100px) {
-  .copy,
-  .kiosk {
-    grid-column: 1 / -1;
+@media (max-width: 899px) {
+  .layout {
+    grid-template-rows: auto repeat(3, auto);
+    grid-template-columns: 1fr 1fr;
+    row-gap: var(--s1);
   }
 
-  .copy p {
-    max-width: 38ch;
+  .stage {
+    grid-area: 1 / 1 / 2 / 3;
+    height: clamp(24rem, 52svh, 42rem);
   }
 
-  .kiosk {
-    justify-content: flex-start;
-    margin-top: var(--s6);
+  .services li:nth-child(even) {
+    grid-column: 2;
   }
 }
 
-/* The receipt comes out underneath, as wide as a phone allows. */
 @media (max-width: 640px) {
-  .partner {
-    padding-block: 4.5rem;
-  }
-
-  .kiosk {
-    flex-direction: column;
-    align-items: stretch;
-    margin-top: var(--s4);
-  }
-
-  .body {
-    padding: 1.25rem;
-    border-radius: 1.5rem 1.5rem 0.75rem 0.75rem;
-  }
-
-  .window {
+  .services button {
     width: 100%;
-    height: 21.5rem;
-  }
-
-  .slot {
-    display: none;
-  }
-
-  .printer {
-    width: auto;
-    padding: 0 1.25rem;
-    background: none;
-    border-radius: 0;
-  }
-
-  .receipt {
-    padding: var(--s3) var(--s3) 2.25rem;
-  }
-
-  .receipt li {
-    flex-flow: row wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 0 var(--s2);
+    padding-inline: 0.5rem;
   }
 }

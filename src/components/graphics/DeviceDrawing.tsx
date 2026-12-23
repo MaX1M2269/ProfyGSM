@@ -3,11 +3,12 @@ import type { DeviceId } from "@/content/services";
 import styles from "./DeviceDrawing.module.css";
 
 /**
+ * Shown instead of the 3D models where WebGL is not available.
  * Open-case drawings on a 400 grid. White is the body, navy the line,
  * blue the part we most often work on.
  */
 const drawings: Record<DeviceId, ReactNode> = {
-  phone: (
+  smartphone: (
     <>
       <rect className={styles.body} x="112" y="20" width="176" height="360" rx="30" />
       <rect className={styles.line} x="126" y="34" width="148" height="332" rx="18" />
@@ -88,7 +89,7 @@ const drawings: Record<DeviceId, ReactNode> = {
       <circle className={styles.chip} cx="286" cy="306" r="5" />
     </>
   ),
-  gps: (
+  "audio-tv": (
     <>
       <rect className={styles.body} x="24" y="62" width="244" height="164" rx="18" />
       <rect className={styles.part} x="40" y="78" width="212" height="132" rx="4" />

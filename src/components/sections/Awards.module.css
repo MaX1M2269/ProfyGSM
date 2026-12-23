@@ -1,0 +1,86 @@
+.awards {
+  padding-top: var(--section);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--gutter);
+  align-items: center;
+}
+
+.row li {
+  position: relative;
+  transform: scale(0.84);
+}
+
+.row li[data-side="0"] {
+  z-index: 1;
+  transform: scale(1.1);
+}
+
+.row button {
+  display: block;
+  width: 100%;
+}
+
+.row li:not([data-side="0"]) button {
+  opacity: 0.78;
+}
+
+@media (hover: hover) {
+  .row li:not([data-side="0"]) button:hover {
+    opacity: 1;
+  }
+}
+
+.captions {
+  display: grid;
+  margin-top: clamp(2rem, 3.6vw, 3.5rem);
+  text-align: center;
+}
+
+.captions > div {
+  display: grid;
+  grid-area: 1 / 1;
+  gap: 0.5rem;
+  justify-items: center;
+  opacity: 0;
+}
+
+.captions > div[data-on="true"] {
+  opacity: 1;
+}
+
+.captions h3 {
+  font-size: var(--heading);
+}
+
+.captions p {
+  max-width: 46ch;
+  font-size: var(--lead);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .row li {
+    transition: transform 620ms var(--ease-lock);
+  }
+
+  .row button {
+    transition: opacity 260ms linear;
+  }
+
+  .captions > div {
+    transition: opacity 120ms linear;
+  }
+
+  .captions > div[data-on="true"] {
+    transition: opacity 260ms linear 140ms;
+  }
+}
+
+@media (max-width: 640px) {
+  .row {
+    gap: 0.5rem;
+  }
+}

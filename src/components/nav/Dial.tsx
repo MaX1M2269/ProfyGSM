@@ -7,20 +7,20 @@ import styles from "./Dial.module.css";
 
 const COUNT = sections.length;
 
-/** Five equal arcs on a circle of radius 40, with a gap between them. */
+/** Equal arcs on a circle of radius 40, with a gap between them. */
 const segment = (index: number) => {
   const point = (degrees: number) => {
     const radians = ((degrees - 90) * Math.PI) / 180;
     return `${(50 + 40 * Math.cos(radians)).toFixed(2)} ${(50 + 40 * Math.sin(radians)).toFixed(2)}`;
   };
-  const start = index * (360 / COUNT) + 6;
-  return `M${point(start)}A40 40 0 0 1 ${point(start + 360 / COUNT - 12)}`;
+  const start = index * (360 / COUNT) + 5;
+  return `M${point(start)}A40 40 0 0 1 ${point(start + 360 / COUNT - 10)}`;
 };
 
 /** Labels sit on evenly spaced lines and start where the dial's inner arc meets each line. */
 const labelPosition = (index: number) => {
-  const y = 0.78 - index * 0.16;
-  return { "--i": index, "--x": Math.sqrt(0.86 ** 2 - y ** 2).toFixed(3), "--y": y.toFixed(2) } as React.CSSProperties;
+  const y = 0.83 - index * 0.155;
+  return { "--i": index, "--x": Math.sqrt(0.9 ** 2 - y ** 2).toFixed(3), "--y": y.toFixed(2) } as React.CSSProperties;
 };
 
 export function Dial() {
@@ -28,6 +28,7 @@ export function Dial() {
   const activeIndex = sections.findIndex(({ id }) => id === active);
   const [open, setOpen] = useState(false);
   const nav = useRef<HTMLElement>(null);
+  const leaving = useRef(0);
   const button = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -54,10 +55,18 @@ export function Dial() {
       className={styles.dial}
       data-open={open}
       aria-label="Secțiuni"
-      onPointerEnter={(event) => event.pointerType === "mouse" && setOpen(true)}
-      onPointerLeave={(event) => event.pointerType === "mouse" && setOpen(false)}
+      onPointerEnter={(event) => {
+        clearTimeout(leaving.current);
+        if (event.pointerType === "mouse") setOpen(true);
+      }}
+      // A short grace, so clipping the disc's edge on the way to a label does not close it.
+      onPointerLeave={(event) => {
+        if (event.pointerType === "mouse") leaving.current = window.setTimeout(() => setOpen(false), 220);
+      }}
+      // Only when focus really moves elsewhere. Safari does not focus a clicked link, so
+      // an empty relatedTarget would close the dial under the pointer.
       onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+        if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false);
       }}
     >
       <ul id="dial-list" className={styles.list}>

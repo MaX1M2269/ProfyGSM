@@ -1,15 +1,67 @@
-import { paymentPartner } from "@/content/services";
-import { Kiosk } from "./Kiosk";
+"use client";
+
+import dynamic from "next/dynamic";
+import { useRef, useState } from "react";
+import { paymentPartner, paymentServices } from "@/content/services";
+import { useDrag } from "@/three/useDrag";
+import { useStage } from "@/three/useStage";
+import { useWake } from "@/three/wake";
 import styles from "./Partner.module.css";
 
+const Scene = dynamic(() => import("@/three/scenes/Terminal"), { ssr: false });
+const services = paymentServices.filter((service) => service.enabled);
+
+/** The shop's payment terminal, with its services on both sides. Choosing one lights it on the display. */
 export function Partner() {
+  const box = useRef<HTMLDivElement>(null);
+  const { show, running, life, onLost } = useStage(box);
+  const wake = useWake();
+  const [spin, drag] = useDrag(wake);
+  const [chosen, setChosen] = useState(0);
+
   return (
-    <div className={`grid ${styles.partner}`}>
-      <div className={styles.copy}>
-        <h3>{paymentPartner.label}</h3>
+    <section id="startpay" className={styles.partner} aria-label={paymentPartner.label}>
+      <div className="wrap intro">
+        <h2>{paymentPartner.label}</h2>
         <p>{paymentPartner.intro}</p>
       </div>
-      <Kiosk />
-    </div>
+      <div className={`wrap ${styles.layout}`}>
+        <div
+          ref={box}
+          className={styles.stage}
+          role="group"
+          tabIndex={0}
+          aria-label="Model 3D al terminalului de plată. Se rotește cu săgețile stânga și dreapta."
+          {...drag}
+        >
+          {show && (
+            <Scene
+              key={life}
+              services={services}
+              chosen={chosen}
+              spin={spin}
+              wake={wake}
+              running={running}
+              onLost={onLost}
+            />
+          )}
+        </div>
+        <ul className={styles.services}>
+          {services.map(({ name, detail }, i) => (
+            <li key={name}>
+              <button
+                type="button"
+                aria-pressed={i === chosen}
+                onClick={() => setChosen(i)}
+                onPointerEnter={(event) => event.pointerType === "mouse" && setChosen(i)}
+              >
+                <span>{name}</span>
+                <small>{detail}</small>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
   );
 }

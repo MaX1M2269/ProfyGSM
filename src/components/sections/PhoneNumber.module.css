@@ -1,0 +1,51 @@
+/* Its own opaque background and stacking context: the lights blend with this and nothing else. */
+.phone {
+  position: relative;
+  isolation: isolate;
+  display: block;
+  width: 100%;
+  overflow: clip;
+  background: var(--bench);
+  font-size: min(19vw, 24rem);
+  font-stretch: var(--condensed);
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -0.018em;
+  word-spacing: 0.04em;
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+/* Both colours stay at 3:1 or better on the page, so lit digits are as easy to read. */
+.light {
+  --reach: 2.6em;
+  position: absolute;
+  top: calc(var(--reach) / -2);
+  left: calc(var(--reach) / -2);
+  width: var(--reach);
+  height: var(--reach);
+  border-radius: 50%;
+  mix-blend-mode: lighten;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 420ms ease-out;
+  will-change: transform;
+}
+
+.quick {
+  background: radial-gradient(closest-side, #0089d6, rgb(0 137 214 / 0.72) 34%, rgb(0 137 214 / 0));
+}
+
+.slow {
+  --reach: 4.4em;
+  background: radial-gradient(closest-side, #1f4fe0, rgb(31 79 224 / 0.75) 40%, rgb(31 79 224 / 0));
+}
+
+.phone[data-lit] .light {
+  opacity: 1;
+}
+
+.phone:focus-visible {
+  outline-offset: -4px;
+}

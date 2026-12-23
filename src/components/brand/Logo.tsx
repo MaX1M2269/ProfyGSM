@@ -10,7 +10,7 @@ type Props = {
   wordmark?: boolean;
 };
 
-/** Each piece carries a data-part so the intro can move it on its own. */
+/** Each piece carries a data-part, so the hero can set the opacity of each. */
 export function Logo({ className, title, wordmark = true }: Props) {
   return (
     <svg
@@ -25,10 +25,10 @@ export function Logo({ className, title, wordmark = true }: Props) {
       <path data-part="ring-blue" fill={blue} d={logoPaths.ringBlue} />
       <path data-part="monogram" fill={yellow} d={logoPaths.monogram} />
       {wordmark && (
-        <g data-part="wordmark">
-          <path fill={blue} d={logoPaths.wordProfy} />
-          <path fill={yellow} d={logoPaths.wordGsm} />
-        </g>
+        <>
+          <path data-part="word-profy" fill={blue} d={logoPaths.wordProfy} />
+          <path data-part="word-gsm" fill={yellow} d={logoPaths.wordGsm} />
+        </>
       )}
     </svg>
   );

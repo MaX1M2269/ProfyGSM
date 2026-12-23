@@ -1,66 +1,85 @@
-import Image from "next/image";
 import accessoryWall from "@/assets/shop/accessory-wall.jpg";
+import boardTweezers from "@/assets/shop/board-tweezers.jpg";
+import microscopeNight from "@/assets/shop/microscope-night.jpg";
+import softwareStation from "@/assets/shop/software-station.jpg";
 import solderingChip from "@/assets/shop/soldering-chip.jpg";
+import unlockBench from "@/assets/shop/unlock-bench.jpg";
+import { Frame } from "@/components/Frame";
 import { brands, disciplines } from "@/content/services";
-import { DevicePicker } from "./DevicePicker";
 import styles from "./Services.module.css";
+import { Showcase } from "./Showcase";
+
+const { hardware, unlocking, software, accessories } = disciplines;
 
 export function Services() {
-  const { hardware, software, unlocking, accessories } = disciplines;
   return (
-    <>
-      <div className={`grid ${styles.intro}`}>
-        <h2 className={styles.title}>Nu doar telefoane.</h2>
-        <p className={styles.lead}>
-          Dacă are placă de bază, probabil o reparăm. De la telefonul din buzunar până la consola de sub televizor.
-        </p>
+    <section id="servicii" aria-label="Servicii">
+      <Showcase />
+
+      <div className={styles.dark}>
+        <div className={`wrap ${styles.chapter}`}>
+          <div className="intro">
+            <h3>{hardware.title}</h3>
+            <p>{hardware.body}</p>
+          </div>
+          <Frame
+            src={microscopeNight}
+            alt="Tehnician ProfyGSM lipind o componentă la lumina microscopului"
+            sizes="(max-width: 1320px) 94vw, 1200px"
+            ratio="16 / 9"
+          />
+          <div className={styles.pair}>
+            <Frame
+              src={solderingChip}
+              alt="Vârful unui ciocan de lipit pe pinii unui circuit integrat"
+              sizes="(max-width: 1320px) 46vw, 590px"
+              ratio="7 / 5"
+            />
+            <Frame
+              src={boardTweezers}
+              alt="Penseta deasupra componentelor de pe placa de bază a unui telefon"
+              sizes="(max-width: 1320px) 46vw, 590px"
+              ratio="7 / 5"
+            />
+          </div>
+        </div>
       </div>
 
-      <DevicePicker />
-
-      <figure className={styles.bench}>
-        <div className={styles.benchFrame}>
-          <Image
-            src={solderingChip}
-            alt="Vârful unui ciocan de lipit pe pinii unui circuit integrat"
-            sizes="100vw"
-            className={styles.benchPhoto}
-          />
-        </div>
-        <figcaption className={styles.benchCopy}>
-          <h3>{hardware.title}</h3>
-          <p>{hardware.body}</p>
-        </figcaption>
-      </figure>
-
-      <div className={`grid ${styles.pair}`}>
-        <div className={styles.software}>
-          <h3>{software.title}</h3>
-          <p>{software.body}</p>
-        </div>
-        <div className={styles.unlocking}>
+      <div className={`wrap ${styles.chapter} ${styles.unlocking}`}>
+        <div className="intro">
           <h3>{unlocking.title}</h3>
           <p>{unlocking.body}</p>
         </div>
-      </div>
-
-      <div className={`grid ${styles.accessories}`}>
-        <div className={styles.accessoriesCopy}>
-          <h3>{accessories.title}</h3>
-          <p>{accessories.body}</p>
-        </div>
-        <Image
-          src={accessoryWall}
-          alt="Peretele cu huse, căști și încărcătoare din magazin"
-          sizes="(max-width: 640px) 100vw, 68vw"
-          className={styles.wall}
+        <Frame
+          className={styles.single}
+          src={unlockBench}
+          alt="Tehnician lucrând cu penseta la placa unui telefon, lângă interfețele conectate la calculator"
+          sizes="(max-width: 1020px) 94vw, 960px"
+          ratio="16 / 10"
         />
       </div>
 
-      <div className={`grid ${styles.brands}`}>
-        <p className={styles.brandsLead}>Mărci pe care le reparăm</p>
-        <p className={styles.brandList}>{brands.join(", ")}.</p>
+      <div className={`wrap ${styles.pair} ${styles.close}`}>
+        {(
+          [
+            [software, softwareStation, "Stație de transfer și backup, cu două telefoane conectate"],
+            [accessories, accessoryWall, "Vitrinele cu huse, căști și încărcătoare din magazin"],
+          ] as const
+        ).map(([{ title, body }, src, alt]) => (
+          <div key={title} className={styles.half}>
+            <Frame src={src} alt={alt} sizes="(max-width: 1320px) 46vw, 590px" ratio="7 / 5" />
+            <div className="intro">
+              <h3>{title}</h3>
+              <p>{body}</p>
+            </div>
+          </div>
+        ))}
       </div>
-    </>
+
+      <div className={`wrap intro ${styles.brands}`}>
+        <h3>Mărci pe care le reparăm</h3>
+        <p>{brands.join(", ")}.</p>
+      </div>
+    </section>
   );
 }

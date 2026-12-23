@@ -1,25 +1,26 @@
 /*
- * 1.46s in total: the two ring halves spin in against each other and lock
- * (0 to 0.7s), the monogram and name settle, the mark holds, then the ring
- * opens like an aperture onto the page (0.9 to 1.46s).
+ * 1.8s in total: the two ring halves spin in against each other and lock
+ * (0 to 0.7s), the monogram and name settle and hold, then the logo grows to
+ * fill the screen while the navy opens behind it like an aperture (0.9 to 1.8s).
+ * Its last frame is the hero's own logo: same size, same place, same opacity.
  * Transform and opacity only.
  */
 .intro {
-  --logo: 36vmin;
+  --from: 0.3;
   --open-at: 900ms;
-  --open-for: 560ms;
-  --ease-out-zoom: cubic-bezier(0.75, 0, 0.7, 0.35);
+  --open-for: 900ms;
   position: fixed;
   z-index: 100;
   inset: 0;
   display: none;
   overflow: clip;
   contain: strict;
+  pointer-events: none;
 }
 
 @media (orientation: portrait) {
   .intro {
-    --logo: 50vmin;
+    --from: 0.42;
   }
 }
 
@@ -30,41 +31,45 @@
 /* Skipped: get out of the way at once. */
 :global(html[data-intro="leave"]) .intro {
   opacity: 0;
-  pointer-events: none;
-  transition: opacity 160ms linear;
+  transition: opacity 180ms linear;
 }
 
-/* A navy frame with a round hole, the size of the ring. Scaling it opens the page. */
-.iris {
-  --hole: calc(var(--logo) * 0.46);
+/* The centre of the hero, whose height is svh, not the taller fixed viewport. */
+.iris,
+.shutter,
+.logo {
   position: absolute;
-  inset: 0;
+  top: 50svh;
+  left: 50%;
+}
+
+/* A navy field with a round hole the size of the small ring. Scaling it opens the page. */
+.iris {
+  --hole: calc(var(--mark) * var(--from) * 0.496);
+  width: 200vmax;
+  height: 200vmax;
+  margin: -100vmax 0 0 -100vmax;
   background: radial-gradient(circle at center, transparent calc(var(--hole) - 0.5px), var(--navy) var(--hole));
-  animation: open var(--open-for) var(--ease-out-zoom) var(--open-at) both;
+  animation: open var(--open-for) linear var(--open-at) both;
 }
 
 /* Fills the hole until the ring is ready to open. */
 .shutter {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: calc(var(--logo) * 0.94);
-  height: calc(var(--logo) * 0.94);
-  margin: calc(var(--logo) * -0.47) 0 0 calc(var(--logo) * -0.47);
+  --size: calc(var(--mark) * var(--from) * 0.996);
+  width: var(--size);
+  height: var(--size);
+  margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2);
   border-radius: 50%;
   background: var(--navy);
-  animation: vanish 140ms linear var(--open-at) both;
+  animation: vanish 220ms linear calc(var(--open-at) + 60ms) both;
 }
 
-/* Drawn at twice the size it is shown, so it stays sharp while it grows. */
+/* Drawn at its final size and shown small, so it stays sharp while it grows. */
 .logo {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: calc(var(--logo) * 2);
-  height: calc(var(--logo) * 2);
-  margin: calc(var(--logo) * -1) 0 0 calc(var(--logo) * -1);
-  animation: open-logo var(--open-for) var(--ease-out-zoom) var(--open-at) both;
+  width: var(--mark);
+  height: var(--mark);
+  margin: calc(var(--mark) / -2) 0 0 calc(var(--mark) / -2);
+  animation: grow var(--open-for) cubic-bezier(0.6, 0, 0.12, 1) var(--open-at) both;
 }
 
 .piece {
@@ -74,33 +79,56 @@
   height: 100%;
 }
 
-/* Takes over from the spinning halves once they have locked over it. */
-.ring {
-  animation: appear 1ms linear 820ms both;
-}
-
 .yellow {
+  --rest: var(--mark-yellow);
   animation:
     spin-yellow 700ms var(--ease-lock) both,
-    vanish 160ms linear var(--open-at) forwards;
+    settle-back 560ms ease-in-out calc(var(--open-at) + 100ms) forwards;
 }
 
 .blue {
+  --rest: var(--mark-blue);
   animation:
     spin-blue 700ms var(--ease-lock) both,
-    vanish 160ms linear var(--open-at) forwards;
+    settle-back 560ms ease-in-out calc(var(--open-at) + 100ms) forwards;
 }
 
 .monogram {
+  --rest: var(--mark-yellow);
   animation:
     settle 420ms var(--ease-lock) 300ms both,
-    vanish 160ms linear var(--open-at) forwards;
+    settle-back 560ms ease-in-out calc(var(--open-at) + 100ms) forwards;
 }
 
-.wordmark {
+.wordBlue,
+.wordYellow {
+  --rest: var(--mark-blue);
   animation:
-    appear 180ms linear 560ms both,
-    vanish 120ms linear var(--open-at) forwards;
+    appear 180ms linear 520ms both,
+    settle-back 560ms ease-in-out calc(var(--open-at) + 100ms) forwards;
+}
+
+.wordYellow {
+  --rest: var(--mark-yellow);
+}
+
+/* Reduced motion: the finished hero, revealed by one short fade. */
+:global(html[data-intro="fade"]) .intro :is(.iris, .shutter, .logo, .piece) {
+  animation: none;
+}
+
+:global(html[data-intro="fade"]) .shutter {
+  width: 200vmax;
+  height: 200vmax;
+  margin: -100vmax 0 0 -100vmax;
+}
+
+:global(html[data-intro="fade"]) .intro :is(.iris, .piece) {
+  display: none;
+}
+
+:global(html[data-intro="fade"]) .intro {
+  animation: vanish 400ms linear both;
 }
 
 @keyframes spin-yellow {
@@ -142,6 +170,12 @@
   }
 }
 
+@keyframes settle-back {
+  to {
+    opacity: var(--rest);
+  }
+}
+
 @keyframes appear {
   from {
     opacity: 0;
@@ -154,28 +188,81 @@
   }
 }
 
+/*
+ * The hole's edge stays on the ring's outer rim while both grow: these steps are the
+ * easing of `grow`, sampled. From half way the hole runs on, to clear the corners.
+ */
 @keyframes open {
-  from {
-    transform: scale(1);
+  0% {
+    transform: scale(calc((var(--from) + (1 - var(--from)) * 0.0000) / var(--from) * 1.0000));
   }
-  92% {
-    opacity: 1;
+  5% {
+    transform: scale(calc((var(--from) + (1 - var(--from)) * 0.0025) / var(--from) * 1.0000));
   }
-  to {
-    opacity: 0;
-    transform: scale(9);
+  10% {
+    transform: scale(calc((var(--from) + (1 - var(--from)) * 0.0111) / var(--from) * 1.0000));
+  }
+  15% {
+    transform: scale(calc((var(--from) + (1 - var(--from)) * 0.0280) / var(--from) * 1.0000));
+  }
+  20% {
+    transform: scale(calc((var(--from) + (1 - var(--from)) * 0.0567) / var(--from) * 1.0000));
+  }
+  25% {
+    transform: scale(calc((var(--from) + (1 - var(--from)) * 0.1041) / var(--from) * 1.0000));
+  }
+  30% {
+    transform: scale(calc((var(--from) + (1 - var(--from)) * 0.1838) / var(--from) * 1.0000));
+  }
+  35% {
+    transform: scale(calc((var(--from) + (1 - var(--from)) * 0.3233) / var(--from) * 1.0000));
+  }
+  40% {
+    transform: scale(calc((var(--from) + (1 - var(--from)) * 0.5189) / var(--from) * 1.0000));
+  }
+  45% {
+    transform: scale(calc((var(--from) + (1 - var(--from)) * 0.6716) / var(--from) * 1.0000));
+  }
+  50% {
+    transform: scale(calc((var(--from) + (1 - var(--from)) * 0.7697) / var(--from) * 1.0000));
+  }
+  55% {
+    transform: scale(calc((var(--from) + (1 - var(--from)) * 0.8363) / var(--from) * 1.0143));
+  }
+  60% {
+    transform: scale(calc((var(--from) + (1 - var(--from)) * 0.8839) / var(--from) * 1.0613));
+  }
+  65% {
+    transform: scale(calc((var(--from) + (1 - var(--from)) * 0.9189) / var(--from) * 1.1436));
+  }
+  70% {
+    transform: scale(calc((var(--from) + (1 - var(--from)) * 0.9451) / var(--from) * 1.2628));
+  }
+  75% {
+    transform: scale(calc((var(--from) + (1 - var(--from)) * 0.9645) / var(--from) * 1.4199));
+  }
+  80% {
+    transform: scale(calc((var(--from) + (1 - var(--from)) * 0.9787) / var(--from) * 1.6157));
+  }
+  85% {
+    transform: scale(calc((var(--from) + (1 - var(--from)) * 0.9887) / var(--from) * 1.8511));
+  }
+  90% {
+    transform: scale(calc((var(--from) + (1 - var(--from)) * 0.9953) / var(--from) * 2.1266));
+  }
+  95% {
+    transform: scale(calc((var(--from) + (1 - var(--from)) * 0.9989) / var(--from) * 2.4427));
+  }
+  100% {
+    transform: scale(calc((var(--from) + (1 - var(--from)) * 1.0000) / var(--from) * 2.8000));
   }
 }
 
-@keyframes open-logo {
+@keyframes grow {
   from {
-    transform: scale(0.5);
-  }
-  92% {
-    opacity: 1;
+    transform: scale(var(--from));
   }
   to {
-    opacity: 0;
-    transform: scale(4.5);
+    transform: scale(1);
   }
 }

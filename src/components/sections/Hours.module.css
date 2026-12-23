@@ -1,33 +1,24 @@
 .hours {
-  max-width: 22rem;
-  font-size: var(--lead);
-  line-height: 1.4;
+  display: grid;
+  gap: 0.15rem;
 }
 
 .hours > div {
-  position: relative;
-  display: flex;
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 1rem;
   justify-content: space-between;
-  gap: var(--s2);
-  padding-block: 0.15em;
+}
+
+.hours dt {
+  text-align: left;
 }
 
 .hours dd {
   font-variant-numeric: tabular-nums;
+  text-align: right;
 }
 
 .hours > div[data-today="true"] {
   font-weight: 700;
-}
-
-/* Today's marker: a small yellow bar, one of the page's few yellow accents. */
-.hours > div[data-today="true"]::before {
-  position: absolute;
-  top: 0.3em;
-  bottom: 0.3em;
-  left: -0.8rem;
-  width: 0.35rem;
-  background: var(--yellow);
-  box-shadow: 0 0 0 1.5px var(--navy);
-  content: "";
 }

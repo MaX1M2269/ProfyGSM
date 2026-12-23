@@ -1,24 +1,23 @@
-export type DeviceId = "phone" | "tablet" | "laptop" | "desktop" | "console" | "gps";
+import type { ModelSlot } from "../three/models.ts";
+
+export type DeviceId = Exclude<ModelSlot, "payment-terminal" | "smartphone-exploded">;
 
 /** Repairs come from profygsm.ro, except consoles, which come from the project brief. */
 export const devices: { id: DeviceId; name: string; repairs: string }[] = [
   {
-    id: "phone",
+    id: "smartphone",
     name: "Smartphone-uri",
-    repairs:
-      "Ecrane, baterii, mufe de încărcare, carcase, butoane, microfoane și difuzoare. Reparăm și plăci de bază care au avut contact cu lichide.",
+    repairs: "Ecrane, baterii, mufe, carcase. Și plăci de bază care au făcut baie.",
   },
   {
     id: "tablet",
     name: "Tablete",
-    repairs:
-      "Ecrane, touchscreen, suport SIM, baterii și carcase, pe lângă resoftări, decodări și reparații la placa de bază.",
+    repairs: "Ecran, touchscreen, baterie, suport SIM și reparații la placa de bază.",
   },
   {
     id: "laptop",
     name: "Laptopuri",
-    repairs:
-      "Display, tastatură, porturi USB, mufe și carcasă. Curățăm, refacem lipiturile plăcii video și instalăm sistemul de operare.",
+    repairs: "Display, tastatură, porturi și mufe. Curățăm și refacem lipiturile plăcii video.",
   },
   {
     id: "desktop",
@@ -27,33 +26,32 @@ export const devices: { id: DeviceId; name: string; repairs: string }[] = [
   },
   {
     id: "console",
-    name: "Console de jocuri",
-    repairs: "Xbox și alte console. Spune-ne ce face sau ce nu mai face, iar noi o deschidem și o verificăm.",
+    name: "Console",
+    repairs: "PlayStation, Xbox și altele. Le desfacem, le verificăm și îți spunem ce au.",
   },
   {
-    id: "gps",
-    name: "GPS, audio și TV",
-    repairs:
-      "Soft și hărți pentru GPS, mufe și acumulatori. Intervenim și la stații audio HiFi, televizoare și aparate de redare.",
+    id: "audio-tv",
+    name: "Audio, TV și GPS",
+    repairs: "Aparate audio, televizoare și GPS: mufe, acumulatori, soft și hărți.",
   },
 ];
 
 export const disciplines = {
   hardware: {
     title: "Microlipire și hardware",
-    body: "Chip de încărcare, chip de touch, reflow, plăci atinse de lichide. Lucrăm la nivel de componentă, sub microscop, cu stații Weller și JBC.",
-  },
-  software: {
-    title: "Software",
-    body: "Instalăm și reconfigurăm sisteme de operare pe telefon, tabletă și laptop. Facem backup, recuperăm date și aducem firmware-ul la zi.",
+    body: "Chip de încărcare, chip de touch, plăci atinse de lichide. Lucrăm la nivel de componentă, sub microscop.",
   },
   unlocking: {
     title: "Decodări",
-    body: "Vrei să folosești telefonul cu altă rețea sau ai uitat codul de securitate? Rezolvăm pentru Apple, Samsung, Huawei, Nokia, LG și altele.",
+    body: "Vrei altă rețea sau ai uitat codul de securitate? Rezolvăm pentru Apple, Samsung, Huawei, Nokia, LG și altele.",
+  },
+  software: {
+    title: "Software",
+    body: "Reinstalăm sisteme, facem backup și recuperăm date.",
   },
   accessories: {
     title: "Accesorii",
-    body: "Huse de silicon, din piele sau flip, încărcătoare originale, cabluri de date, handsfree, suporturi auto și carduri. Sunt prea multe de înșirat, așa că treci să le vezi.",
+    body: "Huse, încărcătoare, cabluri și suporturi auto. Treci să le vezi.",
   },
 } as const;
 
@@ -72,7 +70,7 @@ export const brands = [
 export const paymentPartner = {
   label: "Partener StartPay (fost Qiwi)",
   receiptName: "StartPay (fost Qiwi)",
-  intro: "Încarci creditul, plătești factura și pleci. Terminalul e în magazin, la numărul 95.",
+  intro: "Încarci creditul, plătești factura și pleci. Terminalul e în magazin.",
 };
 
 export type PaymentService = {

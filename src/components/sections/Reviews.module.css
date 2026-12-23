@@ -1,55 +1,53 @@
 .reviews {
-  row-gap: clamp(3rem, 6vw, 7rem);
-  padding-top: var(--section);
-}
-
-.title {
-  grid-column: 1 / 11;
-  font-size: var(--display-m);
-  font-stretch: var(--expanded);
-  letter-spacing: -0.04em;
-  line-height: 1.05;
-}
-
-.featured {
-  grid-column: 1 / 8;
-}
-
-.featured p {
-  font-size: clamp(1.5rem, 2.5vw, 3.25rem);
-  font-weight: 500;
-  letter-spacing: -0.02em;
-  line-height: 1.25;
-  text-wrap: pretty;
-}
-
-.rest {
   display: grid;
-  grid-column: 9 / 13;
-  gap: var(--s6);
-  align-content: start;
+  gap: clamp(1.25rem, 2vw, 2rem);
+  justify-items: center;
+  padding-top: var(--section);
+  text-align: center;
 }
 
-.reviews figcaption {
-  margin-top: var(--s2);
+.quotes {
+  display: grid;
+  align-items: center;
+}
+
+.quotes blockquote {
+  grid-area: 1 / 1;
+  max-width: 44ch;
+  font-size: clamp(1.125rem, 1.6vw, 1.625rem);
+  font-weight: 500;
+  letter-spacing: -0.012em;
+  line-height: 1.4;
+  opacity: 0;
+}
+
+.quotes blockquote[data-on="true"] {
+  opacity: 1;
+}
+
+.names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 clamp(1rem, 2.4vw, 2.25rem);
+  justify-content: center;
+}
+
+.names button {
+  padding-block: 0.7rem;
   color: var(--navy-soft);
-  font-size: var(--small);
 }
 
-/* The padding makes the name easy to tap without moving anything. */
-.reviews figcaption a {
-  padding-block: 0.9rem;
+.names button[aria-pressed="true"] {
   color: var(--navy);
   font-weight: 700;
-  text-underline-offset: 0.2em;
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 0.45em;
 }
 
 .source {
-  display: flex;
-  flex-wrap: wrap;
-  grid-column: 1 / -1;
-  align-items: center;
-  gap: 0 var(--s4);
+  display: grid;
+  justify-items: center;
   color: var(--navy-soft);
   font-size: var(--small);
 }
@@ -58,30 +56,18 @@
   color: var(--navy);
 }
 
-@media (max-width: 1023px) {
-  .title,
-  .featured,
-  .rest {
-    grid-column: 1 / -1;
-  }
-
-  .rest {
-    grid-template-columns: repeat(3, 1fr);
-    gap: var(--gutter);
+@media (hover: hover) {
+  .names button:hover {
+    color: var(--navy);
   }
 }
 
-@media (max-width: 640px) {
-  .reviews {
-    row-gap: var(--s4);
+@media (prefers-reduced-motion: no-preference) {
+  .quotes blockquote {
+    transition: opacity 120ms linear;
   }
 
-  .featured p {
-    font-size: 1.375rem;
-  }
-
-  .rest {
-    grid-template-columns: 1fr;
-    gap: var(--s4);
+  .quotes blockquote[data-on="true"] {
+    transition: opacity 280ms linear 140ms;
   }
 }

@@ -1,41 +1,40 @@
+"use client";
+
+import { useState } from "react";
 import action from "@/components/Action.module.css";
-import { featuredReview, googleRating, reviews, type Review } from "@/content/reviews";
+import { googleRating, reviews } from "@/content/reviews";
 import { links } from "@/content/site";
 import styles from "./Reviews.module.css";
 
-function Quote({ review, className }: { review: Review; className?: string }) {
-  return (
-    <figure className={className}>
-      <blockquote>
-        <p>{review.text}</p>
-      </blockquote>
-      <figcaption>
-        <a href={links.googleListing} target="_blank" rel="noopener">
-          {review.author}
-        </a>
-        , {review.stars} stele pe Google
-      </figcaption>
-    </figure>
-  );
-}
-
+/** One review at a time, chosen by name. All of them share one cell, so nothing moves. */
 export function Reviews() {
+  const [index, setIndex] = useState(0);
   return (
-    <div className={`grid ${styles.reviews}`}>
-      <h3 className={styles.title}>
-        {googleRating.score} din 5, după {googleRating.count} de recenzii pe Google.
+    <div className={styles.reviews}>
+      <h3>
+        {googleRating.score} din 5 pe Google, din {googleRating.count} de recenzii
       </h3>
-      <Quote review={featuredReview} className={styles.featured} />
-      <div className={styles.rest}>
-        {reviews.map((review) => (
-          <Quote key={review.author} review={review} />
+      <div className={styles.quotes} aria-live="polite">
+        {reviews.map(({ author, text }, i) => (
+          <blockquote key={author} data-on={i === index} aria-hidden={i !== index}>
+            <p>{text}</p>
+          </blockquote>
         ))}
       </div>
+      <ul className={styles.names}>
+        {reviews.map(({ author, stars }, i) => (
+          <li key={author}>
+            <button type="button" aria-pressed={i === index} aria-label={`${author}, ${stars} stele`} onClick={() => setIndex(i)}>
+              {author}
+            </button>
+          </li>
+        ))}
+      </ul>
       <p className={styles.source}>
-        Recenziile sunt redate cum au fost scrise. Nota a fost citită pe {googleRating.readOn}.
         <a className={`${action.action} ${action.quiet}`} href={links.googleListing} target="_blank" rel="noopener">
-          Vezi toate recenziile
+          Citește recenziile pe Google Maps
         </a>
+        <span>Redate cum au fost scrise; […] arată unde am scurtat. Nota e din {googleRating.readOn}.</span>
       </p>
     </div>
   );

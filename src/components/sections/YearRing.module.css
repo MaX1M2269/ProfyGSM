@@ -1,0 +1,195 @@
+.ring {
+  --size: min(42rem, 63svh, 100vw - 2 * var(--margin) - 5rem);
+  --reach: max(25rem, var(--size));
+  position: relative;
+  width: var(--reach);
+  height: var(--reach);
+  margin: 4rem auto 0;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.ring:active {
+  cursor: grabbing;
+}
+
+.dial {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  will-change: transform;
+}
+
+.yellow,
+.blue {
+  fill: none;
+  stroke: var(--yellow);
+  stroke-width: 22;
+}
+
+.blue {
+  stroke: var(--blue);
+}
+
+.tick,
+.long {
+  stroke: rgb(33 39 86 / 0.24);
+  stroke-width: 5;
+}
+
+.long {
+  stroke-width: 9;
+}
+
+.dial [data-past="true"] {
+  stroke: var(--navy);
+}
+
+/* Where the ring is read: a small yellow wedge at the top. */
+.mark {
+  position: absolute;
+  z-index: 1;
+  top: 6.4%;
+  left: 50%;
+  width: 1.5rem;
+  height: 1.1rem;
+  margin-left: -0.75rem;
+  background: var(--navy);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+.label {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 6rem;
+  height: 2.75rem;
+  margin: -1.375rem 0 0 -3rem;
+  color: var(--navy-soft);
+  font-size: var(--title);
+  font-weight: 600;
+  text-align: center;
+  transform: rotate(calc(var(--a) * 1deg)) translateY(calc(var(--reach) / -2 - 1.6rem - var(--side, 0) * 1.7rem)) rotate(calc(var(--a) * -1deg));
+}
+
+.label[aria-pressed="true"] {
+  color: var(--navy);
+  font-weight: 800;
+}
+
+.middle {
+  position: absolute;
+  inset: 12% 10% 16%;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  border-radius: 50%;
+  text-align: center;
+}
+
+.counter {
+  font-size: calc(var(--reach) * 0.27);
+  font-stretch: var(--condensed);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 0.9;
+  letter-spacing: -0.03em;
+}
+
+.texts {
+  display: grid;
+  width: 84%;
+  margin-top: 0.75rem;
+}
+
+.texts > div {
+  display: grid;
+  grid-area: 1 / 1;
+  gap: 0.5rem;
+  align-content: start;
+  justify-items: center;
+  opacity: 0;
+}
+
+.texts > div[data-on="true"] {
+  opacity: 1;
+}
+
+.texts h3 {
+  font-size: clamp(1.25rem, 1.8vw, 1.875rem);
+}
+
+.texts p {
+  max-width: 31ch;
+  line-height: 1.4;
+}
+
+.steps {
+  position: absolute;
+  bottom: 11%;
+  left: 50%;
+  display: flex;
+  gap: 0.5rem;
+  transform: translateX(-50%);
+}
+
+.steps button {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+}
+
+.steps button:disabled {
+  opacity: 0.25;
+  cursor: default;
+}
+
+.steps svg {
+  width: 1.6rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: square;
+  stroke-width: 2.4;
+}
+
+@media (hover: hover) {
+  .label:hover,
+  .steps button:not(:disabled):hover {
+    color: var(--sign);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .texts > div {
+    transition: opacity 120ms linear;
+  }
+
+  .texts > div[data-on="true"] {
+    transition: opacity 260ms linear 140ms;
+  }
+}
+
+@media (max-width: 640px) {
+  .ring {
+    --reach: calc(100vw - 2 * var(--margin));
+    margin-top: 3.5rem;
+  }
+
+  .texts {
+    width: 90%;
+    margin-top: 0.4rem;
+    font-size: 0.875rem;
+  }
+
+  .texts h3 {
+    font-size: 1.0625rem;
+  }
+
+  .steps {
+    bottom: -3.25rem;
+  }
+}
