@@ -1,0 +1,269 @@
+.opening {
+  --landing: 0.7;
+  --each: 0.4;
+  position: relative;
+}
+
+.hero {
+  height: 100svh;
+}
+
+/* ---- Words on both sides of the phone, reading bottom to top */
+.titles {
+  display: grid;
+  grid-template-columns: 1fr var(--phone-width) 1fr;
+  height: 100%;
+  font-size: clamp(1.75rem, min(6.6svh, 5.4vw), 5.25rem);
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  line-height: 1;
+}
+
+.side {
+  display: grid;
+  place-items: center;
+  overflow: clip;
+}
+
+.side:nth-of-type(3) {
+  grid-column: 3;
+}
+
+.side > span {
+  writing-mode: vertical-rl;
+  white-space: nowrap;
+  transform: rotate(180deg);
+}
+
+:global(html[data-intro="play"]) .side > span {
+  animation: rise 700ms var(--ease-lock) 1250ms both;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: rotate(180deg) translateY(-2.5rem);
+  }
+}
+
+/* ---- The hero's phone on its way down */
+.way {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: calc((2 + var(--landing)) * 100svh);
+  pointer-events: none;
+}
+
+.view {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: clip;
+}
+
+.body {
+  position: absolute;
+  top: calc(var(--phone) / -2);
+  left: calc(50% - var(--phone-width) / 2);
+  width: var(--phone-width);
+  height: var(--phone);
+  transform: translate3d(0, 50svh, 0);
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+/* Its shadow on the canvas. Drawn once; only its opacity changes. */
+.shade {
+  position: absolute;
+  top: calc(50svh - var(--phone) / 2);
+  left: calc(50% - var(--phone-width) / 2);
+  width: var(--phone-width);
+  height: var(--phone);
+  border-radius: calc(var(--phone) * 0.0825);
+  box-shadow:
+    0 calc(var(--phone) * 0.012) calc(var(--phone) * 0.03) rgb(33 39 86 / 0.16),
+    0 calc(var(--phone) * 0.055) calc(var(--phone) * 0.12) rgb(33 39 86 / 0.26);
+}
+
+/* ---- Reparăm: pinned while the page passes six devices */
+.track {
+  height: calc((1 + var(--landing) + 6 * var(--each)) * 100svh);
+  /* A jump here lands once the phone has settled. */
+  scroll-margin-top: calc((var(--landing) + 0.02) * -100svh);
+}
+
+.pin {
+  position: sticky;
+  top: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  justify-items: center;
+  height: 100svh;
+  min-height: 34rem;
+  padding-block: clamp(1.75rem, 5svh, 3.5rem) clamp(1rem, 2.6svh, 2rem);
+  overflow: clip;
+  text-align: center;
+}
+
+/* The words come first in the document and share the grid with the stage between them. */
+.words {
+  display: contents;
+}
+
+.title {
+  display: grid;
+  grid-row: 1;
+  gap: 0.35rem;
+}
+
+.title p {
+  color: var(--navy-soft);
+  font-size: var(--small);
+  transition: opacity 300ms linear;
+}
+
+.title p[data-hidden="true"] {
+  opacity: 0;
+}
+
+/* Swipes up and down belong to the page; only left and right turn the device. */
+.stage {
+  position: relative;
+  grid-row: 2;
+  grid-column: 1;
+  width: 100%;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.stage:active {
+  cursor: grabbing;
+}
+
+.stage:focus-visible {
+  outline-offset: -6px;
+}
+
+/* The neighbours fade towards the edges of the screen. A mask, so the canvas colour itself is never touched. */
+.canvas {
+  position: absolute;
+  inset: 0;
+  mask-image: linear-gradient(90deg, transparent 1%, #000 25%, #000 75%, transparent 99%), linear-gradient(#000 88%, transparent 99%);
+  mask-composite: intersect;
+}
+
+.drawing {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  margin-inline: auto;
+}
+
+/* All six texts share one cell, so changing device never moves the page. */
+.text {
+  display: grid;
+  grid-row: 3;
+  margin-top: clamp(0.75rem, 1.8svh, 1.25rem);
+  padding-inline: var(--margin);
+}
+
+.text > div {
+  display: grid;
+  grid-area: 1 / 1;
+  gap: 0.4rem;
+  justify-items: center;
+  opacity: 0;
+}
+
+.text > div[data-on="true"] {
+  opacity: 1;
+}
+
+.text p {
+  max-width: 46ch;
+  color: var(--navy-soft);
+  font-size: var(--body);
+  line-height: 1.45;
+}
+
+.names {
+  display: flex;
+  flex-wrap: wrap;
+  grid-row: 4;
+  gap: 0.25rem;
+  justify-content: center;
+  margin-top: clamp(0.75rem, 2svh, 1.5rem);
+  padding: 0.3rem;
+  border-radius: 1.75rem;
+  background: var(--white);
+  box-shadow: 0 0 0 1px var(--hair);
+}
+
+.names button {
+  min-height: 2.75rem;
+  padding: 0.5rem 1.15rem;
+  border-radius: 99rem;
+  color: var(--navy-soft);
+  font-size: var(--small);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.names button[aria-pressed="true"] {
+  background: var(--navy);
+  color: var(--white);
+}
+
+@media (hover: hover) {
+  .names button:not([aria-pressed="true"]):hover {
+    color: var(--navy);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .text > div {
+    transform: translateY(0.75rem);
+    transition:
+      opacity 130ms linear,
+      transform 0s linear 130ms;
+  }
+
+  .text > div[data-on="true"] {
+    transform: none;
+    transition:
+      opacity 280ms linear 160ms,
+      transform 520ms var(--ease-lock) 160ms;
+  }
+
+  .names button {
+    transition:
+      background-color 220ms linear,
+      color 160ms linear;
+  }
+}
+
+/* Two even rows of three on portrait tablets and phones. */
+@media (max-width: 899px) {
+  .names {
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+  }
+}
+
+@media (max-width: 640px) {
+  .names {
+    width: calc(100% - 2 * var(--margin));
+    margin-bottom: 4.5rem;
+  }
+
+  .names button {
+    width: 100%;
+    padding-inline: 0.25rem;
+    font-size: 0.8125rem;
+  }
+}

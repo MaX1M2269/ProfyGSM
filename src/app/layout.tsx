@@ -1,27 +1,32 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo } from "next/font/google";
+import { Geist_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import { Intro } from "@/components/intro/Intro";
 import "./globals.css";
 
-const archivo = Archivo({
+const sans = Plus_Jakarta_Sans({
   subsets: ["latin", "latin-ext"],
-  axes: ["wdth"],
-  variable: "--font-archivo",
+  variable: "--font-sans",
+  display: "swap",
+});
+
+const mono = Geist_Mono({
+  subsets: ["latin", "latin-ext"],
+  variable: "--font-mono",
   display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "ProfyGSM, service și accesorii în Iași",
+  title: "ProfyGSM, service și reparații în Iași",
   description:
-    "Reparăm telefoane, tablete, laptopuri, PC-uri și console în Iași. Microlipire, software, decodări, accesorii și plăți la terminal, pe Bulevardul Tudor Vladimirescu 95.",
+    "Reparăm telefoane, tablete, laptopuri, PC-uri și console în Iași. Decodări, software, accesorii și plăți la terminal, pe Bulevardul Tudor Vladimirescu 95.",
 };
 
-export const viewport: Viewport = { themeColor: "#212756", viewportFit: "cover" };
+export const viewport: Viewport = { themeColor: "#f3f6f9", viewportFit: "cover" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   // The intro script sets data-intro on this element before React loads.
   return (
-    <html lang="ro" className={archivo.variable} suppressHydrationWarning>
+    <html lang="ro" className={`${sans.variable} ${mono.variable}`} suppressHydrationWarning>
       <body>
         <Intro />
         {children}

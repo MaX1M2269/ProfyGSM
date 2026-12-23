@@ -1,29 +1,16 @@
-/* Navy text only on this blue: white would fall to 2.95:1. */
-.partner {
-  padding-block: clamp(3.5rem, 6vw, 6rem);
-  background: var(--blue);
-  color: var(--navy);
-}
-
-.partner :focus-visible {
-  outline-color: var(--navy);
-}
-
 /* Three services, the terminal, three services. The list stays one list in the document. */
 .layout {
   display: grid;
-  grid-template-rows: 1fr repeat(3, auto) 1fr;
-  grid-template-columns: 1fr minmax(20rem, 1.1fr) 1fr;
-  row-gap: clamp(0.75rem, 2.4svh, 1.75rem);
-  justify-items: center;
-  margin-top: var(--s2);
+  grid-template-rows: 1fr repeat(3, auto) 1fr auto;
+  grid-template-columns: 1fr minmax(20rem, 1.05fr) 1fr;
+  margin-top: var(--s3);
 }
 
 .stage {
   position: relative;
-  grid-area: 1 / 2 / -1 / 3;
+  grid-area: 1 / 2 / 6 / 3;
   width: 100%;
-  height: clamp(28rem, 68svh, 48rem);
+  height: clamp(27rem, 67svh, 48rem);
   cursor: grab;
   touch-action: pan-y;
   user-select: none;
@@ -54,70 +41,196 @@
   grid-column: 3;
 }
 
+/* Each line ends in a contact that reaches for the terminal when it is chosen. */
 .services button {
   position: relative;
   display: grid;
-  gap: 0.15rem;
-  justify-items: center;
-  width: clamp(14rem, 19vw, 17rem);
-  padding: 0.9rem 1rem;
-  text-align: center;
+  gap: 0.2rem;
+  width: 100%;
+  padding: clamp(1rem, 2.6svh, 1.75rem) 2.5rem clamp(1rem, 2.6svh, 1.75rem) 0;
+  color: var(--navy-soft);
+  text-align: right;
+}
+
+.services li:nth-child(even) button {
+  padding-right: 0;
+  padding-left: 2.5rem;
+  text-align: left;
+}
+
+.services li:nth-child(n + 3) button::after {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: var(--hair);
+  content: "";
 }
 
 .services button::before {
   position: absolute;
-  z-index: 0;
-  inset: 0;
-  background: var(--yellow);
-  clip-path: polygon(1.1rem 0, 100% 0, 100% 100%, 0 100%, 0 1.4rem);
-  opacity: 0;
+  top: 50%;
+  right: 0;
+  width: 0.6rem;
+  height: 0.6rem;
+  margin-top: -0.3rem;
+  border: 1.5px solid var(--hair-strong);
+  border-radius: 50%;
+  background: var(--bench);
   content: "";
 }
 
+.services li:nth-child(even) button::before {
+  right: auto;
+  left: 0;
+}
+
+.services li {
+  position: relative;
+}
+
+.services li::after {
+  position: absolute;
+  top: 50%;
+  left: 100%;
+  width: clamp(1.5rem, 5vw, 5rem);
+  height: 1.5px;
+  margin-top: -0.75px;
+  background: linear-gradient(90deg, var(--blue), rgb(0 160 225 / 0));
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  content: "";
+}
+
+.services li:nth-child(even)::after {
+  right: 100%;
+  left: auto;
+  background: linear-gradient(-90deg, var(--blue), rgb(0 160 225 / 0));
+  transform-origin: 100% 50%;
+}
+
+.services li:has([aria-pressed="true"])::after {
+  transform: none;
+}
+
+.services button[aria-pressed="true"] {
+  color: var(--navy);
+}
+
 .services button[aria-pressed="true"]::before {
-  opacity: 1;
+  border-color: var(--blue);
+  background: var(--blue);
 }
 
 .services span {
-  position: relative;
-  font-size: var(--title);
+  font-size: var(--heading);
   font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
+  letter-spacing: -0.035em;
+  line-height: 1.12;
 }
 
 .services small {
-  position: relative;
   font-size: var(--body);
-  font-weight: 500;
+}
+
+.readout {
+  display: flex;
+  flex-wrap: wrap;
+  grid-row: 6;
+  grid-column: 1 / -1;
+  gap: 0.25rem 1rem;
+  justify-content: center;
+  justify-self: center;
+  margin-top: var(--s2);
+  padding: 0.7rem 1.4rem;
+  border-radius: 99rem;
+  background: var(--white);
+  box-shadow: 0 0 0 1px var(--hair);
+  font-size: var(--small);
+}
+
+.readout span:first-child {
+  color: var(--navy-soft);
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .services button::before {
-    transition: opacity 160ms linear;
+  .services li::after {
+    transition: transform 420ms var(--ease-lock);
+  }
+
+  .services button {
+    transition: color 160ms linear;
+  }
+
+  .readout span:last-child {
+    animation: change 300ms var(--ease-lock);
+  }
+}
+
+@keyframes change {
+  from {
+    opacity: 0;
+    transform: translateY(0.4rem);
+  }
+}
+
+@media (max-width: 1100px) {
+  .services span {
+    font-size: var(--title);
   }
 }
 
 @media (max-width: 899px) {
   .layout {
-    grid-template-rows: auto repeat(3, auto);
+    grid-template-rows: auto auto repeat(3, auto);
     grid-template-columns: 1fr 1fr;
-    row-gap: var(--s1);
+    column-gap: var(--s6);
   }
 
   .stage {
     grid-area: 1 / 1 / 2 / 3;
-    height: clamp(24rem, 52svh, 42rem);
+    height: clamp(26rem, 54svh, 42rem);
+  }
+
+  .readout {
+    grid-row: 2;
+    margin-block: 0 var(--s2);
+  }
+
+  .services li {
+    grid-row: 3;
+  }
+
+  .services li:nth-child(n + 3) {
+    grid-row: 4;
+  }
+
+  .services li:nth-child(n + 5) {
+    grid-row: 5;
   }
 
   .services li:nth-child(even) {
     grid-column: 2;
   }
+
+  .services li::after {
+    display: none;
+  }
 }
 
 @media (max-width: 640px) {
-  .services button {
-    width: 100%;
-    padding-inline: 0.5rem;
+  .layout {
+    column-gap: var(--s2);
+  }
+
+  .services button,
+  .services li:nth-child(even) button {
+    padding-inline: 0;
+    text-align: center;
+  }
+
+  .services button::before {
+    display: none;
   }
 }

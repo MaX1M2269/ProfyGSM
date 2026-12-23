@@ -1,73 +1,173 @@
-.reviews {
-  display: grid;
-  gap: clamp(1.25rem, 2vw, 2rem);
-  justify-items: center;
-  padding-top: var(--section);
-  text-align: center;
-}
-
-.quotes {
-  display: grid;
-  align-items: center;
-}
-
-.quotes blockquote {
-  grid-area: 1 / 1;
-  max-width: 44ch;
-  font-size: clamp(1.125rem, 1.6vw, 1.625rem);
-  font-weight: 500;
-  letter-spacing: -0.012em;
-  line-height: 1.4;
-  opacity: 0;
-}
-
-.quotes blockquote[data-on="true"] {
-  opacity: 1;
-}
-
-.names {
+.rating {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 clamp(1rem, 2.4vw, 2.25rem);
+  gap: 0 0.55em;
+  align-items: baseline;
   justify-content: center;
 }
 
-.names button {
-  padding-block: 0.7rem;
+.rating > span {
+  white-space: nowrap;
+}
+
+.rating > span + span::before {
+  margin-right: 0.55em;
   color: var(--navy-soft);
+  content: "·";
 }
 
-.names button[aria-pressed="true"] {
-  color: var(--navy);
-  font-weight: 700;
-  text-decoration: underline;
-  text-decoration-thickness: 3px;
-  text-underline-offset: 0.45em;
+.rating svg {
+  display: inline-block;
+  width: 0.72em;
+  margin-left: 0.14em;
+  fill: var(--blue);
+  vertical-align: -0.04em;
 }
 
-.source {
+.deck {
   display: grid;
+  gap: 3.5rem;
   justify-items: center;
+  width: min(100% - 2 * var(--margin), 42rem);
+  margin: clamp(2rem, 3.4vw, 3.5rem) auto 0;
+  border-radius: var(--round);
+}
+
+.deck:focus-visible {
+  outline-offset: 1rem;
+}
+
+.stack {
+  --pull: 0;
+  display: grid;
+  width: 100%;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.stack li {
+  display: grid;
+  grid-area: 1 / 1;
+  grid-template-rows: auto 1fr auto;
+  gap: 1.25rem;
+  min-height: clamp(18rem, 38svh, 24rem);
+  padding: clamp(1.75rem, 3vw, 2.75rem);
+  border-radius: var(--round);
+  background: var(--white);
+  box-shadow:
+    0 0 0 1px var(--hair),
+    var(--lift);
+}
+
+.stack li[data-place="0"] {
+  cursor: grab;
+}
+
+.stack li[data-held="true"] {
+  cursor: grabbing;
+}
+
+/* The cards behind step up as the top one is pulled away. */
+.stack li[data-place="1"] {
+  cursor: pointer;
+  transform: translateY(calc((1 - var(--pull)) * 1.4rem)) scale(calc(0.95 + var(--pull) * 0.05));
+}
+
+.stack li[data-place="2"] {
+  transform: translateY(calc(2.8rem - var(--pull) * 1.4rem)) scale(calc(0.9 + var(--pull) * 0.05));
+}
+
+.stack li[data-place="3"] {
+  opacity: 0;
+  transform: translateY(3.4rem) scale(0.86);
+}
+
+.stack li:not([data-place="0"]) > * {
+  opacity: 0.35;
+}
+
+.stars {
+  display: flex;
+  gap: 0.2rem;
+}
+
+.stars svg {
+  width: 1.05rem;
+  fill: var(--blue);
+}
+
+.stack blockquote {
+  font-size: clamp(1.0625rem, 1.35vw, 1.3125rem);
+  font-weight: 500;
+  letter-spacing: -0.014em;
+  line-height: 1.5;
+}
+
+.stack blockquote p {
+  text-wrap: pretty;
+}
+
+.author {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--hair);
+}
+
+.author span {
   color: var(--navy-soft);
   font-size: var(--small);
 }
 
-.source a {
-  color: var(--navy);
+.controls {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  min-width: 12rem;
+  justify-content: space-between;
+}
+
+.controls button {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  background: var(--white);
+  box-shadow: 0 0 0 1px var(--hair-strong);
+}
+
+.controls svg {
+  width: 1.4rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
 }
 
 @media (hover: hover) {
-  .names button:hover {
-    color: var(--navy);
+  .controls button:hover {
+    box-shadow: 0 0 0 1.5px var(--navy);
   }
 }
 
+.note {
+  margin-top: var(--s3);
+  padding-inline: var(--margin);
+  color: var(--navy-soft);
+  font-size: var(--small);
+  text-align: center;
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  .quotes blockquote {
-    transition: opacity 120ms linear;
+  .stack li:not([data-held="true"]) {
+    transition:
+      transform 460ms var(--ease-lock),
+      opacity 260ms linear;
   }
 
-  .quotes blockquote[data-on="true"] {
-    transition: opacity 280ms linear 140ms;
+  .stack li > * {
+    transition: opacity 220ms linear;
   }
 }

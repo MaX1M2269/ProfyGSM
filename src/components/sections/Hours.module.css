@@ -15,10 +15,30 @@
 }
 
 .hours dd {
-  font-variant-numeric: tabular-nums;
+  font-family: var(--font-mono), monospace;
+  font-size: 0.94em;
+  letter-spacing: -0.02em;
   text-align: right;
 }
 
+/* Today: bold, with the small yellow mark beside it. */
 .hours > div[data-today="true"] {
   font-weight: 700;
+}
+
+.hours > div {
+  position: relative;
+}
+
+.hours > div[data-today="true"]::before {
+  position: absolute;
+  top: 50%;
+  left: -1.1rem;
+  width: 0.55rem;
+  height: 0.55rem;
+  margin-top: -0.275rem;
+  border: 1.5px solid var(--navy);
+  border-radius: 50%;
+  background: var(--yellow);
+  content: "";
 }

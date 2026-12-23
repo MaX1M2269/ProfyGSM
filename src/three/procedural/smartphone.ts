@@ -8,7 +8,7 @@ export const PHONE = { w: 0.71, h: 1.466, d: 0.086, r: 0.128 };
 const { w, h, d, r } = PHONE;
 
 /** What both versions share, so the cut in Noutăți lines up exactly. */
-export function housing(kit: Kit, paint: Paint) {
+function housing(kit: Kit, paint: Paint) {
   kit.add(frame(w, h, d, r, 0.03, 0.013), paint.titanium);
   kit.add(slab(w - 0.02, h - 0.02, 0.02, r - 0.01, 0.006), paint.titaniumBack, { at: [0, 0, -d / 2 + 0.008] });
 

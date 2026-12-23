@@ -1,11 +1,15 @@
 import { Anchors } from "@/components/nav/Anchors";
 import { Dial } from "@/components/nav/Dial";
-import { About } from "@/components/sections/About";
+import { Awards } from "@/components/sections/Awards";
+import { Brands } from "@/components/sections/Brands";
 import { Contact } from "@/components/sections/Contact";
-import { Hero } from "@/components/sections/Hero";
-import { News } from "@/components/sections/News";
+import { Opening } from "@/components/sections/Opening";
 import { Partner } from "@/components/sections/Partner";
-import { Services } from "@/components/sections/Services";
+import { Reviews } from "@/components/sections/Reviews";
+import { ServicePass } from "@/components/sections/ServicePass";
+import { Specialties } from "@/components/sections/specialties/Specialties";
+import { Story } from "@/components/sections/Story";
+import { heroPicture } from "@/lib/heroPicture";
 
 export default function Page() {
   return (
@@ -15,11 +19,14 @@ export default function Page() {
       </a>
       <Anchors />
       <main>
-        <Hero />
-        <Services />
-        <About />
-        <News />
+        <Opening picture={heroPicture()} />
+        <Story />
         <Partner />
+        <Specialties />
+        <Awards />
+        <Reviews />
+        <ServicePass />
+        <Brands />
         <Contact />
       </main>
       <Dial />

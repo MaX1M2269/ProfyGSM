@@ -1,224 +1,148 @@
 .dial {
-  --size: 4.25rem;
-  --radius: 23rem;
-  --reach: 1.25rem; /* how far the open disc runs past the ring, here to the screen edge */
+  --size: 5.5rem;
+  --edge: clamp(1rem, 1.6vw, 1.5rem);
   position: fixed;
   z-index: 20;
-  right: max(1.25rem, env(safe-area-inset-right));
-  bottom: max(1.25rem, env(safe-area-inset-bottom));
-  color: var(--white);
-}
-
-.dial :focus-visible {
-  outline-color: var(--yellow);
+  right: max(var(--edge), env(safe-area-inset-right));
+  bottom: max(var(--edge), env(safe-area-inset-bottom));
 }
 
 .button {
-  position: relative;
-  display: flex;
-  align-items: center;
-  height: var(--size);
-  padding-left: 1.5rem;
-  border-radius: var(--size);
-  background: var(--navy);
-  box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.55);
-  font-size: 1rem;
-  font-weight: 600;
-}
-
-/* Fixed width, so a longer section name never resizes the button. */
-.current {
-  width: 5.4em;
-  overflow: clip;
-  text-align: right;
-}
-
-.label {
-  display: inline-block;
-}
-
-.ring {
+  display: block;
   width: var(--size);
   height: var(--size);
-}
-
-.ring path {
-  fill: none;
-  stroke: rgb(255 255 255 / 0.38);
-  stroke-width: 7;
-}
-
-.ring path[data-active="true"] {
-  stroke: var(--yellow);
-  stroke-width: 10;
-}
-
-/* The open dial: a quarter disc centred on the ring. */
-.list {
-  position: absolute;
-  right: calc(var(--size) / 2);
-  bottom: calc(var(--size) / 2);
-  width: 0;
-  height: 0;
-  visibility: hidden;
-}
-
-.list::before {
-  position: absolute;
-  right: calc(var(--size) / -2 - var(--reach));
-  bottom: calc(var(--size) / -2 - var(--reach));
-  width: calc(var(--radius) + var(--size) / 2 + var(--reach));
-  height: calc(var(--radius) + var(--size) / 2 + var(--reach));
-  border-radius: 100% 0 0;
+  border-radius: 50%;
   background: var(--navy);
-  box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.55);
-  transform: scale(0.16);
-  transform-origin: 100% 100%;
-  content: "";
+  box-shadow: 0 14px 34px -10px rgb(33 39 86 / 0.45);
 }
 
-.dial[data-open="true"] .list {
-  visibility: visible;
+.button svg {
+  width: 100%;
+  height: 100%;
 }
 
-.dial[data-open="true"] .list::before {
-  transform: none;
+.rail,
+.ring {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.2);
+  stroke-width: 3;
 }
 
-.dial[data-open="true"] .button {
-  box-shadow: none;
+/* Starts at the top, like a watch. */
+.ring {
+  stroke: var(--yellow);
+  stroke-linecap: round;
+  transform: rotate(-90deg);
+  transform-origin: 44px 44px;
 }
 
-.dial[data-open="true"] .current {
-  opacity: 0;
+.bar {
+  fill: none;
+  stroke: var(--white);
+  stroke-linecap: round;
+  stroke-width: 2.4;
+  transform-origin: 44px 44px;
 }
 
-.list li {
+.dial[data-open="true"] .bar:nth-of-type(1) {
+  transform: rotate(45deg) translateY(4.5px);
+}
+
+.dial[data-open="true"] .bar:nth-of-type(2) {
+  transform: rotate(-45deg) translateY(-4.5px);
+}
+
+/* The space under the list belongs to the menu, so the pointer can cross it. */
+.menu {
   position: absolute;
-  bottom: calc(var(--y) * var(--radius));
-  left: calc(var(--x) * var(--radius) * -1);
-  translate: 0 50%;
+  right: 0;
+  bottom: 100%;
+  padding-bottom: 0.75rem;
+  visibility: hidden;
+  opacity: 0;
+  transform-origin: calc(100% - var(--size) / 2) 100%;
 }
 
-.list a {
-  display: block;
-  min-width: 9rem;
-  padding: 0.75rem;
-  font-size: 1.375rem;
+.menu ul {
+  width: 15.5rem;
+  max-height: calc(100svh - var(--size) - 2 * var(--edge) - 0.75rem);
+  padding: 0.5rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 1.5rem;
+  background: var(--white);
+  box-shadow:
+    0 0 0 1px var(--hair),
+    var(--lift-high);
+}
+
+.dial[data-open="true"] .menu {
+  visibility: visible;
+  opacity: 1;
+}
+
+.menu a {
+  position: relative;
+  display: flex;
+  gap: 0.9rem;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0.25rem 1rem;
+  border-radius: 1rem;
   font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 1.1;
+  letter-spacing: -0.018em;
   text-decoration: none;
-  white-space: nowrap;
+}
+
+.menu a span {
+  color: var(--navy-soft);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.menu a[aria-current="true"] {
+  background: var(--navy);
+  color: var(--white);
+}
+
+.menu a[aria-current="true"] span {
+  color: rgb(255 255 255 / 0.72);
+}
+
+.menu a:focus-visible {
+  outline-offset: -2px;
 }
 
 @media (hover: hover) {
-  .list a:hover {
-    text-decoration: underline;
-    text-decoration-thickness: 2px;
-    text-underline-offset: 0.25em;
+  .menu a:not([aria-current="true"]):hover {
+    background: var(--bench);
   }
-}
-
-.list a[aria-current="true"] {
-  color: var(--yellow);
-}
-
-.hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .ring {
-    transition: transform 620ms var(--ease-lock);
+  .bar {
+    transition: transform 320ms var(--ease-lock);
   }
 
-  .label {
-    animation: label 320ms var(--ease-lock);
+  .menu {
+    transform: translateY(0.75rem) scale(0.96);
+    transition:
+      opacity 130ms linear,
+      transform 200ms var(--ease-open),
+      visibility 0s linear 200ms;
   }
 
-  .current {
-    transition: opacity 120ms linear;
-  }
-
-  /* Opens at an even pace, closes quickly. */
-  .list {
-    transition: visibility 0s linear 200ms;
-  }
-
-  .list::before {
-    transition: transform 200ms var(--ease-open);
-  }
-
-  .list a {
-    opacity: 0;
-    transform: translate(1.5rem, 1rem);
-    transition: opacity 80ms linear;
-  }
-
-  .dial[data-open="true"] .list {
-    transition-delay: 0s;
-  }
-
-  .dial[data-open="true"] .list::before {
-    transition: transform 420ms var(--ease-lock);
-  }
-
-  .dial[data-open="true"] .list a {
-    opacity: 1;
+  .dial[data-open="true"] .menu {
     transform: none;
     transition:
-      opacity 180ms linear calc(60ms + var(--i) * 35ms),
-      transform 380ms var(--ease-lock) calc(60ms + var(--i) * 35ms);
+      opacity 160ms linear,
+      transform 380ms var(--ease-lock);
   }
 }
 
-@keyframes label {
-  from {
-    opacity: 0;
-    transform: translateY(70%);
-  }
-}
-
-/* On phones and tablets only the ring shows, so it covers as little as possible. */
-@media (max-width: 1180px), (max-height: 500px) and (orientation: landscape) {
+/* Smaller where the ring would sit on the content. */
+@media (max-width: 640px), (max-height: 500px) {
   .dial {
     --size: 4rem;
-    --radius: 20rem;
-    --reach: 0.5rem;
-    right: max(1rem, env(safe-area-inset-right));
-    bottom: max(1rem, env(safe-area-inset-bottom));
-  }
-
-  /* A whole shape, clear of the edges: iOS cuts fixed elements off above its floating toolbar. */
-  .list::before {
-    border-radius: 100% 0.75rem 2.5rem 0.75rem;
-  }
-
-  .button {
-    padding-left: 0;
-  }
-
-  .current {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    clip-path: inset(50%);
-  }
-
-  .list a {
-    padding: 0.7rem 0.75rem;
-    font-size: 1.3125rem;
-  }
-}
-
-@media (max-height: 500px) and (orientation: landscape) {
-  .dial {
-    --radius: 17.5rem;
   }
 }

@@ -1,33 +1,22 @@
+import { PHONE } from "./framing.ts";
+import { synced } from "./models.generated.ts";
+
 /**
- * THE .GLB SWAP FILE. To replace a generated model with a real one:
- *   1. put the file in  public/models/  under the exact name below;
- *   2. change that model's  glb: null  to  glb: "/models/<name>.glb".
- * Nothing else changes: the page, the drag, the lights and the text stay as they are.
+ * How each 3D model stands on the page. The files themselves come from raw_GSM:
+ * drop a new .glb there, run `npm run sync-assets`, and models.generated.ts follows.
+ * Nothing has to change here unless a new model should be shown larger or at another angle.
  *
- * How to export
+ * What a model needs
  *   - Faces +Z, stands on Y = 0. Any scale: it is fitted to `size` here.
  *   - 150 to 650 KB is the target. `npm run verify` warns above 750 KB and fails above 1.2 MB.
- *   - Compress with  npx @gltf-transform/cli optimize in.glb out.glb --compress meshopt
- *     Meshopt works as it is. Draco and KTX2 also work after one  npm run decoders.
- *   - Name the display's mesh or material "screen" and the site draws on it: the repair
- *     status on smartphone.glb, the chosen service on payment-terminal.glb. It does not
- *     need a texture, and missing UVs are rebuilt.
+ *   - A display whose mesh or material is named "screen" can be drawn on by the site. The
+ *     payment terminal uses this to show the chosen service.
  *
  * If a file is missing or broken the generated model stays, and the browser console says why.
  */
-export type ModelSlot =
-  | "smartphone"
-  | "smartphone-exploded"
-  | "tablet"
-  | "laptop"
-  | "desktop"
-  | "console"
-  | "audio-tv"
-  | "payment-terminal";
+export type ModelSlot = keyof typeof synced;
 
-export type ModelEntry = {
-  /** null uses the generated model. */
-  glb: `/models/${ModelSlot}.glb` | null;
+type Pose = {
   /** Which side is fitted, and how long it becomes in scene units. */
   fit: "height" | "width";
   size: number;
@@ -35,14 +24,20 @@ export type ModelEntry = {
   yaw: number;
 };
 
-export const models: Record<ModelSlot, ModelEntry> = {
-  smartphone: { glb: null, fit: "height", size: 2.5, yaw: -28 },
-  tablet: { glb: null, fit: "height", size: 2.45, yaw: 26 },
-  laptop: { glb: null, fit: "width", size: 3, yaw: -24 },
-  desktop: { glb: null, fit: "height", size: 2.55, yaw: 38 },
-  console: { glb: null, fit: "height", size: 2.65, yaw: -34 },
-  "audio-tv": { glb: null, fit: "width", size: 2.9, yaw: 18 },
-  "payment-terminal": { glb: null, fit: "height", size: 3.3, yaw: -24 },
-  /** Optional: the open phone seen above the light ring in Noutăți. Same size and pose as smartphone. */
-  "smartphone-exploded": { glb: null, fit: "height", size: 2.5, yaw: -28 },
+const poses: Record<ModelSlot, Pose> = {
+  smartphone: { fit: "height", size: PHONE.height, yaw: PHONE.yaw },
+  tablet: { fit: "height", size: 2.45, yaw: 26 },
+  laptop: { fit: "width", size: 3, yaw: -24 },
+  console: { fit: "height", size: 2.6, yaw: -42 },
+  // The glass side is on -X, so it turns that way to show the inside.
+  desktop: { fit: "height", size: 2.45, yaw: 52 },
+  audio: { fit: "height", size: 2.2, yaw: 24 },
+  "apple-tv": { fit: "width", size: 1.75, yaw: -20 },
+  "payment-terminal": { fit: "height", size: 3.3, yaw: -24 },
 };
+
+export type ModelEntry = Pose & { glb: string | null };
+
+export const models = Object.fromEntries(
+  Object.entries(poses).map(([slot, pose]) => [slot, { ...pose, glb: synced[slot as ModelSlot]?.url ?? null }]),
+) as Record<ModelSlot, ModelEntry>;

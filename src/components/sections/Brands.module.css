@@ -1,0 +1,108 @@
+.brands {
+  padding-bottom: calc(var(--section) * 0.75);
+}
+
+.rows {
+  display: grid;
+  gap: clamp(0.5rem, 1.4vw, 1.25rem);
+  margin-top: clamp(2rem, 3.4vw, 3.5rem);
+  overflow: clip;
+  mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+}
+
+.row {
+  display: flex;
+  width: max-content;
+}
+
+.row ul {
+  display: flex;
+  flex: none;
+}
+
+.row li {
+  position: relative;
+  padding: 0.2em 0.85em;
+  color: var(--navy);
+  font-size: clamp(1.75rem, 3.3vw, 3.75rem);
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+/* A hairline between names, like marks on a scale. */
+.row li::after {
+  position: absolute;
+  top: 34%;
+  right: 0;
+  width: 1px;
+  height: 36%;
+  background: var(--hair-strong);
+  content: "";
+}
+
+.row:nth-child(2) li {
+  color: var(--navy-soft);
+}
+
+.pause {
+  display: block;
+  min-height: 2.75rem;
+  margin: var(--s2) auto 0;
+  padding-inline: 1rem;
+  color: var(--navy-soft);
+  font-size: var(--small);
+}
+
+@media (hover: hover) {
+  .pause:hover {
+    color: var(--navy);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .row {
+    animation: pass 64s linear infinite;
+    will-change: transform;
+  }
+
+  .row:nth-child(2) {
+    animation-duration: 58s;
+    animation-direction: reverse;
+  }
+
+  .rows:hover .row,
+  .rows[data-paused="true"] .row {
+    animation-play-state: paused;
+  }
+}
+
+@keyframes pass {
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+/* Standing still, every name is simply listed. */
+@media (prefers-reduced-motion: reduce) {
+  .rows {
+    mask-image: none;
+  }
+
+  .row {
+    width: auto;
+    justify-content: center;
+  }
+
+  .row ul {
+    flex: 1;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .row ul[aria-hidden="true"],
+  .pause {
+    display: none;
+  }
+}

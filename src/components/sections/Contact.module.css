@@ -1,98 +1,112 @@
 .contact {
   display: grid;
   gap: clamp(1rem, 2vw, 2rem);
+  align-content: space-between;
   min-height: 100svh;
-  align-content: end;
-  padding-top: clamp(3.5rem, 6vw, 6rem);
+  padding-bottom: 0;
 }
 
 .details {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: var(--s6) var(--gutter);
-  width: min(100% - 2 * var(--margin), 86rem);
-  padding-bottom: clamp(2.5rem, 5vw, 5rem);
+  width: calc(100% - 2 * var(--margin));
+  max-width: 100rem;
+  margin-inline: auto;
+  padding-block: clamp(2rem, 3vw, 3rem);
+  border-block: 1px solid var(--hair);
 }
 
 .details > div {
   display: grid;
-  gap: 0.6rem;
+  gap: 0.75rem;
   align-content: start;
   justify-items: center;
+  padding-inline: var(--gutter);
   text-align: center;
+}
+
+.details > div + div {
+  border-left: 1px solid var(--hair);
 }
 
 .details h3 {
   font-size: var(--title);
-  font-stretch: normal;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
 }
 
 .details address {
-  text-wrap: balance;
   font-style: normal;
+  text-wrap: balance;
 }
 
 .details p {
   color: var(--navy-soft);
 }
 
-.email {
+.link {
   overflow-wrap: anywhere;
-  text-underline-offset: 0.25em;
+  text-decoration-color: var(--hair-strong);
+  text-underline-offset: 0.3em;
 }
 
-.actions {
-  display: grid;
-  gap: 0.6rem;
-  margin-top: 0.25rem;
+.ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: center;
 }
 
-@media (hover: hover) {
-  .email:hover {
-    color: var(--sign);
-  }
+.ways a {
+  min-height: 2.75rem;
+  padding: 0.5rem 1.2rem;
+  font-size: var(--small);
 }
 
-/* Centred like everything above it, and clear of the dial in the corner. */
+/* Centred, and clear of the dial in the corner. */
 .footer {
   display: flex;
   flex-wrap: wrap;
   gap: 0 var(--s4);
   align-items: center;
   justify-content: center;
-  min-height: 6.75rem;
-  padding: var(--s2) max(13rem, var(--margin));
-  background: var(--navy);
-  color: var(--white);
+  min-height: 7.5rem;
+  padding: 0 max(8rem, var(--margin)) 1.25rem;
+  color: var(--navy-soft);
   font-size: var(--small);
+  text-align: center;
 }
 
 .footer a {
   padding-block: 0.75rem;
-  text-underline-offset: 0.25em;
 }
 
-.footer :focus-visible {
-  outline-color: var(--yellow);
-}
-
-@media (max-width: 899px) {
-  .details {
-    grid-template-columns: 1fr 1fr;
+@media (hover: hover) {
+  .link:hover {
+    text-decoration-color: currentcolor;
   }
+}
 
+@media (max-width: 1099px) {
   .contact {
     min-height: 0;
   }
 
-  .footer {
-    padding-inline: 6rem;
+  .details {
+    grid-template-columns: 1fr 1fr;
+    row-gap: var(--s6);
+  }
+
+  .details > div:nth-child(3) {
+    border-left: 0;
   }
 }
 
 @media (max-width: 640px) {
   .details {
     grid-template-columns: 1fr;
+  }
+
+  .details > div + div {
+    border-left: 0;
   }
 }

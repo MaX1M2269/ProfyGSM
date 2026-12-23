@@ -7,12 +7,12 @@ import { PhoneNumber } from "./PhoneNumber";
 export function Contact() {
   const { address, email, phone } = site;
   return (
-    <section id="contact" className={styles.contact} aria-label="Contact">
+    <section id="contact" className={`chapter ${styles.contact}`} aria-label="Contact">
       <div className="wrap intro">
         <h2>Sună sau treci pe la noi.</h2>
       </div>
       <PhoneNumber />
-      <div className={`wrap ${styles.details}`}>
+      <div className={styles.details}>
         <div>
           <h3>Adresă</h3>
           <address>
@@ -28,25 +28,34 @@ export function Contact() {
         </div>
         <div>
           <h3>E-mail</h3>
-          <a className={styles.email} href={`mailto:${email}`}>
+          <a className={styles.link} href={`mailto:${email}`}>
             {email}
           </a>
         </div>
         <div>
-          <h3>Hartă și apel</h3>
-          <div className={styles.actions}>
-            <a className={`${action.action} ${action.navy}`} href={links.directions} target="_blank" rel="noopener">
-              Arată drumul
-            </a>
-            <a className={`${action.action} ${action.line}`} href={phone.href}>
-              Sună acum
-            </a>
-          </div>
+          <h3>Ne găsești</h3>
+          <ul className={styles.ways}>
+            <li>
+              <a className={`${action.action} ${action.navy}`} href={phone.href}>
+                Apel
+              </a>
+            </li>
+            <li>
+              <a className={`${action.action} ${action.line}`} href={links.directions} target="_blank" rel="noopener">
+                Direcții
+              </a>
+            </li>
+            <li>
+              <a className={`${action.action} ${action.line}`} href={links.facebook} target="_blank" rel="noopener">
+                Facebook
+              </a>
+            </li>
+          </ul>
         </div>
       </div>
       <footer className={styles.footer}>
-        <p>© 2026 ProfyGSM</p>
-        <a href={links.privacy} target="_blank" rel="noopener">
+        <p>© 2026 {site.name}</p>
+        <a className={styles.link} href={links.privacy} target="_blank" rel="noopener">
           Politica de confidențialitate
         </a>
       </footer>

@@ -1,4 +1,5 @@
 import { LOGO_COLORS, LOGO_VIEWBOX, logoPaths } from "@/components/brand/logo-paths";
+import { chipPlace } from "@/components/graphics/Teardown";
 import { InlineScript } from "./InlineScript";
 import styles from "./Intro.module.css";
 
@@ -49,9 +50,8 @@ function Piece({ className, children }: { className?: string; children: React.Re
 export function Intro() {
   return (
     <>
-      <div className={styles.intro} aria-hidden="true">
-        <div className={styles.iris} />
-        <div className={styles.shutter} />
+      <div className={styles.intro} style={chipPlace} aria-hidden="true">
+        <div className={styles.field} />
         <div id="intro-end" className={styles.logo}>
           <Piece className={styles.yellow}>
             <path fill={yellow} d={logoPaths.ringYellow} />
@@ -62,10 +62,8 @@ export function Intro() {
           <Piece className={styles.monogram}>
             <path fill={yellow} d={logoPaths.monogram} />
           </Piece>
-          <Piece className={styles.wordBlue}>
+          <Piece className={styles.word}>
             <path fill={blue} d={logoPaths.wordProfy} />
-          </Piece>
-          <Piece className={styles.wordYellow}>
             <path fill={yellow} d={logoPaths.wordGsm} />
           </Piece>
         </div>

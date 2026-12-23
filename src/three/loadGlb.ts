@@ -1,6 +1,6 @@
 import type { Object3D } from "three";
 
-/** Decoder files are copied here by `npm run decoders`, only if a model needs them. */
+/** Decoder files are copied here by `npm run sync-assets`, only if a model needs them. */
 const DECODERS = "/decoders/";
 
 /** Reads the extension list from the file's own JSON header. */

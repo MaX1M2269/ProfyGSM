@@ -1,53 +1,79 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { sections } from "@/content/site";
 import { useActiveSection } from "@/hooks/useActiveSection";
 import styles from "./Dial.module.css";
 
-const COUNT = sections.length;
+const RADIUS = 40;
+const LENGTH = 2 * Math.PI * RADIUS;
 
-/** Equal arcs on a circle of radius 40, with a gap between them. */
-const segment = (index: number) => {
-  const point = (degrees: number) => {
-    const radians = ((degrees - 90) * Math.PI) / 180;
-    return `${(50 + 40 * Math.cos(radians)).toFixed(2)} ${(50 + 40 * Math.sin(radians)).toFixed(2)}`;
-  };
-  const start = index * (360 / COUNT) + 5;
-  return `M${point(start)}A40 40 0 0 1 ${point(start + 360 / COUNT - 10)}`;
-};
-
-/** Labels sit on evenly spaced lines and start where the dial's inner arc meets each line. */
-const labelPosition = (index: number) => {
-  const y = 0.83 - index * 0.155;
-  return { "--i": index, "--x": Math.sqrt(0.9 ** 2 - y ** 2).toFixed(3), "--y": y.toFixed(2) } as React.CSSProperties;
-};
-
+/**
+ * Cadranul: a ring that fills with the page, and the site's only menu. A mouse opens it by
+ * coming near, a finger or a key by pressing it. Arrow keys, Home and End walk through the
+ * list; Escape closes it and gives focus back to the ring.
+ */
 export function Dial() {
   const active = useActiveSection();
-  const activeIndex = sections.findIndex(({ id }) => id === active);
   const [open, setOpen] = useState(false);
   const nav = useRef<HTMLElement>(null);
-  const leaving = useRef(0);
   const button = useRef<HTMLButtonElement>(null);
+  const list = useRef<HTMLUListElement>(null);
+  const ring = useRef<SVGCircleElement>(null);
+  const leaving = useRef(0);
+
+  useEffect(() => {
+    let frame = 0;
+    const paint = () => {
+      frame = 0;
+      const room = document.documentElement.scrollHeight - innerHeight;
+      const share = room > 0 ? Math.min(1, Math.max(0, scrollY / room)) : 0;
+      ring.current!.style.strokeDashoffset = (LENGTH * (1 - share)).toFixed(1);
+    };
+    const ask = () => {
+      frame ||= requestAnimationFrame(paint);
+    };
+    paint();
+    addEventListener("scroll", ask, { passive: true });
+    addEventListener("resize", ask);
+    return () => {
+      cancelAnimationFrame(frame);
+      removeEventListener("scroll", ask);
+      removeEventListener("resize", ask);
+    };
+  }, []);
 
   useEffect(() => {
     if (!open) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      setOpen(false);
-      button.current?.focus();
-    };
-    const onPointer = (event: PointerEvent) => {
+    const onPointer = (event: globalThis.PointerEvent) => {
       if (!nav.current?.contains(event.target as Node)) setOpen(false);
     };
-    document.addEventListener("keydown", onKey);
     document.addEventListener("pointerdown", onPointer);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.removeEventListener("pointerdown", onPointer);
-    };
+    return () => document.removeEventListener("pointerdown", onPointer);
   }, [open]);
+
+  const links = () => [...list.current!.querySelectorAll("a")];
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.key === "Escape" && open) {
+      setOpen(false);
+      button.current?.focus();
+      return;
+    }
+    const all = links();
+    const at = all.indexOf(document.activeElement as HTMLAnchorElement);
+    const current = sections.findIndex(({ id }) => id === active);
+    const to = {
+      ArrowDown: at < 0 ? current : (at + 1) % all.length,
+      ArrowUp: at < 0 ? current : (at - 1 + all.length) % all.length,
+      Home: 0,
+      End: all.length - 1,
+    }[event.key];
+    if (to === undefined || (!open && !event.key.startsWith("Arrow"))) return;
+    event.preventDefault();
+    setOpen(true);
+    // The list is hidden until this update is on the page, and hidden links take no focus.
+    requestAnimationFrame(() => all[to]?.focus());
+  };
 
   return (
     <nav
@@ -55,55 +81,50 @@ export function Dial() {
       className={styles.dial}
       data-open={open}
       aria-label="Secțiuni"
+      onKeyDown={onKeyDown}
       onPointerEnter={(event) => {
         clearTimeout(leaving.current);
         if (event.pointerType === "mouse") setOpen(true);
       }}
-      // A short grace, so clipping the disc's edge on the way to a label does not close it.
+      // A short grace, so cutting a corner on the way to a row does not close it.
       onPointerLeave={(event) => {
-        if (event.pointerType === "mouse") leaving.current = window.setTimeout(() => setOpen(false), 220);
+        if (event.pointerType === "mouse") leaving.current = window.setTimeout(() => setOpen(false), 240);
       }}
       // Only when focus really moves elsewhere. Safari does not focus a clicked link, so
-      // an empty relatedTarget would close the dial under the pointer.
+      // an empty relatedTarget would close the menu under the pointer.
       onBlur={(event) => {
         if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false);
       }}
     >
-      <ul id="dial-list" className={styles.list}>
-        {sections.map(({ id, label }, index) => (
-          <li key={id} style={labelPosition(index)}>
-            <a href={`#${id}`} aria-current={id === active ? "true" : undefined} onClick={() => setOpen(false)}>
-              {label}
-            </a>
-          </li>
-        ))}
-      </ul>
+      <div className={styles.menu}>
+        <ul ref={list} id="dial-list">
+          {sections.map(({ id, label }, index) => (
+            <li key={id}>
+              <a href={`#${id}`} aria-current={id === active ? "true" : undefined} onClick={() => setOpen(false)}>
+                <span className="mono" aria-hidden="true">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+                {label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
       <button
         ref={button}
         type="button"
         className={styles.button}
         aria-expanded={open}
         aria-controls="dial-list"
+        aria-label={`Meniu, ești la ${sections.find(({ id }) => id === active)!.label}`}
         // A mouse already opened it on the way in, so its click must not close it again.
-        onClick={(event) => setOpen((event.nativeEvent as PointerEvent).pointerType === "mouse" ? true : !open)}
+        onClick={(event) => setOpen((event.nativeEvent as globalThis.PointerEvent).pointerType === "mouse" ? true : !open)}
       >
-        <span className={styles.current}>
-          <span className={styles.hidden}>Navigare, ești la </span>
-          {/* The key restarts the short slide each time the section changes. */}
-          <span key={active} className={styles.label}>
-            {sections[activeIndex]?.label}
-          </span>
-        </span>
-        {/* The ring turns until the current section reaches the mark at the top right. */}
-        <svg
-          className={styles.ring}
-          viewBox="0 0 100 100"
-          aria-hidden="true"
-          style={{ transform: `rotate(${activeIndex * (-360 / COUNT)}deg)` }}
-        >
-          {sections.map(({ id }, index) => (
-            <path key={id} d={segment(index)} data-active={id === active} />
-          ))}
+        <svg viewBox="0 0 88 88" aria-hidden="true">
+          <circle className={styles.rail} cx="44" cy="44" r={RADIUS} />
+          <circle ref={ring} className={styles.ring} cx="44" cy="44" r={RADIUS} strokeDasharray={LENGTH} strokeDashoffset={LENGTH} />
+          <path className={styles.bar} d="M33 39.5h22" />
+          <path className={styles.bar} d="M33 48.5h22" />
         </svg>
       </button>
     </nav>

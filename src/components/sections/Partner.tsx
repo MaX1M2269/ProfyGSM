@@ -10,6 +10,7 @@ import styles from "./Partner.module.css";
 
 const Scene = dynamic(() => import("@/three/scenes/Terminal"), { ssr: false });
 const services = paymentServices.filter((service) => service.enabled);
+const two = (value: number) => String(value).padStart(2, "0");
 
 /** The shop's payment terminal, with its services on both sides. Choosing one lights it on the display. */
 export function Partner() {
@@ -18,9 +19,10 @@ export function Partner() {
   const wake = useWake();
   const [spin, drag] = useDrag(wake);
   const [chosen, setChosen] = useState(0);
+  const { name, detail } = services[chosen]!;
 
   return (
-    <section id="startpay" className={styles.partner} aria-label={paymentPartner.label}>
+    <section id="qiwi" className="chapter" aria-label={paymentPartner.label}>
       <div className="wrap intro">
         <h2>{paymentPartner.label}</h2>
         <p>{paymentPartner.intro}</p>
@@ -35,32 +37,32 @@ export function Partner() {
           {...drag}
         >
           {show && (
-            <Scene
-              key={life}
-              services={services}
-              chosen={chosen}
-              spin={spin}
-              wake={wake}
-              running={running}
-              onLost={onLost}
-            />
+            <Scene key={life} services={services} chosen={chosen} spin={spin} wake={wake} running={running} onLost={onLost} />
           )}
         </div>
         <ul className={styles.services}>
-          {services.map(({ name, detail }, i) => (
-            <li key={name}>
+          {services.map((service, i) => (
+            <li key={service.name}>
               <button
                 type="button"
                 aria-pressed={i === chosen}
                 onClick={() => setChosen(i)}
                 onPointerEnter={(event) => event.pointerType === "mouse" && setChosen(i)}
               >
-                <span>{name}</span>
-                <small>{detail}</small>
+                <span>{service.name}</span>
+                <small>{service.detail}</small>
               </button>
             </li>
           ))}
         </ul>
+        <p className={`mono ${styles.readout}`} aria-live="polite">
+          <span>
+            {two(chosen + 1)}/{two(services.length)}
+          </span>
+          <span key={chosen}>
+            {name}: {detail}
+          </span>
+        </p>
       </div>
     </section>
   );

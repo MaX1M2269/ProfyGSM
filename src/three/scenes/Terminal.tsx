@@ -1,13 +1,13 @@
 "use client";
 
 import { useFrame, useThree } from "@react-three/fiber";
-import { type RefObject, useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Group } from "three";
 import type { PaymentService } from "@/content/services";
 import { Shadow } from "../Ground";
 import { models } from "../models";
 import { ModelViewer } from "../ModelViewer";
-import { terminalScreen } from "../screens";
+import { fontsReady, terminalScreen } from "../screens";
 import { Stage } from "../Stage";
 import { coast, type Spin } from "../useDrag";
 import type { Wake } from "../wake";
@@ -19,7 +19,17 @@ function Kiosk({ services, chosen, spin }: { services: PaymentService[]; chosen:
   const size = useThree((state) => state.size);
   const kiosk = useRef<Group>(null);
   const idle = useRef(0);
-  const screen = useMemo(() => terminalScreen(services, chosen), [services, chosen]);
+  const [fonts, setFonts] = useState(false);
+  useEffect(() => {
+    let open = true;
+    fontsReady().finally(() => open && setFonts(true));
+    return () => {
+      open = false;
+    };
+  }, []);
+  // Drawn again once the page's font is in, so the display never keeps a stand-in.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const screen = useMemo(() => terminalScreen(services, chosen), [services, chosen, fonts]);
   useEffect(() => () => screen.dispose(), [screen]);
 
   useLayoutEffect(() => {
@@ -39,7 +49,7 @@ function Kiosk({ services, chosen, spin }: { services: PaymentService[]; chosen:
   return (
     <group position={[0, -1.7, 0]}>
       <group ref={kiosk}>
-        <Shadow width={3.1} depth={2.5} strength={0.6} />
+        <Shadow width={2.3} depth={2} strength={0.5} />
         <ModelViewer slot="payment-terminal" screen={screen} />
       </group>
     </group>

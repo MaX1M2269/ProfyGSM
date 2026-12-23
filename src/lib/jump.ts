@@ -70,7 +70,8 @@ export function jumpToSection(id: string) {
   const target = document.getElementById(id);
   if (!target) return false;
   jumpTo(
-    () => target.getBoundingClientRect().top + scrollY,
+    // A pinned section says with scroll-margin where it is best entered.
+    () => target.getBoundingClientRect().top + scrollY - (parseFloat(getComputedStyle(target).scrollMarginTop) || 0),
     () => {
       history.replaceState(history.state, "", `#${id}`);
       target.tabIndex = -1;

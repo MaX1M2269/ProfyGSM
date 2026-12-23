@@ -5,7 +5,7 @@ import { BRAND, drawn } from "./paint";
 type Pen = CanvasRenderingContext2D;
 
 const font = (size: number, weight = 600) => {
-  const family = getComputedStyle(document.documentElement).getPropertyValue("--font-archivo") || "system-ui";
+  const family = getComputedStyle(document.documentElement).getPropertyValue("--font-sans") || "system-ui";
   return `${weight} ${size}px ${family}, system-ui, sans-serif`;
 };
 
@@ -100,31 +100,38 @@ export const tvBox = () =>
     pen.fillText("4K", w / 2, h / 2 + 22);
   });
 
-/** The terminal's touch display. The chosen service lights up in yellow. */
+/** Canvas text never waits for a font by itself, so scenes that write on a display wait for this. */
+export const fontsReady = () => Promise.all([document.fonts.load(font(40, 700), "Î ș ț"), document.fonts.load(font(40, 500), "Î ș ț")]);
+
+/** The terminal's touch display. The chosen service lights up. */
 export const terminalScreen = (services: readonly { name: string }[], chosen: number) =>
   drawn(1024, 768, (pen, w, h) => {
-    pen.fillStyle = "#f7fafd";
+    pen.fillStyle = "#eef3f8";
     pen.fillRect(0, 0, w, h);
     pen.fillStyle = BRAND.navy;
-    pen.fillRect(0, 0, w, 128);
+    pen.fillRect(0, 0, w, 132);
     pen.fillStyle = "#fff";
     pen.textAlign = "left";
-    pen.font = font(50, 700);
-    pen.fillText(paymentPartner.receiptName, 44, 82);
+    pen.font = font(58, 700);
+    pen.fillText(paymentPartner.name, 48, 87);
+    pen.textAlign = "right";
+    pen.font = font(34, 500);
+    pen.fillStyle = "#ffffffb8";
+    pen.fillText("Alege un serviciu", w - 48, 80);
+    pen.textAlign = "left";
     services.forEach(({ name }, i) => {
-      const [x, y] = [44 + (i % 2) * 478, 168 + Math.floor(i / 2) * 190];
+      const [x, y] = [40 + (i % 2) * 482, 172 + Math.floor(i / 2) * 190];
       const on = i === chosen;
-      pen.fillStyle = on ? BRAND.yellow : "#dfe8f1";
-      round(pen, x, y, 458, 166, 22);
+      pen.fillStyle = on ? BRAND.blue : "#ffffff";
+      round(pen, x, y, 462, 168, 34);
       pen.fill();
-      if (on) {
-        pen.strokeStyle = BRAND.navy;
-        pen.lineWidth = 7;
-        pen.stroke();
-      }
+      pen.fillStyle = on ? "#ffffff" : "#cfd9e4";
+      pen.beginPath();
+      pen.arc(x + 50, y + 84, 14, 0, Math.PI * 2);
+      pen.fill();
       pen.fillStyle = BRAND.navy;
-      pen.font = font(43, 700);
-      pen.fillText(name, x + 32, y + 98, 400);
+      pen.font = font(41, 700);
+      pen.fillText(name, x + 88, y + 99, 352);
     });
   });
 
@@ -135,37 +142,8 @@ export const terminalDoor = () =>
     pen.fillStyle = BRAND.navy;
     pen.textAlign = "center";
     pen.font = font(92, 800);
-    pen.fillText("StartPay", w / 2, 190, w - 90);
+    pen.fillText(paymentPartner.name, w / 2, 190, w - 90);
     pen.font = font(44, 500);
     pen.fillText("Credit, facturi, coduri", w / 2, 270, w - 90);
     logo(pen, w / 2, 590, 340);
-  });
-
-/** What the phone in Noutăți shows once it is repaired. */
-export const repairedScreen = () =>
-  drawn(560, 1200, (pen, w, h) => {
-    wallpaper(pen, w, h);
-    pen.strokeStyle = BRAND.yellow;
-    pen.lineWidth = 20;
-    pen.beginPath();
-    pen.arc(w / 2, 480, 118, 0, Math.PI * 2);
-    pen.stroke();
-    pen.lineCap = "round";
-    pen.lineJoin = "round";
-    pen.strokeStyle = "#fff";
-    pen.lineWidth = 24;
-    pen.beginPath();
-    pen.moveTo(w / 2 - 52, 484);
-    pen.lineTo(w / 2 - 14, 522);
-    pen.lineTo(w / 2 + 56, 444);
-    pen.stroke();
-    pen.fillStyle = "#fff";
-    pen.textAlign = "center";
-    pen.font = font(76, 700);
-    pen.fillText("Reparat", w / 2, 740);
-    pen.font = font(36, 500);
-    pen.fillText("Gata de ridicat", w / 2, 802);
-    pen.fillStyle = "#ffffffcc";
-    round(pen, w / 2 - 92, h - 34, 184, 9, 5);
-    pen.fill();
   });

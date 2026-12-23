@@ -1,9 +1,11 @@
+import { paymentPartner } from "./services.ts";
+
 /** Verified business facts. Everything on the page reads from here. */
 
 /**
  * The repair-tracking app on profygsm.ro answered 404 when checked on
- * 23 December 2026. Set this to `true` once the shop restores it: the hero
- * button and the button in Noutăți then link straight to `links.statusApp`.
+ * 23 December 2026. Set this to `true` once the shop restores it: the button
+ * under the service ticket then links straight to `links.statusApp`.
  */
 export const statusAppLive: boolean = false;
 
@@ -18,8 +20,8 @@ export const links = {
 
 export const site = {
   name: "ProfyGSM",
-  tagline: "Service și Accesorii",
-  motto: "Best GSM solutions!",
+  tagline: "Service și Reparații",
+  motto: "Best GSM Solutions",
   phone: { display: "0746 277 555", href: "tel:+40746277555" },
   email: "profygsm@gmail.com",
   address: {
@@ -39,10 +41,14 @@ export const hours = [
 
 export const sections = [
   { id: "acasa", label: "Acasă" },
-  { id: "servicii", label: "Servicii" },
-  { id: "despre-noi", label: "Despre noi" },
-  { id: "noutati", label: "Noutăți" },
-  { id: "startpay", label: "StartPay" },
+  { id: "servicii", label: "Reparăm" },
+  { id: "despre", label: "Povestea" },
+  { id: "qiwi", label: paymentPartner.label },
+  { id: "specializari", label: "Specializări" },
+  { id: "premii", label: "Premii" },
+  { id: "recenzii", label: "Recenzii" },
+  { id: "status", label: "Status reparație" },
+  { id: "marci", label: "Mărci" },
   { id: "contact", label: "Contact" },
 ] as const;
 

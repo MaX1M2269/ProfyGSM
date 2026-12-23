@@ -1,0 +1,308 @@
+/* Sized by the laptop's own screen (cqw), so both programs look the same on every device. */
+.decode,
+.code {
+  position: absolute;
+  inset: 0;
+  font-size: 2.05cqw;
+  line-height: 1.35;
+  text-align: left;
+}
+
+/* ---- Decodare */
+.decode {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  background: var(--bench);
+  color: var(--navy);
+}
+
+.bar {
+  display: flex;
+  gap: 1cqw;
+  align-items: center;
+  padding: 3.4cqw 4cqw 1.5cqw;
+  font-size: 2.5cqw;
+  letter-spacing: -0.02em;
+}
+
+.logo {
+  width: 4.6cqw;
+  height: 4.6cqw;
+  padding: 0.75cqw;
+  border-radius: 1.2cqw;
+  background: var(--navy);
+}
+
+.pill {
+  display: flex;
+  gap: 0.9cqw;
+  align-items: center;
+  margin-left: auto;
+  padding: 0.7cqw 1.7cqw;
+  border-radius: 9cqw;
+  background: var(--white);
+  box-shadow: inset 0 0 0 1px var(--hair);
+  font-size: 1.95cqw;
+  font-weight: 600;
+}
+
+.pill i {
+  width: 1.1cqw;
+  height: 1.1cqw;
+  border-radius: 50%;
+  background: var(--blue);
+}
+
+.panel {
+  display: grid;
+  grid-template-columns: 1.12fr 1fr;
+  gap: 2.4cqw;
+  align-content: center;
+  padding-inline: 4cqw;
+}
+
+.device,
+.steps {
+  border-radius: 2.4cqw;
+  background: var(--white);
+  box-shadow: inset 0 0 0 1px var(--hair);
+}
+
+.device {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 3cqw;
+  align-items: center;
+  padding: 2.8cqw 3cqw;
+}
+
+.device svg {
+  width: 11.5cqw;
+  fill: none;
+  stroke: var(--navy);
+  stroke-linecap: round;
+  stroke-width: 3;
+}
+
+.device svg > rect {
+  fill: var(--bench);
+}
+
+.device g rect {
+  fill: var(--navy);
+}
+
+.device g[data-done="in"] {
+  stroke: var(--blue);
+}
+
+.device g[data-done="in"] rect {
+  fill: var(--blue);
+}
+
+.device dl {
+  display: grid;
+  gap: 1.3cqw;
+}
+
+.device dt {
+  color: var(--navy-soft);
+  font-size: 1.75cqw;
+}
+
+.device dd {
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+/* Two wordings share a cell; the page fades one for the other. */
+.swap {
+  display: grid;
+}
+
+.swap > * {
+  grid-area: 1 / 1;
+  white-space: nowrap;
+}
+
+.decode [data-done="in"] {
+  opacity: 0;
+}
+
+.steps {
+  display: grid;
+  gap: 1.7cqw;
+  align-content: center;
+  padding: 2.8cqw 3cqw;
+}
+
+.steps li {
+  display: flex;
+  gap: 1.5cqw;
+  align-items: center;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.steps i {
+  position: relative;
+  flex: none;
+  width: 3cqw;
+  height: 3cqw;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 0.25cqw var(--hair-strong);
+}
+
+.steps b {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--blue);
+  opacity: 0;
+}
+
+.steps svg {
+  width: 100%;
+  fill: none;
+  stroke: var(--white);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.6;
+}
+
+.progress {
+  display: grid;
+  gap: 1.5cqw;
+  padding: 1.5cqw 4cqw 4cqw;
+}
+
+.labels {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  font-size: 2.5cqw;
+  letter-spacing: -0.02em;
+}
+
+/* A counter that turns like an odometer instead of rewriting its text. */
+.window {
+  height: 1.35em;
+  overflow: hidden;
+}
+
+.window > span,
+.window > span > span {
+  display: block;
+  text-align: right;
+}
+
+.rail {
+  height: 1.3cqw;
+  overflow: hidden;
+  border-radius: 9cqw;
+  background: rgb(33 39 86 / 0.12);
+}
+
+.rail span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--blue);
+  transform: translateX(-100%);
+}
+
+/* ---- Software */
+.code {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  background: var(--navy-deep);
+  color: var(--bench);
+}
+
+.tabs {
+  display: flex;
+  gap: 1cqw;
+  align-items: center;
+  padding: 3.4cqw 4cqw 1.6cqw;
+  border-bottom: 1px solid rgb(255 255 255 / 0.12);
+  color: rgb(243 246 249 / 0.72);
+}
+
+.tabs i {
+  width: 1.4cqw;
+  height: 1.4cqw;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.24);
+}
+
+.tabs span {
+  margin-left: 1.2cqw;
+}
+
+.code ol {
+  display: grid;
+  align-content: center;
+  padding: 1cqw 4cqw;
+  font-size: 2.12cqw;
+  line-height: 1.82;
+}
+
+.code li {
+  display: grid;
+  grid-template-columns: 5cqw 1fr;
+}
+
+.number {
+  color: rgb(243 246 249 / 0.4);
+}
+
+.words {
+  position: relative;
+  display: flex;
+  overflow: hidden;
+  white-space: pre;
+}
+
+.code li[data-kind="out"] .words {
+  padding-left: 2ch;
+  color: rgb(243 246 249 / 0.82);
+}
+
+.code b {
+  color: var(--blue);
+}
+
+.code em {
+  position: absolute;
+  left: 62%;
+  color: #5cc8f2;
+  font-style: normal;
+}
+
+.code li[data-kind="end"] .words {
+  color: var(--white);
+  font-weight: 600;
+}
+
+.cover {
+  position: absolute;
+  inset: 0;
+  background: var(--navy-deep);
+}
+
+/* The caret rides on the edge of the cover. */
+.cover::before {
+  position: absolute;
+  top: 18%;
+  bottom: 18%;
+  left: 0.2ch;
+  width: 0.9ch;
+  background: var(--blue);
+  opacity: 0;
+  content: "";
+}
+
+.cover[data-typing="true"]::before {
+  opacity: 1;
+}

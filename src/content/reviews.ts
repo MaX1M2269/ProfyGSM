@@ -20,7 +20,7 @@ export const reviews: Review[] = [
     text: "Am venit cu un telefon nefunctional (iphone 15 pro, contact cu lichide) si nu am plecat pana nu a fost reparat, functional ca inainte. […] Cat despre preturi - cu siguranta printre cele mai mici, dar mai presus de asta, corecte.",
   },
   {
-    author: "Dragos_Ioan",
+    author: "Dragos I.",
     stars: 5,
     text: "Am ales acest loc pentru a imi inlocui bateria cu una originala la un iPhone 15. Operatiunea s-a realizat foarte rapid si sunt foarte multumit de serviciul oferit si de performanta bateriei noi.",
   },

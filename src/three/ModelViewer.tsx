@@ -2,7 +2,7 @@
 
 import { useThree } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
-import { Box3, DoubleSide, Float32BufferAttribute, Group, type Material, Mesh, type Object3D, type Plane, type Texture, Vector3 } from "three";
+import { Box3, Float32BufferAttribute, Group, type Material, Mesh, type Object3D, type Texture, Vector3 } from "three";
 import { loadGlb } from "./loadGlb";
 import { type ModelEntry, models, type ModelSlot } from "./models";
 import { createPaint, display, release } from "./paint";
@@ -61,22 +61,27 @@ type Props = {
   slot: ModelSlot;
   /** Drawn on the model's display instead of its own picture. */
   screen?: Texture;
-  /** Hides everything on the far side of these planes. Cut walls are drawn on both sides. */
-  clip?: Plane[];
+  /** The model is in the scene and its shaders are compiled. */
   onReady?: (model: Group) => void;
 };
 
 /** Shows a slot's .glb when the manifest names one, otherwise its generated model. */
-export function ModelViewer({ slot, screen, clip, onReady }: Props) {
+export function ModelViewer({ slot, screen, onReady }: Props) {
   const entry = models[slot];
   const invalidate = useThree((state) => state.invalidate);
+  const get = useThree((state) => state.get);
   const [loaded, setLoaded] = useState<Object3D | "failed" | null>(null);
 
   useEffect(() => {
     if (!entry.glb) return;
     let current = true;
     loadGlb(entry.glb).then(
-      (object) => current && setLoaded(object),
+      async (object) => {
+        // Compile before it joins the scene. Otherwise its first frame would hold up the scroll.
+        const { gl, scene, camera } = get();
+        await gl.compileAsync(object, camera, scene).catch(() => {});
+        if (current) setLoaded(object);
+      },
       (error: unknown) => {
         console.error(`[models] ${entry.glb} could not be used, so the generated ${slot} is shown.`, error);
         if (current) setLoaded("failed");
@@ -85,7 +90,7 @@ export function ModelViewer({ slot, screen, clip, onReady }: Props) {
     return () => {
       current = false;
     };
-  }, [entry.glb, slot]);
+  }, [entry.glb, get, slot]);
 
   const generated = !entry.glb || loaded === "failed";
   const model = useMemo(() => {
@@ -103,21 +108,11 @@ export function ModelViewer({ slot, screen, clip, onReady }: Props) {
         own.push(lit);
         mesh.material = lit;
       }
-      if (clip) {
-        const cut = (material: Material) => {
-          const copy = material.clone();
-          copy.clippingPlanes = clip;
-          copy.side = DoubleSide;
-          own.push(copy);
-          return copy;
-        };
-        mesh.material = Array.isArray(mesh.material) ? mesh.material.map(cut) : cut(mesh.material);
-      }
     }
     onReady?.(model);
     invalidate();
     return () => own.forEach((material) => material.dispose());
-  }, [clip, generated, invalidate, model, onReady, screen]);
+  }, [generated, invalidate, model, onReady, screen]);
 
   useEffect(
     () => () => {

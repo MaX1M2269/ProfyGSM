@@ -1,13 +1,17 @@
 /*
- * 1.8s in total: the two ring halves spin in against each other and lock
- * (0 to 0.7s), the monogram and name settle and hold, then the logo grows to
- * fill the screen while the navy opens behind it like an aperture (0.9 to 1.8s).
- * Its last frame is the hero's own logo: same size, same place, same opacity.
- * Transform and opacity only.
+ * 1.85s in total: the two ring halves spin in against each other and lock (0 to 0.7s), the
+ * monogram and the name settle and hold, then the whole navy screen shrinks until it is the
+ * processor of the phone in the hero, with the logo printed on it (0.95 to 1.85s).
+ *
+ * The last frame is the hero's own chip: same place, same size, same colours, all measured
+ * from --phone and from content/hero.ts. Transform and opacity only.
  */
 .intro {
-  --from: 0.3;
-  --open-at: 900ms;
+  --tile: calc(var(--phone-width) * var(--chip-size));
+  /* The logo is drawn at half the phone's height and ends at 74% of the chip. */
+  --large: calc(var(--phone) * 0.5);
+  --small: calc(var(--phone-ratio) * var(--chip-size) * 0.74 / 0.5);
+  --open-at: 950ms;
   --open-for: 900ms;
   position: fixed;
   z-index: 100;
@@ -16,12 +20,6 @@
   overflow: clip;
   contain: strict;
   pointer-events: none;
-}
-
-@media (orientation: portrait) {
-  .intro {
-    --from: 0.42;
-  }
 }
 
 :global(html[data-intro]) .intro {
@@ -34,42 +32,27 @@
   transition: opacity 180ms linear;
 }
 
-/* The centre of the hero, whose height is svh, not the taller fixed viewport. */
-.iris,
-.shutter,
+/* Centred on the chip. The hero is measured in svh, not by the taller fixed viewport. */
+.field {
+  position: absolute;
+  top: calc(50svh + (var(--chip-y) - 0.5) * var(--phone));
+  left: calc(50% + (var(--chip-x) - 0.5) * var(--phone-width));
+  width: var(--tile);
+  height: var(--tile);
+  margin: calc(var(--tile) / -2) 0 0 calc(var(--tile) / -2);
+  border-radius: 13%;
+  background: var(--navy);
+  animation: shrink var(--open-for) linear var(--open-at) both;
+}
+
 .logo {
   position: absolute;
   top: 50svh;
   left: 50%;
-}
-
-/* A navy field with a round hole the size of the small ring. Scaling it opens the page. */
-.iris {
-  --hole: calc(var(--mark) * var(--from) * 0.496);
-  width: 200vmax;
-  height: 200vmax;
-  margin: -100vmax 0 0 -100vmax;
-  background: radial-gradient(circle at center, transparent calc(var(--hole) - 0.5px), var(--navy) var(--hole));
-  animation: open var(--open-for) linear var(--open-at) both;
-}
-
-/* Fills the hole until the ring is ready to open. */
-.shutter {
-  --size: calc(var(--mark) * var(--from) * 0.996);
-  width: var(--size);
-  height: var(--size);
-  margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2);
-  border-radius: 50%;
-  background: var(--navy);
-  animation: vanish 220ms linear calc(var(--open-at) + 60ms) both;
-}
-
-/* Drawn at its final size and shown small, so it stays sharp while it grows. */
-.logo {
-  width: var(--mark);
-  height: var(--mark);
-  margin: calc(var(--mark) / -2) 0 0 calc(var(--mark) / -2);
-  animation: grow var(--open-for) cubic-bezier(0.6, 0, 0.12, 1) var(--open-at) both;
+  width: var(--large);
+  height: var(--large);
+  margin: calc(var(--large) / -2) 0 0 calc(var(--large) / -2);
+  animation: land var(--open-for) linear var(--open-at) both;
 }
 
 .piece {
@@ -80,55 +63,36 @@
 }
 
 .yellow {
-  --rest: var(--mark-yellow);
-  animation:
-    spin-yellow 700ms var(--ease-lock) both,
-    settle-back 560ms ease-in-out calc(var(--open-at) + 100ms) forwards;
+  animation: spin-yellow 700ms var(--ease-lock) both;
 }
 
 .blue {
-  --rest: var(--mark-blue);
-  animation:
-    spin-blue 700ms var(--ease-lock) both,
-    settle-back 560ms ease-in-out calc(var(--open-at) + 100ms) forwards;
+  animation: spin-blue 700ms var(--ease-lock) both;
 }
 
 .monogram {
-  --rest: var(--mark-yellow);
-  animation:
-    settle 420ms var(--ease-lock) 300ms both,
-    settle-back 560ms ease-in-out calc(var(--open-at) + 100ms) forwards;
+  animation: settle 420ms var(--ease-lock) 300ms both;
 }
 
-.wordBlue,
-.wordYellow {
-  --rest: var(--mark-blue);
-  animation:
-    appear 180ms linear 520ms both,
-    settle-back 560ms ease-in-out calc(var(--open-at) + 100ms) forwards;
-}
-
-.wordYellow {
-  --rest: var(--mark-yellow);
+.word {
+  animation: appear 180ms linear 520ms both;
 }
 
 /* Reduced motion: the finished hero, revealed by one short fade. */
-:global(html[data-intro="fade"]) .intro :is(.iris, .shutter, .logo, .piece) {
+:global(html[data-intro="fade"]) .intro {
+  animation: vanish 400ms linear both;
+}
+
+:global(html[data-intro="fade"]) .intro :is(.field, .piece) {
   animation: none;
 }
 
-:global(html[data-intro="fade"]) .shutter {
-  width: 200vmax;
-  height: 200vmax;
-  margin: -100vmax 0 0 -100vmax;
+:global(html[data-intro="fade"]) .field {
+  transform: scale(24);
 }
 
-:global(html[data-intro="fade"]) .intro :is(.iris, .piece) {
+:global(html[data-intro="fade"]) .logo {
   display: none;
-}
-
-:global(html[data-intro="fade"]) .intro {
-  animation: vanish 400ms linear both;
 }
 
 @keyframes spin-yellow {
@@ -170,12 +134,6 @@
   }
 }
 
-@keyframes settle-back {
-  to {
-    opacity: var(--rest);
-  }
-}
-
 @keyframes appear {
   from {
     opacity: 0;
@@ -189,80 +147,137 @@
 }
 
 /*
- * The hole's edge stays on the ring's outer rim while both grow: these steps are the
- * easing of `grow`, sampled. From half way the hole runs on, to clear the corners.
+ * One eased clock, sampled for both. The sizes shrink by equal ratios rather than by equal
+ * steps, so the navy edge sweeps in evenly and the logo always stays inside it.
  */
-@keyframes open {
+@keyframes shrink {
   0% {
-    transform: scale(calc((var(--from) + (1 - var(--from)) * 0.0000) / var(--from) * 1.0000));
+    transform: scale(24.0000);
   }
   5% {
-    transform: scale(calc((var(--from) + (1 - var(--from)) * 0.0025) / var(--from) * 1.0000));
+    transform: scale(23.8212);
   }
   10% {
-    transform: scale(calc((var(--from) + (1 - var(--from)) * 0.0111) / var(--from) * 1.0000));
+    transform: scale(23.2262);
   }
   15% {
-    transform: scale(calc((var(--from) + (1 - var(--from)) * 0.0280) / var(--from) * 1.0000));
+    transform: scale(22.1138);
   }
   20% {
-    transform: scale(calc((var(--from) + (1 - var(--from)) * 0.0567) / var(--from) * 1.0000));
+    transform: scale(20.3627);
   }
   25% {
-    transform: scale(calc((var(--from) + (1 - var(--from)) * 0.1041) / var(--from) * 1.0000));
+    transform: scale(17.8293);
   }
   30% {
-    transform: scale(calc((var(--from) + (1 - var(--from)) * 0.1838) / var(--from) * 1.0000));
+    transform: scale(14.3602);
   }
   35% {
-    transform: scale(calc((var(--from) + (1 - var(--from)) * 0.3233) / var(--from) * 1.0000));
+    transform: scale(9.9324);
   }
   40% {
-    transform: scale(calc((var(--from) + (1 - var(--from)) * 0.5189) / var(--from) * 1.0000));
+    transform: scale(5.5490);
   }
   45% {
-    transform: scale(calc((var(--from) + (1 - var(--from)) * 0.6716) / var(--from) * 1.0000));
+    transform: scale(3.1988);
   }
   50% {
-    transform: scale(calc((var(--from) + (1 - var(--from)) * 0.7697) / var(--from) * 1.0000));
+    transform: scale(2.2306);
   }
   55% {
-    transform: scale(calc((var(--from) + (1 - var(--from)) * 0.8363) / var(--from) * 1.0143));
+    transform: scale(1.7572);
   }
   60% {
-    transform: scale(calc((var(--from) + (1 - var(--from)) * 0.8839) / var(--from) * 1.0613));
+    transform: scale(1.4867);
   }
   65% {
-    transform: scale(calc((var(--from) + (1 - var(--from)) * 0.9189) / var(--from) * 1.1436));
+    transform: scale(1.3168);
   }
   70% {
-    transform: scale(calc((var(--from) + (1 - var(--from)) * 0.9451) / var(--from) * 1.2628));
+    transform: scale(1.2040);
   }
   75% {
-    transform: scale(calc((var(--from) + (1 - var(--from)) * 0.9645) / var(--from) * 1.4199));
+    transform: scale(1.1269);
   }
   80% {
-    transform: scale(calc((var(--from) + (1 - var(--from)) * 0.9787) / var(--from) * 1.6157));
+    transform: scale(1.0741);
   }
   85% {
-    transform: scale(calc((var(--from) + (1 - var(--from)) * 0.9887) / var(--from) * 1.8511));
+    transform: scale(1.0385);
   }
   90% {
-    transform: scale(calc((var(--from) + (1 - var(--from)) * 0.9953) / var(--from) * 2.1266));
+    transform: scale(1.0160);
   }
   95% {
-    transform: scale(calc((var(--from) + (1 - var(--from)) * 0.9989) / var(--from) * 2.4427));
+    transform: scale(1.0038);
   }
   100% {
-    transform: scale(calc((var(--from) + (1 - var(--from)) * 1.0000) / var(--from) * 2.8000));
+    transform: scale(1.0000);
   }
 }
 
-@keyframes grow {
-  from {
-    transform: scale(var(--from));
+@keyframes land {
+  0% {
+    transform: translate3d(calc((var(--chip-x) - 0.5) * var(--phone-width) * 0.0000), calc((var(--chip-y) - 0.5) * var(--phone) * 0.0000), 0) scale(calc(var(--small) * 3.8619));
   }
-  to {
-    transform: scale(1);
+  5% {
+    transform: translate3d(calc((var(--chip-x) - 0.5) * var(--phone-width) * 0.0024), calc((var(--chip-y) - 0.5) * var(--phone) * 0.0024), 0) scale(calc(var(--small) * 3.8496));
+  }
+  10% {
+    transform: translate3d(calc((var(--chip-x) - 0.5) * var(--phone-width) * 0.0103), calc((var(--chip-y) - 0.5) * var(--phone) * 0.0103), 0) scale(calc(var(--small) * 3.8085));
+  }
+  15% {
+    transform: translate3d(calc((var(--chip-x) - 0.5) * var(--phone-width) * 0.0258), calc((var(--chip-y) - 0.5) * var(--phone) * 0.0258), 0) scale(calc(var(--small) * 3.7298));
+  }
+  20% {
+    transform: translate3d(calc((var(--chip-x) - 0.5) * var(--phone-width) * 0.0517), calc((var(--chip-y) - 0.5) * var(--phone) * 0.0517), 0) scale(calc(var(--small) * 3.6013));
+  }
+  25% {
+    transform: translate3d(calc((var(--chip-x) - 0.5) * var(--phone-width) * 0.0935), calc((var(--chip-y) - 0.5) * var(--phone) * 0.0935), 0) scale(calc(var(--small) * 3.4035));
+  }
+  30% {
+    transform: translate3d(calc((var(--chip-x) - 0.5) * var(--phone-width) * 0.1616), calc((var(--chip-y) - 0.5) * var(--phone) * 0.1616), 0) scale(calc(var(--small) * 3.1043));
+  }
+  35% {
+    transform: translate3d(calc((var(--chip-x) - 0.5) * var(--phone-width) * 0.2776), calc((var(--chip-y) - 0.5) * var(--phone) * 0.2776), 0) scale(calc(var(--small) * 2.6540));
+  }
+  40% {
+    transform: translate3d(calc((var(--chip-x) - 0.5) * var(--phone-width) * 0.4608), calc((var(--chip-y) - 0.5) * var(--phone) * 0.4608), 0) scale(calc(var(--small) * 2.0721));
+  }
+  45% {
+    transform: translate3d(calc((var(--chip-x) - 0.5) * var(--phone-width) * 0.6341), calc((var(--chip-y) - 0.5) * var(--phone) * 0.6341), 0) scale(calc(var(--small) * 1.6394));
+  }
+  50% {
+    transform: translate3d(calc((var(--chip-x) - 0.5) * var(--phone-width) * 0.7476), calc((var(--chip-y) - 0.5) * var(--phone) * 0.7476), 0) scale(calc(var(--small) * 1.4065));
+  }
+  55% {
+    transform: translate3d(calc((var(--chip-x) - 0.5) * var(--phone-width) * 0.8226), calc((var(--chip-y) - 0.5) * var(--phone) * 0.8226), 0) scale(calc(var(--small) * 1.2708));
+  }
+  60% {
+    transform: translate3d(calc((var(--chip-x) - 0.5) * var(--phone-width) * 0.8752), calc((var(--chip-y) - 0.5) * var(--phone) * 0.8752), 0) scale(calc(var(--small) * 1.1836));
+  }
+  65% {
+    transform: translate3d(calc((var(--chip-x) - 0.5) * var(--phone-width) * 0.9134), calc((var(--chip-y) - 0.5) * var(--phone) * 0.9134), 0) scale(calc(var(--small) * 1.1241));
+  }
+  70% {
+    transform: translate3d(calc((var(--chip-x) - 0.5) * var(--phone-width) * 0.9416), calc((var(--chip-y) - 0.5) * var(--phone) * 0.9416), 0) scale(calc(var(--small) * 1.0821));
+  }
+  75% {
+    transform: translate3d(calc((var(--chip-x) - 0.5) * var(--phone-width) * 0.9624), calc((var(--chip-y) - 0.5) * var(--phone) * 0.9624), 0) scale(calc(var(--small) * 1.0521));
+  }
+  80% {
+    transform: translate3d(calc((var(--chip-x) - 0.5) * var(--phone-width) * 0.9775), calc((var(--chip-y) - 0.5) * var(--phone) * 0.9775), 0) scale(calc(var(--small) * 1.0308));
+  }
+  85% {
+    transform: translate3d(calc((var(--chip-x) - 0.5) * var(--phone-width) * 0.9881), calc((var(--chip-y) - 0.5) * var(--phone) * 0.9881), 0) scale(calc(var(--small) * 1.0162));
+  }
+  90% {
+    transform: translate3d(calc((var(--chip-x) - 0.5) * var(--phone-width) * 0.9950), calc((var(--chip-y) - 0.5) * var(--phone) * 0.9950), 0) scale(calc(var(--small) * 1.0068));
+  }
+  95% {
+    transform: translate3d(calc((var(--chip-x) - 0.5) * var(--phone-width) * 0.9988), calc((var(--chip-y) - 0.5) * var(--phone) * 0.9988), 0) scale(calc(var(--small) * 1.0016));
+  }
+  100% {
+    transform: translate3d(calc((var(--chip-x) - 0.5) * var(--phone-width) * 1.0000), calc((var(--chip-y) - 0.5) * var(--phone) * 1.0000), 0) scale(calc(var(--small) * 1.0000));
   }
 }

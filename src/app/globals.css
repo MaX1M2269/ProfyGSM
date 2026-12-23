@@ -21,7 +21,7 @@ body {
   overflow-x: clip;
   background: var(--bench);
   color: var(--navy);
-  font-family: var(--font-archivo), system-ui, sans-serif;
+  font-family: var(--font-sans), system-ui, sans-serif;
   font-size: var(--body);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
@@ -55,20 +55,20 @@ h1,
 h2,
 h3 {
   font-weight: 700;
-  line-height: 1.04;
+  line-height: 1.08;
+  /* Tight letters need their words set a little further apart. */
+  word-spacing: 0.07em;
   letter-spacing: -0.03em;
 }
 
 h2 {
   font-size: var(--display);
-  font-stretch: var(--expanded);
-  letter-spacing: -0.04em;
+  letter-spacing: -0.042em;
 }
 
 h3 {
   font-size: var(--heading);
-  font-stretch: var(--expanded);
-  letter-spacing: -0.035em;
+  letter-spacing: -0.034em;
 }
 
 ul,
@@ -102,7 +102,7 @@ button {
 }
 
 :focus-visible {
-  outline: 3px solid var(--sign);
+  outline: 2px solid var(--sign);
   outline-offset: 4px;
 }
 
@@ -130,9 +130,36 @@ section:focus {
 }
 
 .intro > p {
-  max-width: 46ch;
+  max-width: 44ch;
+  color: var(--navy-soft);
   font-size: var(--lead);
-  line-height: 1.45;
+  line-height: 1.5;
+}
+
+/* Years, numbers and live readouts. */
+.mono {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+/* A chapter of the page: same canvas, set apart by air and one hairline. */
+.chapter {
+  position: relative;
+  padding-block: var(--section);
+  /* A jump lands past half of the air above the heading. */
+  scroll-margin-top: calc(var(--section) * -0.5);
+}
+
+.chapter::before {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: min(100% - 2 * var(--margin), var(--wrap));
+  height: 1px;
+  background: var(--hair);
+  transform: translateX(-50%);
+  content: "";
 }
 
 .hidden {

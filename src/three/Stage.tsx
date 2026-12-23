@@ -10,14 +10,13 @@ import {
   MeshBasicMaterial,
   NeutralToneMapping,
   PlaneGeometry,
-  PointLight,
 } from "three";
 import styles from "./Stage.module.css";
 import { createStudio } from "./studio";
 import type { Wake } from "./wake";
 
 // Only what the scenes write as JSX, so the rest of three can be left out of the bundle.
-extend({ DirectionalLight, Fog, Group, Mesh, MeshBasicMaterial, PlaneGeometry, PointLight });
+extend({ DirectionalLight, Fog, Group, Mesh, MeshBasicMaterial, PlaneGeometry });
 
 /** Highest first. Steps down when frames run slow, never back up. */
 const RATIOS = [1.75, 1.35, 1];
@@ -103,7 +102,6 @@ export function Stage({ children, running, camera, wake, onLost }: Props) {
       onCreated: (created) => {
         const { gl, scene } = created;
         gl.toneMapping = NeutralToneMapping;
-        gl.localClippingEnabled = true;
         studio = createStudio(gl);
         scene.environment = studio.texture;
         state.current = created;
