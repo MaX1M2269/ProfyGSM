@@ -8,7 +8,7 @@ import { Partner } from "@/components/sections/Partner";
 import { Reviews } from "@/components/sections/Reviews";
 import { ServicePass } from "@/components/sections/ServicePass";
 import { Specialties } from "@/components/sections/specialties/Specialties";
-import { Story } from "@/components/sections/Story";
+import { Story } from "@/components/sections/story/Story";
 import { heroPicture } from "@/lib/heroPicture";
 
 export default function Page() {

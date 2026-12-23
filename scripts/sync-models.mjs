@@ -46,11 +46,15 @@ export async function findModels() {
 
 const DIVISOR = { 5120: 127, 5121: 255, 5122: 32767, 5123: 65535 };
 
-/** Everything here comes from the file's own JSON header; nothing has to be decompressed. */
-export function inspect(data) {
+export function readHeader(data) {
   if (data.length < 20 || data.readUInt32LE(0) !== 0x46546c67) throw new Error("not a binary glTF (.glb) file");
   if (data.readUInt32LE(8) !== data.length) throw new Error("the file is cut short or damaged");
-  const json = JSON.parse(data.toString("utf8", 20, 20 + data.readUInt32LE(12)));
+  return JSON.parse(data.toString("utf8", 20, 20 + data.readUInt32LE(12)));
+}
+
+/** Everything here comes from the file's own JSON header; nothing has to be decompressed. */
+export function inspect(data) {
+  const json = readHeader(data);
   const { nodes = [], meshes = [], materials = [], accessors = [], images = [] } = json;
 
   let triangles = 0;

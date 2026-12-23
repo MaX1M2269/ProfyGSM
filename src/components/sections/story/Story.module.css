@@ -1,0 +1,356 @@
+.story {
+  padding-bottom: calc(var(--section) * 0.8);
+}
+
+/* ---- The film, edge to edge. 16:9 is the shape of two of its clips, so nothing of them is lost. */
+.film {
+  width: 100%;
+  margin-top: clamp(2.5rem, 5vw, 5rem);
+}
+
+.frame {
+  position: relative;
+  z-index: 1;
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  max-height: 100svh;
+  overflow: hidden;
+  background: #46584f;
+}
+
+.frame img,
+.clips video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.clips video[data-role="off"] {
+  z-index: 0;
+  opacity: 0;
+}
+
+.clips video[data-role="under"] {
+  z-index: 1;
+}
+
+/* Only the clip on top fades, over one that stays solid: no dip in brightness between them. */
+.clips video[data-role="front"] {
+  z-index: 2;
+  transition: opacity 600ms linear;
+}
+
+.pause {
+  position: absolute;
+  z-index: 3;
+  bottom: clamp(1rem, 2.4vw, 2.25rem);
+  left: var(--margin);
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background: rgb(17 22 34 / 0.62);
+  color: var(--white);
+}
+
+.pause svg {
+  width: 1.5rem;
+  height: 1.5rem;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.pause:focus-visible {
+  outline-color: var(--white);
+  outline-offset: 3px;
+}
+
+/* ---- The ribbons */
+
+/* clip, not hidden: hidden would make this a scroll container and break what is pinned. */
+.flow {
+  overflow-x: clip;
+}
+
+.ribbon {
+  --band: clamp(23rem, 33vw, 35rem);
+  /* From the last word on one band to the first year on the next. */
+  --bend: clamp(26rem, 41vw, 44rem);
+  --step: clamp(9rem, 24svh, 15rem);
+  position: relative;
+  width: min(100% - 2 * var(--margin), 80rem);
+  margin-inline: auto;
+}
+
+.band {
+  position: absolute;
+  inset: 0;
+  color: var(--track);
+  pointer-events: none;
+}
+
+.ribbon:not([data-live]) .band {
+  display: none;
+}
+
+.band[data-band="yellow"] {
+  --paint: var(--yellow);
+  --track: var(--navy);
+  z-index: 3;
+}
+
+.band[data-band="blue"] {
+  --paint: var(--blue);
+  --track: var(--white);
+  z-index: 2;
+}
+
+.band[data-band="black"] {
+  --paint: var(--ink);
+  --track: var(--white);
+  z-index: 1;
+}
+
+.band svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.fill {
+  fill: var(--paint);
+}
+
+.track,
+.dots {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+}
+
+.dots {
+  stroke-linecap: round;
+  stroke-width: 9;
+}
+
+/* A half circle as wide as the band, hung from the cut. It reaches a little above it, so no seam shows. */
+.head {
+  position: absolute;
+  top: -3px;
+  left: 0;
+  width: var(--band);
+  height: calc(var(--band) / 2 + 3px);
+  border-radius: 0 0 calc(var(--band) / 2) calc(var(--band) / 2);
+  background: var(--paint);
+  transform-origin: 50% 3px;
+}
+
+.years {
+  position: relative;
+  z-index: 4;
+  padding-bottom: calc(var(--band) / 2);
+}
+
+.years li {
+  --ink-on: var(--navy);
+  display: grid;
+  justify-items: center;
+  width: var(--band);
+  margin-top: var(--step);
+  padding: 0 clamp(1.5rem, 2.6vw, 3rem) 1.25rem;
+  color: var(--ink-on);
+  text-align: center;
+}
+
+/* A margin on the first would slip out of the list. */
+.years {
+  display: flow-root;
+}
+
+.years li[data-first="true"] {
+  margin-top: var(--bend);
+}
+
+.years li[data-on="yellow"] {
+  --paint: var(--yellow);
+  margin-left: 0;
+}
+
+/* White on this blue is 2.95:1. This ink is 6.1:1. */
+.years li[data-on="blue"] {
+  --ink-on: var(--ink);
+  --paint: var(--blue);
+  margin-left: calc((100% - var(--band)) / 2);
+}
+
+.years li[data-on="black"] {
+  --ink-on: var(--white);
+  --paint: var(--ink);
+  margin-left: calc(100% - var(--band));
+}
+
+.ribbon:not([data-live]) .years li {
+  background: var(--paint);
+}
+
+.node {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 50%;
+  background: var(--white);
+}
+
+.node::before {
+  position: absolute;
+  inset: -0.5rem;
+  border: 2px solid var(--ink-on);
+  border-radius: 50%;
+  opacity: 0;
+  content: "";
+}
+
+.node i {
+  width: 0.9rem;
+  height: 0.9rem;
+  border-radius: 50%;
+  background: var(--navy);
+}
+
+.years li[data-on="black"] .node i,
+.years li[data-on="blue"] .node i {
+  background: var(--ink);
+}
+
+.node:focus-visible {
+  outline: 3px solid var(--ink-on);
+  outline-offset: 5px;
+}
+
+.years h3 {
+  overflow: clip;
+  overflow-clip-margin: 0.1em;
+  padding-top: 1.1rem;
+  font-size: clamp(4rem, 7.4vw, 7.5rem);
+  font-weight: 500;
+  letter-spacing: -0.075em;
+  line-height: 0.98;
+}
+
+.years h3 span {
+  display: block;
+  /* Tight letters leave their gap after the last one. */
+  margin-right: 0.075em;
+}
+
+.text {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: center;
+  padding-top: 0.9rem;
+}
+
+.text h4 {
+  font-size: var(--heading);
+  font-weight: 700;
+  letter-spacing: -0.034em;
+  line-height: 1.12;
+}
+
+.text p {
+  max-width: 30ch;
+  font-size: var(--lead);
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+@media (hover: hover) {
+  .pause:hover {
+    background: var(--ink);
+  }
+
+  .node:hover::before {
+    opacity: 1;
+  }
+
+  .node:hover i {
+    transform: scale(1.7);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pause {
+    transition: background-color 160ms linear;
+  }
+
+  .node,
+  .node i,
+  .node::before {
+    transition:
+      transform 420ms var(--ease-lock),
+      opacity 160ms linear;
+  }
+
+  .node::before {
+    transform: scale(0.86);
+  }
+
+  .node:hover::before {
+    transform: none;
+  }
+
+  .years h3 span,
+  .text {
+    transition:
+      transform 640ms var(--ease-lock),
+      opacity 260ms linear;
+  }
+
+  .text {
+    transition-delay: 70ms;
+  }
+
+  .ribbon[data-live] li[data-lit="false"] .node {
+    transform: scale(0);
+  }
+
+  .ribbon[data-live] li[data-lit="false"] h3 span {
+    opacity: 0;
+    transform: translateY(45%);
+  }
+
+  .ribbon[data-live] li[data-lit="false"] .text {
+    opacity: 0;
+    transform: translateY(1.25rem);
+  }
+}
+
+@media (max-width: 899px) {
+  .frame {
+    aspect-ratio: 4 / 3;
+  }
+
+  .ribbon {
+    --bend: clamp(22rem, 58vw, 32rem);
+  }
+}
+
+@media (max-width: 640px) {
+  .frame {
+    aspect-ratio: 4 / 5;
+  }
+
+  .ribbon {
+    --band: calc(100vw - 2 * var(--margin) - 1.75rem);
+    --bend: 19rem;
+    --step: 8rem;
+  }
+}

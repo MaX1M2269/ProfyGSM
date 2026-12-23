@@ -5,11 +5,10 @@
   transform-style: preserve-3d;
 }
 
-.layer {
+.back {
   position: absolute;
   inset: 0;
   backface-visibility: hidden;
-  will-change: transform;
 }
 
 .edge {
@@ -31,18 +30,18 @@
 }
 
 .edge[data-main="true"]::before {
-  top: 26.4%;
-  height: 13%;
+  top: 25.3%;
+  height: 12.8%;
   background: #a9afbc;
 }
 
 .edge[data-main="true"]::after {
-  top: 72.8%;
-  height: 12%;
+  top: 70.4%;
+  height: 12.2%;
   background: #6d7488;
 }
 
-/* Flat navy, exactly as the intro leaves it. */
+/* Flat navy, exactly as the intro leaves it, set into the steel ring of the picture. */
 .chip {
   --tile: calc(var(--phone-width) * var(--chip-size));
   position: absolute;
@@ -56,13 +55,106 @@
   border-radius: 13%;
   background: var(--navy);
   box-shadow:
-    0 0 0 calc(var(--tile) * 0.012) #59639c,
-    0 calc(var(--tile) * 0.05) calc(var(--tile) * 0.1) rgb(6 9 26 / 0.55);
+    inset 0 0 0 calc(var(--tile) * 0.006) rgb(255 255 255 / 0.16),
+    0 0 0 calc(var(--tile) * 0.008) #0a0c18;
 }
 
 .logo {
   width: 74%;
   height: 74%;
+}
+
+/* ---- Two steel keys in the bay under the processor. Everything is measured from the phone. */
+.calls {
+  --unit: calc(var(--phone) / 1000);
+  position: absolute;
+  display: grid;
+  grid-template-columns: 1.18fr 1fr;
+  gap: calc(var(--unit) * 3);
+  border-radius: calc(var(--unit) * 6);
+  background: #0b0c10;
+  box-shadow: 0 0 0 calc(var(--unit) * 2.4) #0b0c10;
+}
+
+.calls a {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  gap: 0.42em;
+  align-items: center;
+  justify-content: center;
+  border-radius: calc(var(--unit) * 5);
+  background: linear-gradient(168deg, #f7f8fa, #d3d7dd 42%, #e6e8ec 58%, #bcc1ca);
+  box-shadow:
+    inset 0 calc(var(--unit) * 1) 0 rgb(255 255 255 / 0.95),
+    inset 0 calc(var(--unit) * -1.6) calc(var(--unit) * 1) rgb(33 39 86 / 0.24),
+    0 calc(var(--unit) * 1.4) calc(var(--unit) * 2) rgb(0 0 0 / 0.8);
+  color: var(--navy);
+  font-size: max(0.625rem, calc(var(--unit) * 18.5));
+  font-weight: 800;
+  letter-spacing: 0.035em;
+  line-height: 1;
+  text-decoration: none;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* A finger gets at least 44px, however small the phone is drawn. */
+.calls a::after {
+  position: absolute;
+  inset: min(0px, (100% - 2.75rem) / 2) 0;
+  content: "";
+}
+
+/* The highlight is a layer of its own under the words, so only its opacity ever changes. */
+.calls a::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(168deg, #fff, #eef0f3);
+  box-shadow: inset 0 0 0 max(1.5px, calc(var(--unit) * 2)) var(--blue);
+  opacity: 0;
+  content: "";
+}
+
+.calls svg {
+  width: 1.05em;
+  height: 1.05em;
+  fill: currentcolor;
+}
+
+.calls a:focus-visible {
+  z-index: 1;
+  outline: 3px solid var(--yellow);
+  outline-offset: 2px;
+}
+
+.calls a:focus-visible::before {
+  opacity: 1;
+}
+
+.calls a:active {
+  background: linear-gradient(168deg, #cfd3da, #dfe2e7);
+}
+
+@media (hover: hover) {
+  .calls a:hover::before {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .calls a::before {
+    transition: opacity 160ms linear;
+  }
+}
+
+/* The handset leaves first where the keys are narrow. */
+@media (max-width: 640px) {
+  .calls svg {
+    display: none;
+  }
 }
 
 .front {

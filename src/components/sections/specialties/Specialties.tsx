@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { specialties } from "@/content/services";
 import { jumpTo } from "@/lib/jump";
 import { createScrub, land, mix, type Scrub, smooth, span } from "@/lib/scrub";
-import { CaseBack, finishes, type FinishId, PhoneBack, phones } from "./phones";
+import { CaseBack, finishes, type FinishId, Materials, PhoneBack, phones } from "./phones";
 import { CodeScreen, DecodeScreen, LINES } from "./Screens";
 import styles from "./Specialties.module.css";
 
@@ -167,6 +167,7 @@ export function Specialties() {
             <div className={styles.base} />
           </div>
 
+          <Materials />
           <div data-shelf data-live="false" className={styles.shelf}>
             <ul>
               {phones.map((phone, i) => {

@@ -8,7 +8,7 @@
   height: 100svh;
 }
 
-/* ---- Words on both sides of the phone, reading bottom to top */
+/* ---- Words on both sides of the phone: the left ones read upwards, the right ones downwards */
 .titles {
   display: grid;
   grid-template-columns: 1fr var(--phone-width) 1fr;
@@ -35,14 +35,29 @@
   transform: rotate(180deg);
 }
 
+.side:nth-of-type(3) > span {
+  transform: none;
+}
+
 :global(html[data-intro="play"]) .side > span {
   animation: rise 700ms var(--ease-lock) 1250ms both;
+}
+
+:global(html[data-intro="play"]) .side:nth-of-type(3) > span {
+  animation-name: rise-right;
 }
 
 @keyframes rise {
   from {
     opacity: 0;
     transform: rotate(180deg) translateY(-2.5rem);
+  }
+}
+
+@keyframes rise-right {
+  from {
+    opacity: 0;
+    transform: translateY(2.5rem);
   }
 }
 
@@ -73,6 +88,11 @@
   transform: translate3d(0, 50svh, 0);
   transform-style: preserve-3d;
   will-change: transform;
+}
+
+/* Everything here lets the pointer through to the page, but for the two call keys. */
+.body [data-calls] {
+  pointer-events: auto;
 }
 
 /* Its shadow on the canvas. Drawn once; only its opacity changes. */

@@ -10,7 +10,6 @@ import styles from "./Partner.module.css";
 
 const Scene = dynamic(() => import("@/three/scenes/Terminal"), { ssr: false });
 const services = paymentServices.filter((service) => service.enabled);
-const two = (value: number) => String(value).padStart(2, "0");
 
 /** The shop's payment terminal, with its services on both sides. Choosing one lights it on the display. */
 export function Partner() {
@@ -19,7 +18,6 @@ export function Partner() {
   const wake = useWake();
   const [spin, drag] = useDrag(wake);
   const [chosen, setChosen] = useState(0);
-  const { name, detail } = services[chosen]!;
 
   return (
     <section id="qiwi" className="chapter" aria-label={paymentPartner.label}>
@@ -55,14 +53,6 @@ export function Partner() {
             </li>
           ))}
         </ul>
-        <p className={`mono ${styles.readout}`} aria-live="polite">
-          <span>
-            {two(chosen + 1)}/{two(services.length)}
-          </span>
-          <span key={chosen}>
-            {name}: {detail}
-          </span>
-        </p>
       </div>
     </section>
   );

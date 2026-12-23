@@ -3,6 +3,7 @@
  *
  * One command for everything that comes from the originals, which are only ever read:
  *   photos   raw_GSM and raw_site -> src/assets/shop, listed in assets.config.mjs
+ *   film     raw_GSM/*.mp4 -> public/videos and its poster, see sync-clips.mjs
  *   models   raw_GSM/*.glb -> public/models, see sync-models.mjs
  * Run it again after replacing any file. Finished photos are skipped; --force redoes them.
  */
@@ -11,6 +12,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { OUT_DIR, photos } from "./assets.config.mjs";
+import { syncClips } from "./sync-clips.mjs";
 import { syncModels } from "./sync-models.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -44,5 +46,6 @@ for (const file of await readdir(at(OUT_DIR))) {
   }
 }
 
+await syncClips();
 await syncModels();
 console.log("Assets are up to date.");

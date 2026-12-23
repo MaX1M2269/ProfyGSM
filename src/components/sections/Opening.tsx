@@ -10,7 +10,7 @@ import { site } from "@/content/site";
 import { jumpTo } from "@/lib/jump";
 import { createScrub, mix, type Scrub, smooth, span } from "@/lib/scrub";
 import { follow } from "@/lib/spring";
-import { PHONE, phoneOnStage } from "@/three/framing";
+import { PHONE, PHONE_DEPTH, phoneOnStage } from "@/three/framing";
 import type { Entry } from "@/three/scenes/Showcase";
 import { useDrag } from "@/three/useDrag";
 import { useStage } from "@/three/useStage";
@@ -32,8 +32,8 @@ const RAD = Math.PI / 180;
 /**
  * The hero and Reparăm, as one movement.
  *
- * The hero's phone is pinned to the screen. As the page moves it sinks, turns and shrinks
- * to where the 3D phone stands, and between 78 and 95 degrees, when mostly its metal edge
+ * The hero's phone is pinned to the screen, in one solid piece. As the page moves it sinks,
+ * turns and shrinks to where the 3D phone stands, and between 78 and 95 degrees, when mostly its metal edge
  * shows, it fades into the 3D one, which turns with it. The rest of the turn, the dial and
  * the other devices belong to the 3D scene. If that is late or cannot run, the drawing
  * simply finishes the turn and shows its display.
@@ -41,7 +41,7 @@ const RAD = Math.PI / 180;
  * Further down, the scroll position is the only state: choosing a device just scrolls to
  * its place, so names, text and model can never disagree.
  */
-export function Opening({ picture }: { picture: string | null }) {
+export function Opening({ picture }: { picture: string }) {
   const root = useRef<HTMLDivElement>(null);
   const track = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -76,12 +76,7 @@ export function Opening({ picture }: { picture: string | null }) {
 
   useEffect(() => {
     const [box, pinned, place, phone] = [root.current!, track.current!, stage.current!, body.current!];
-    const layers = [...phone.querySelectorAll<HTMLElement>("[data-depth]")].map((element) => ({
-      element,
-      rest: Number(element.dataset.depth),
-      apart: Number(element.dataset.part),
-    }));
-    const chip = layers[layers.length - 1]!;
+    const calls = phone.querySelector<HTMLElement>("[data-calls]")!;
     const still = matchMedia("(prefers-reduced-motion: reduce)");
     const tilt = { x: 0, y: 0, toX: 0, toY: 0 };
     let screen = 1;
@@ -119,6 +114,14 @@ export function Opening({ picture }: { picture: string | null }) {
       view.current!.style.opacity = seen.toFixed(3);
       view.current!.style.visibility = seen < 0.004 ? "hidden" : "visible";
 
+      // Calling is for the phone at rest. Once it turns, neither a click nor the Tab key finds the keys.
+      const callable = quiet ? outside < 0.5 : turned < 0.5;
+      if (calls.inert === callable) {
+        calls.inert = !callable;
+        calls.style.pointerEvents = callable ? "" : "none";
+        for (const link of calls.children as HTMLCollectionOf<HTMLElement>) link.tabIndex = callable ? 0 : -1;
+      }
+
       // A little life under the pointer, gone as soon as the phone starts to leave.
       tilt.x = follow(tilt.x, tilt.toX, 7, dt);
       tilt.y = follow(tilt.y, tilt.toY, 7, dt);
@@ -129,16 +132,12 @@ export function Opening({ picture }: { picture: string | null }) {
         const settle = quiet ? 0 : smooth(sink);
         const y = mix(screen / 2, goal.y, settle) + Math.sin(sink * Math.PI) * screen * (quiet ? 0 : 0.035);
         const scale = mix(1, goal.scale, settle);
-        const open = quiet ? 0 : Math.sin(Math.PI * span(angle, 2, 56)) ** 2;
         // In the hero the chip lies exactly in the screen's plane, where the intro left it.
-        const base = -chip.rest * tall * (1 - settle);
+        const base = -PHONE_DEPTH.back * tall * (1 - settle);
         phone.style.transform =
           `translate3d(0, ${y.toFixed(2)}px, 0) scale3d(${scale.toFixed(4)}, ${scale.toFixed(4)}, ${scale.toFixed(4)}) ` +
           `rotateX(${(tilt.x * loose - goal.pitch * settle).toFixed(3)}deg) rotateY(${(angle + tilt.y * loose).toFixed(3)}deg) ` +
           `translateZ(${base.toFixed(2)}px)`;
-        for (const { element, rest, apart } of layers) {
-          element.style.transform = `translateZ(${((rest + apart * open) * tall).toFixed(2)}px)`;
-        }
         shade.current!.style.opacity = (1 - span(sink, 0, 0.42)).toFixed(3);
       }
 
@@ -208,6 +207,16 @@ export function Opening({ picture }: { picture: string | null }) {
         </h1>
       </section>
 
+      {/* Over everything, untouchable but for its call keys, and gone once the 3D phone stands in its place. */}
+      <div className={styles.way}>
+        <div ref={view} className={styles.view}>
+          <div ref={shade} className={styles.shade} />
+          <div ref={body} className={styles.body}>
+            <Teardown picture={picture} />
+          </div>
+        </div>
+      </div>
+
       <section id="servicii" ref={track} className={styles.track} aria-label="Reparăm">
         <div className={styles.pin}>
           <div ref={words} className={styles.words}>
@@ -256,16 +265,6 @@ export function Opening({ picture }: { picture: string | null }) {
           </div>
         </div>
       </section>
-
-      {/* Over everything, untouchable, and gone once the 3D phone stands in its place. */}
-      <div className={styles.way}>
-        <div ref={view} className={styles.view}>
-          <div ref={shade} className={styles.shade} />
-          <div ref={body} className={styles.body}>
-            <Teardown picture={picture} />
-          </div>
-        </div>
-      </div>
     </div>
   );
 }

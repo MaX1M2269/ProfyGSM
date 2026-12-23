@@ -1,19 +1,29 @@
 /**
- * Draws the open phone of the hero, seen from behind with its back glass off, as three
- * SVG files that lie on top of each other: the frame, the parts, the metal covers.
- * Run `npm run draw-hero` after changing it. The processor in the middle is left empty:
- * the page puts the navy tile and our logo there (src/content/hero.ts).
+ * Draws the open phone of the hero, seen from behind with its back glass off, and bakes it
+ * into one picture. Run `npm run draw-hero` after changing it.
  *
- * Drawn on a 972 x 2000 grid, the proportions of raw_GSM/smartphone.glb.
+ * It is drawn as SVG and lit with SVG filters, which browsers render slowly and not alike, so
+ * the page never sees them: sharp turns the drawing into a WebP here, once, on this computer.
+ * The site itself does not use sharp for it. The processor in the middle is left empty: the
+ * page puts the navy tile and our logo there as live vectors, and under it the two call
+ * buttons (src/content/hero.ts).
+ *
+ * The grid is 972 x 2000. All outside measures are those of raw_GSM/smartphone.glb, so the 3D
+ * phone takes over without a change of shape: 13.332 units to a millimetre, a frame of 71.9 by
+ * 150 mm with corners of 12.3 mm, side keys that stand out 0.47 mm, and the same three lenses.
  */
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import sharp from "sharp";
 import { hero as files } from "./assets.config.mjs";
 import { hero } from "../src/content/hero.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const [W, H] = [972, 2000];
+/** Pixels per unit in the finished picture. */
+const SCALE = 2;
+const MM = 13.332;
 
 // The same "random" every time, so the drawing only changes when this file does.
 let seed = 95;
@@ -22,124 +32,204 @@ const random = () => {
   return seed / 4294967296;
 };
 const between = (a, b) => a + (b - a) * random();
-const pick = (list) => list[Math.floor(random() * list.length)];
-const n = (value) => Number(value.toFixed(1));
-const attrs = (o) => Object.entries(o).map(([k, v]) => ` ${k}="${typeof v === "number" ? n(v) : v}"`).join("");
+const n = (value) => Number(value.toFixed(2));
+
+/* ------------------------------------------------------------------ writing SVG */
+
+const attrs = (o) =>
+  Object.entries(o)
+    .filter(([, v]) => v !== undefined && v !== false)
+    .map(([k, v]) => ` ${k}="${typeof v === "number" ? n(v) : v}"`)
+    .join("");
 const rect = (x, y, width, height, rx, o = {}) => `<rect${attrs({ x, y, width, height, ...(rx && { rx }), ...o })}/>`;
 const circle = (cx, cy, r, o = {}) => `<circle${attrs({ cx, cy, r, ...o })}/>`;
 const line = (d, o = {}) => `<path${attrs({ d, fill: "none", ...o })}/>`;
 const shape = (d, o = {}) => `<path${attrs({ d, ...o })}/>`;
 const text = (x, y, size, value, o = {}) =>
-  `<text${attrs({ x, y, "font-size": size, ...o })} font-family="ui-monospace,Menlo,Consolas,monospace">${value}</text>`;
-const group = (children, o = {}) => `<g${attrs(o)}>${children.join("")}</g>`;
+  `<text${attrs({ x, y, "font-size": size, "font-family": "Helvetica Neue,Helvetica,Arial,sans-serif", ...o })}>${value}</text>`;
+const group = (children, o = {}) => `<g${attrs(o)}>${children.flat(9).join("")}</g>`;
+const box = (x, y, w, h, r) =>
+  `M${n(x + r)} ${n(y)}h${n(w - r * 2)}a${r} ${r} 0 0 1 ${r} ${r}v${n(h - r * 2)}a${r} ${r} 0 0 1 ${-r} ${r}h${n(-(w - r * 2))}a${r} ${r} 0 0 1 ${-r} ${-r}v${n(-(h - r * 2))}a${r} ${r} 0 0 1 ${r} ${-r}Z`;
 
-const gradient = (id, stops, [x1, y1, x2, y2] = [0, 0, 0, 1]) =>
-  `<linearGradient id="${id}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}">${stops
-    .map(([at, color, opacity]) => `<stop offset="${at}" stop-color="${color}"${opacity === undefined ? "" : ` stop-opacity="${opacity}"`}/>`)
-    .join("")}</linearGradient>`;
-const radial = (id, stops, extra = "") =>
-  `<radialGradient id="${id}"${extra}>${stops
-    .map(([at, color, opacity]) => `<stop offset="${at}" stop-color="${color}"${opacity === undefined ? "" : ` stop-opacity="${opacity}"`}/>`)
-    .join("")}</radialGradient>`;
+const defs = [];
+const stopsOf = (stops) => stops.map(([at, color, opacity]) => `<stop offset="${at}" stop-color="${color}"${opacity === undefined ? "" : ` stop-opacity="${opacity}"`}/>`).join("");
+const gradient = (id, stops, [x1, y1, x2, y2] = [0, 0, 0, 1], o = {}) =>
+  void defs.push(`<linearGradient id="${id}"${attrs({ x1, y1, x2, y2, ...o })}>${stopsOf(stops)}</linearGradient>`);
+const radial = (id, stops, o = {}) => void defs.push(`<radialGradient id="${id}"${attrs(o)}>${stopsOf(stops)}</radialGradient>`);
+const filter = (id, body, room = 20) =>
+  void defs.push(`<filter id="${id}" x="${-room}%" y="${-room}%" width="${100 + room * 2}%" height="${100 + room * 2}%" color-interpolation-filters="sRGB">${body}</filter>`);
 
-const defs = [
-  gradient("rim", [[0, "#8d93a8"], [0.05, "#e9ecf3"], [0.12, "#aab0c1"], [0.5, "#c9cedb"], [0.88, "#a4aabc"], [0.95, "#eef1f6"], [1, "#838aa0"]], [0, 0, 1, 0]),
-  gradient("rimInner", [[0, "#5d647c"], [0.5, "#8a91a8"], [1, "#5a6179"]], [0, 0, 1, 0]),
-  gradient("tray", [[0, "#2a3050"], [0.5, "#1f2542"], [1, "#262c4b"]], [0, 0, 1, 1]),
-  gradient("steel", [[0, "#f6f8fb"], [0.35, "#cdd3df"], [0.62, "#a5acbe"], [1, "#dde2eb"]], [0, 0, 1, 1]),
-  gradient("steelDark", [[0, "#b9c0cf"], [0.5, "#8b93a8"], [1, "#a9b0c2"]], [0, 0, 1, 1]),
-  gradient("can", [[0, "#e6eaf1"], [0.48, "#bcc3d1"], [0.52, "#aeb6c6"], [1, "#d4dae5"]], [0, 0, 0.7, 1]),
-  gradient("pcb", [[0, "#22306f"], [0.5, "#1a2458"], [1, "#151d49"]], [0, 0, 1, 1]),
-  gradient("pack", [[0, "#3d435e"], [0.42, "#2c314a"], [1, "#20243a"]], [0, 0, 1, 1]),
-  gradient("packEdge", [[0, "#6a718c"], [1, "#343a55"]]),
-  gradient("copper", [[0, "#f3c49a"], [0.5, "#c9834c"], [1, "#8f4f28"]], [0, 0, 1, 1]),
-  gradient("gold", [[0, "#ffe7ad"], [0.5, "#d8ab55"], [1, "#a77a2d"]], [0, 0, 1, 1]),
-  gradient("chip", [[0, "#343a52"], [1, "#191d2f"]], [0, 0, 1, 1]),
-  gradient("flex", [[0, "#2f3654"], [0.5, "#3f4769"], [1, "#2b3150"]], [0, 0, 1, 0]),
-  gradient("cap", [[0, "#8a8f9f"], [0.2, "#d7ba8d"], [0.8, "#c3a271"], [1, "#8a8f9f"]], [0, 0, 1, 0]),
-  gradient("res", [[0, "#dfe4ec"], [0.22, "#23283d"], [0.78, "#23283d"], [1, "#dfe4ec"]], [0, 0, 1, 0]),
-  radial("lens", [[0, "#5a7ed6"], [0.16, "#22397f"], [0.44, "#0d1430"], [0.75, "#060914"], [1, "#151a30"]]),
-  radial("lensRing", [[0.8, "#0a0d1a"], [0.9, "#4d556f"], [0.95, "#1a1f33"], [1, "#0b0e1c"]]),
-  radial("glint", [[0, "#ffffff", 0.95], [1, "#9fc6ff", 0]]),
-  radial("screw", [[0, "#eef1f6"], [0.62, "#b2b9c9"], [1, "#767e95"]], ' cx="0.36" cy="0.32" r="0.8"'),
-  gradient("shine", [[0, "#ffffff", 0.2], [0.45, "#ffffff", 0.03], [1, "#ffffff", 0]], [0, 0, 1, 1]),
-  `<g id="s"><circle r="13" fill="#10142a" opacity=".42" cy="2.5"/><circle r="12" fill="url(#screw)"/><circle r="7.6" fill="#7b839a"/><path d="M0-6.4 1.9-2 6.1-2 2.9 .9 4 5.2 0 2.8-4 5.2-2.9 .9-6.1-2-1.9-2z" fill="#2b3048"/></g>`,
-  `<g id="c"><rect x="-9" y="-5" width="18" height="10" rx="1.4" fill="url(#cap)"/></g>`,
-  `<g id="d"><rect x="-6.5" y="-3.8" width="13" height="7.6" rx="1" fill="url(#cap)"/></g>`,
-  `<g id="r"><rect x="-8" y="-4.4" width="16" height="8.8" rx="1" fill="url(#res)"/></g>`,
-  `<g id="q"><rect x="-13" y="-13" width="26" height="26" rx="3.4" fill="#8f97ab"/><rect x="-9.6" y="-9.6" width="19.2" height="19.2" rx="4.6" fill="#3a4059"/></g>`,
+/* ------------------------------------------------------------------ light and materials */
+
+for (const [id, size, room] of [["soft1", 1.1, 30], ["soft3", 3, 40], ["soft7", 7, 40], ["soft14", 14, 50], ["soft30", 30, 60]]) {
+  filter(id, `<feGaussianBlur stdDeviation="${size}"/>`, room);
+}
+/** Lit from the top left: edges turned to the light shine, the others fall off. */
+const bevel = (id, round, height, shine, sharpness) =>
+  filter(
+    id,
+    `<feGaussianBlur in="SourceAlpha" stdDeviation="${round}" result="a"/>` +
+      `<feSpecularLighting in="a" surfaceScale="${height}" specularConstant="${shine}" specularExponent="${sharpness}" lighting-color="#fff" result="s"><feDistantLight azimuth="236" elevation="40"/></feSpecularLighting>` +
+      `<feComposite in="s" in2="SourceAlpha" operator="in" result="s"/>` +
+      `<feDiffuseLighting in="a" surfaceScale="${height * 0.8}" diffuseConstant="1.28" lighting-color="#fff" result="d"><feDistantLight azimuth="236" elevation="52"/></feDiffuseLighting>` +
+      `<feComposite in="SourceGraphic" in2="d" operator="arithmetic" k1="1" k2="0" k3="0" k4="0" result="g"/>` +
+      `<feComposite in="g" in2="s" operator="arithmetic" k1="0" k2="1" k3=".75" k4="0" result="lit"/>` +
+      `<feComposite in="lit" in2="SourceAlpha" operator="in"/>`,
+    8,
+  );
+bevel("edge", 1.1, 2, 0.8, 26);
+bevel("raised", 2.4, 4, 0.9, 24);
+bevel("thick", 5, 8, 0.8, 20);
+
+/** Streaks or grain, laid over a shape and cut to it. `strength` and `floor` set how much of the noise shows. */
+const noise = (id, frequency, color, strength, floor, octaves = 2, start = 3) =>
+  filter(
+    id,
+    `<feTurbulence type="fractalNoise" baseFrequency="${frequency}" numOctaves="${octaves}" seed="${start}" result="t"/>` +
+      `<feColorMatrix in="t" values="0 0 0 0 ${color} 0 0 0 0 ${color} 0 0 0 0 ${color} ${strength} 0 0 0 ${floor}" result="c"/>` +
+      `<feComposite in="c" in2="SourceAlpha" operator="in"/>`,
+    0,
+  );
+noise("brushLight", ".0035 .55", 1, 2.6, -1.18);
+noise("brushDark", ".003 .7", 0, 2.6, -1.2, 2, 11);
+noise("brushDownLight", ".55 .0035", 1, 2.6, -1.18);
+noise("brushDownDark", ".7 .003", 0, 2.6, -1.2, 2, 11);
+noise("grainLight", ".85", 1, 2.4, -1.25, 2, 5);
+noise("grainDark", ".7", 0, 2.4, -1.2, 2, 9);
+noise("foil", ".012 .02", 1, 2.2, -1.02, 3, 21);
+
+const brushed = (d, opacity = 0.32, down = false) => [
+  shape(d, { filter: `url(#brush${down ? "Down" : ""}Light)`, opacity }),
+  shape(d, { filter: `url(#brush${down ? "Down" : ""}Dark)`, opacity: opacity * 0.8 }),
 ];
-
-const svg = (children) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><defs>${neededBy(children)}</defs>${children.join("")}</svg>\n`;
-/** Only the definitions a layer really refers to, including the ones they refer to themselves. */
-function neededBy(children) {
-  const needed = new Set();
-  const scan = (source) => {
-    for (const [, id] of source.matchAll(/(?:url\(#|href="#)([\w]+)/g)) {
-      if (needed.has(id)) continue;
-      needed.add(id);
-      const own = defs.find((one) => one.includes(`id="${id}"`));
-      if (own) scan(own);
-    }
-  };
-  scan(children.join(""));
-  return defs.filter((one) => needed.has(one.match(/id="(\w+)"/)[1])).join("");
-}
-const place = (id, x, y, turn = 0) => `<use href="#${id}" x="0" y="0" transform="translate(${n(x)} ${n(y)})${turn ? ` rotate(${turn})` : ""}"/>`;
-const screw = (x, y) => place("s", x, y, Math.floor(between(0, 72)));
-
-/* ---------------------------------------------------------------- the frame */
-
-const R = 165;
-const chassis = [
-  rect(0, 0, W, H, R, { fill: "url(#rim)" }),
-  rect(2.5, 2.5, W - 5, H - 5, R - 2, { fill: "none", stroke: "#fff", "stroke-opacity": 0.55, "stroke-width": 2 }),
-  // Antenna breaks
-  ...[[0, 236], [W - 19, 236], [0, H - 250], [W - 19, H - 250]].map(([x, y]) => rect(x, y, 19, 12, 0, { fill: "#6d758d", opacity: 0.75 })),
-  ...[[186, 0], [W - 198, 0], [186, H - 19], [W - 198, H - 19]].map(([x, y]) => rect(x, y, 12, 19, 0, { fill: "#6d758d", opacity: 0.75 })),
-  rect(18, 18, W - 36, H - 36, R - 17, { fill: "#4a516b" }),
-  rect(21, 21, W - 42, H - 42, R - 20, { fill: "url(#rimInner)" }),
-  // The black seal around the opening
-  rect(29, 29, W - 58, H - 58, R - 28, { fill: "#10142a" }),
-  rect(35, 35, W - 70, H - 70, R - 34, { fill: "none", stroke: "#38405f", "stroke-width": 1.5 }),
-  rect(43, 43, W - 86, H - 86, R - 42, { fill: "url(#tray)" }),
-  rect(43, 43, W - 86, H - 86, R - 42, { fill: "none", stroke: "#0c1024", "stroke-width": 4 }),
+const grained = (d, light = 0.1, dark = 0.28) => [
+  shape(d, { filter: "url(#grainLight)", opacity: light }),
+  shape(d, { filter: "url(#grainDark)", opacity: dark }),
 ];
-// Milled ribs and pockets of the tray, seen in the gaps between the parts
-for (let y = 130; y < 1900; y += 46) {
-  chassis.push(rect(51, y, 17, 26, 5, { fill: "#141933" }), rect(W - 68, y, 17, 26, 5, { fill: "#141933" }));
-}
-for (let x = 190; x < 800; x += 52) {
-  chassis.push(rect(x, 52, 30, 14, 5, { fill: "#141933" }), rect(x, H - 66, 30, 14, 5, { fill: "#141933" }));
-}
-// Clips the back glass locks into
-for (const y of [330, 700, 1090, 1480]) {
-  chassis.push(rect(35, y, 13, 64, 4, { fill: "url(#steelDark)" }), rect(W - 48, y, 13, 64, 4, { fill: "url(#steelDark)" }));
-}
-for (const [x, y] of [[104, 560], [W - 104, 560], [104, 1068], [W - 104, 1068], [104, 1706], [W - 104, 1706]]) {
-  chassis.push(circle(x, y, 20, { fill: "url(#steelDark)" }), circle(x, y, 13, { fill: "#1b2040" }));
-}
+/** A tight dark line where two things touch, and the wide soft shadow under the upper one. */
+const shadow = (d, { by = 7, blur = 7, opacity = 0.6, contact = 0.7 } = {}) => [
+  shape(d, { fill: "#000", opacity, transform: `translate(${n(by * 0.45)} ${by})`, filter: `url(#soft${blur})` }),
+  contact && shape(d, { fill: "#000", opacity: contact, transform: "translate(.8 1.8)", filter: "url(#soft1)" }),
+].filter(Boolean);
 
-/* ---------------------------------------------------------------- the parts */
+gradient("titanium", [[0, "#8b909b"], [0.012, "#dfe2e8"], [0.03, "#b9bec8"], [0.3, "#c3c7d0"], [0.55, "#adb2bd"], [0.965, "#b4b9c3"], [0.988, "#eceef2"], [1, "#838894"]], [0, 0, 1, 0]);
+gradient("titaniumDown", [[0, "#fff", 0.5], [0.05, "#fff", 0], [0.94, "#000", 0], [1, "#000", 0.3]]);
+gradient("lip", [[0, "#3c404a"], [0.5, "#6d727e"], [1, "#2f333c"]], [0, 0, 1, 1]);
+gradient("floor", [[0, "#3a3e48"], [0.45, "#292c34"], [1, "#1f2128"]], [0, 0, 1, 1]);
+gradient("steel", [[0, "#f3f4f6"], [0.28, "#c4c8cf"], [0.5, "#dfe2e6"], [0.72, "#a7acb6"], [1, "#c9cdd4"]], [0, 0, 1, 1]);
+gradient("steelCool", [[0, "#d9dce2"], [0.4, "#9ba1ac"], [0.62, "#b7bcc5"], [1, "#7b818d"]], [0, 0, 1, 1]);
+gradient("graphite", [[0, "#5d616b"], [0.45, "#3b3e47"], [1, "#2a2d34"]], [0, 0, 1, 1]);
+gradient("mask", [[0, "#162039"], [0.5, "#101830"], [1, "#0b1123"]], [0, 0, 1, 1]);
+gradient("epoxy", [[0, "#303238"], [0.5, "#212328"], [1, "#17181c"]], [0, 0, 1, 1]);
+gradient("pouch", [[0, "#33353b"], [0.2, "#222429"], [0.7, "#191a1e"], [1, "#121316"]], [0, 0, 1, 1]);
+gradient("flex", [[0, "#1c1a18"], [0.5, "#38322a"], [1, "#1a1816"]], [0, 0, 1, 0]);
+gradient("gold", [[0, "#fff0c4"], [0.45, "#dfb562"], [1, "#96691f"]], [0, 0, 1, 1]);
+gradient("goldFlat", [[0, "#f6dc9c"], [1, "#c1913f"]]);
+gradient("body", [[0, "#dcc29b"], [0.45, "#b9966a"], [1, "#8d6c46"]]);
+gradient("tin", [[0, "#fbfcfd"], [0.5, "#b4b9c2"], [1, "#7e848f"]]);
+gradient("sheen", [[0, "#fff", 0.34], [0.32, "#fff", 0.05], [0.5, "#fff", 0.16], [0.56, "#fff", 0], [1, "#fff", 0]], [0, 0, 1, 1]);
+gradient("window", [[0, "#fff", 0.95], [1, "#cfe2ff", 0.25]], [0, 0, 1, 1]);
+radial("glassDeep", [[0, "#1c2a5e"], [0.35, "#0d1533"], [0.7, "#060914"], [1, "#020306"]], { cx: 0.46, cy: 0.42, r: 0.62 });
+radial("screwHead", [[0, "#fafbfc"], [0.5, "#c2c6cd"], [0.85, "#8b909a"], [1, "#5d626c"]], { cx: 0.36, cy: 0.3, r: 0.8 });
+radial("led", [[0, "#fffdf2"], [0.45, "#ffe9a6"], [0.8, "#e9bd5b"], [1, "#a97c2b"]]);
 
-const parts = [];
-const shadow = (x, y, w, h, r, by = 8, opacity = 0.42) => rect(x + 1, y + by, w, h, r, { fill: "#080b1c", opacity });
-const chipBox = {
-  x: hero.chip.x * W - (hero.chip.size * W) / 2,
-  y: hero.chip.y * H - (hero.chip.size * W) / 2,
-  s: hero.chip.size * W,
-};
-const [cx, cy] = [chipBox.x + chipBox.s / 2, chipBox.y + chipBox.s / 2];
+/** A turned metal ring: its shine runs round it in fans, which no plain gradient can do. */
+const spun = (x, y, inner, outer, { dark = 96, light = 244, turns = 2, start = -0.65, parts = 120, tint = [0, 2, 8] } = {}) =>
+  Array.from({ length: parts }, (_, i) => {
+    const [a, b] = [(i / parts) * Math.PI * 2, ((i + 1.25) / parts) * Math.PI * 2];
+    const wave = 0.5 + 0.5 * Math.cos((a - start) * turns);
+    const tone = dark + (light - dark) * (0.22 * wave + 0.78 * wave ** 5);
+    const p = (angle, r) => `${n(x + Math.cos(angle) * r)} ${n(y + Math.sin(angle) * r)}`;
+    return shape(`M${p(a, outer)}A${n(outer)} ${n(outer)} 0 0 1 ${p(b, outer)}L${p(b, inner)}A${n(inner)} ${n(inner)} 0 0 0 ${p(a, inner)}Z`, {
+      fill: `rgb(${tint.map((t) => Math.min(255, Math.round(tone + t))).join(",")})`,
+    });
+  }).join("");
 
-// Main board: a wide block around the processor with an arm up beside the cameras
-const board = "M612 96H838A34 34 0 0 1 872 130V1010A30 30 0 0 1 842 1040H130A30 30 0 0 1 100 1010V588A26 26 0 0 1 126 562H552A34 34 0 0 0 586 528V122A26 26 0 0 1 612 96Z";
-parts.push(
-  shape(board, { fill: "#080b1c", opacity: 0.45, transform: "translate(1 9)" }),
-  shape(board, { fill: "url(#pcb)", stroke: "#3b4b98", "stroke-width": 2.5 }),
+defs.push(
+  `<g id="s"><circle r="13.5" cx="1.2" cy="3" fill="#000" opacity=".55" filter="url(#soft1)"/><circle r="12.4" fill="#4b505a"/><circle r="11.7" fill="url(#screwHead)"/>` +
+    Array.from({ length: 5 }, (_, i) => `<circle r="${n(10.8 - i * 0.9)}" fill="none" stroke="${i % 2 ? "#fff" : "#6b707b"}" stroke-opacity=".28" stroke-width=".45"/>`).join("") +
+    `<path d="M0-6.6 1.8-2 6.3-2 2.9 1 4.1 5.4 0 2.8-4.1 5.4-2.9 1-6.3-2-1.8-2z" fill="#14161b"/><path d="M0-6.6 1.8-2 6.3-2" fill="none" stroke="#000" stroke-width=".8"/><path d="M4.1 5.4 0 2.8-4.1 5.4" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width=".7"/></g>`,
+  // Capacitors, a resistor and a small coil, each with its own ground shadow, solder and top light
+  ...[["c", 18, 10], ["d", 13, 7.6]].map(
+    ([id, w, h]) =>
+      `<g id="${id}"><rect x="${-w / 2 - 1}" y="${-h / 2 + 0.6}" width="${w + 3}" height="${h + 2.4}" rx="2" fill="#000" opacity=".6"/><rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="1.3" fill="url(#body)"/>` +
+      `<rect x="${-w / 2}" y="${-h / 2}" width="${n(w * 0.24)}" height="${h}" rx="1.2" fill="url(#tin)"/><rect x="${n(w / 2 - w * 0.24)}" y="${-h / 2}" width="${n(w * 0.24)}" height="${h}" rx="1.2" fill="url(#tin)"/><path d="M${-w / 2 + 1.2} ${-h / 2 + 1.1}h${w - 2.4}" stroke="#fff" stroke-opacity=".55" stroke-width=".9"/></g>`,
+  ),
+  `<g id="r"><rect x="-9" y="-3.8" width="19" height="10.6" rx="1.6" fill="#000" opacity=".6"/><rect x="-8" y="-4.4" width="16" height="8.8" rx="1" fill="#17181c"/><rect x="-8" y="-4.4" width="3.6" height="8.8" rx="1" fill="url(#tin)"/><rect x="4.4" y="-4.4" width="3.6" height="8.8" rx="1" fill="url(#tin)"/><path d="M-4-3.5h8" stroke="#fff" stroke-opacity=".3" stroke-width=".8"/></g>`,
+  `<g id="q"><rect x="-13" y="-11" width="28" height="28" rx="4" fill="#000" opacity=".6"/><rect x="-13" y="-13" width="26" height="26" rx="3" fill="url(#steelCool)"/><rect x="-11.4" y="-11.4" width="22.8" height="22.8" rx="5.4" fill="#2b2d33"/><path d="M-9-10.4H9" stroke="#fff" stroke-opacity=".28" stroke-width="1"/></g>`,
 );
+const place = (id, x, y, turn = 0) => `<use href="#${id}" transform="translate(${n(x)} ${n(y)})${turn ? ` rotate(${turn})` : ""}"/>`;
+const screw = (x, y, size = 1) => `<use href="#s" transform="translate(${n(x)} ${n(y)}) scale(${size}) rotate(${Math.floor(between(0, 72))})"/>`;
 
-// Copper: buses that leave the processor in parallel and turn at 45 degrees
+const out = [];
+
+/* ------------------------------------------------------------------ the frame */
+
+const wide = 71.92 * MM;
+const side = (W - wide) / 2;
+const R = 164;
+const frame = box(side, 0, wide, H, R);
+const step = (by) => box(side + by, by, wide - by * 2, H - by * 2, n(R - by));
+
+// Side keys, where the model has them. Seen from behind, so the front's right side is on the left.
+const key = (left, top, low) => {
+  const [y, h] = [(75.01 - top) * MM, (top - low) * MM];
+  const x = left ? 0 : W - 16;
+  return [rect(x, y, 16, h, 5, { fill: "url(#steelCool)", filter: "url(#edge)" }), rect(left ? 1 : W - 2.6, y + 5, 1.6, h - 10, 0.8, { fill: "#fff", opacity: 0.6 })];
+};
+out.push(key(true, 31, 15), key(true, -25.3, -40.6), key(false, 46, 40), key(false, 33.5, 22.5), key(false, 19.2, 8.2));
+
+out.push(
+  shape(frame, { fill: "url(#titanium)" }),
+  shape(frame, { fill: "url(#titaniumDown)" }),
+  brushed(frame, 0.13, true),
+  // The polished chamfer, inside and out
+  shape(step(1.2), { fill: "none", stroke: "#fff", "stroke-opacity": 0.85, "stroke-width": 1.8 }),
+  shape(step(4), { fill: "none", stroke: "#6d727d", "stroke-opacity": 0.5, "stroke-width": 1.4 }),
+  // Antenna breaks: moulded plastic, a hair below the metal
+  ...[[side, 214, 24, 9], [W - side - 24, 214, 24, 9], [side, H - 226, 24, 9], [W - side - 24, H - 226, 24, 9], [184, 0, 9, 24], [W - 193, 0, 9, 24], [184, H - 24, 9, 24], [W - 193, H - 24, 9, 24]].map(
+    ([x, y, w, h]) => [rect(x, y, w, h, 0, { fill: "#8a8f9a" }), rect(x, y, w > h ? w : 1.2, w > h ? 1.2 : h, 0, { fill: "#4f545f", opacity: 0.7 })],
+  ),
+  // The step down to where the glass was glued
+  shape(step(23), { fill: "#14161b" }),
+  shape(step(24.5), { fill: "url(#lip)", filter: "url(#edge)" }),
+  shape(step(32), { fill: "#08090b" }),
+  shape(step(34), { fill: "none", stroke: "#2c2f36", "stroke-width": 2.4 }),
+  // What is left of the seal: a dull black bead
+  shape(step(28.4), { fill: "none", stroke: "#050608", "stroke-width": 4.4 }),
+  shape(step(27.4), { fill: "none", stroke: "#5b606b", "stroke-opacity": 0.55, "stroke-width": 0.9 }),
+  shape(step(39), { fill: "url(#floor)" }),
+  brushed(step(39), 0.1, true),
+);
+defs.push(`<clipPath id="well"><path d="${step(39)}"/></clipPath>`);
+
+// Milled pockets and ribs of the tray
+const pocket = (x, y, w, h, r = 5) => [
+  rect(x, y, w, h, r, { fill: "#0d0e12" }),
+  rect(x + 0.6, y + 0.6, w - 1.2, h - 1.2, r, { fill: "none", stroke: "#000", "stroke-width": 1.2 }),
+  line(`M${x + r} ${y + h + 0.4}h${w - r * 2}`, { stroke: "#fff", "stroke-opacity": 0.24, "stroke-width": 1 }),
+];
+for (let y = 150; y < 1860; y += 47) out.push(pocket(52, y, 16, 29), pocket(W - 68, y, 16, 29));
+for (let x = 196; x < 780; x += 53) out.push(pocket(x, 50, 33, 12), pocket(x, H - 62, 33, 12));
+// Spring clips the back glass locked into
+for (const y of [336, 706, 1096, 1486]) {
+  for (const x of [38, W - 54]) {
+    const d = box(x, y, 16, 66, 4);
+    out.push(shadow(d, { by: 3, blur: 3, opacity: 0.5 }), shape(d, { fill: "url(#steelCool)", filter: "url(#edge)" }), rect(x + 4, y + 22, 8, 22, 3, { fill: "#30333b" }));
+  }
+}
+
+/* ------------------------------------------------------------------ the main board */
+
+const half = (hero.chip.size * W) / 2;
+const [cx, cy] = [hero.chip.x * W, hero.chip.y * H];
+// A wide block around the processor, with an arm up beside the cameras
+const board = "M566 78H846A30 30 0 0 1 876 108V1034A30 30 0 0 1 846 1064H126A30 30 0 0 1 96 1034V576A26 26 0 0 1 122 550H508A28 28 0 0 0 536 522V108A30 30 0 0 1 566 78Z";
+out.push(shadow(board, { by: 10, blur: 14, opacity: 0.75 }), shape(board, { fill: "#4c4a35", transform: "translate(0 2.4)" }), shape(board, { fill: "url(#mask)", filter: "url(#edge)" }));
+defs.push(`<clipPath id="board"><path d="${board}"/></clipPath>`);
+const onBoard = [];
+
+// Copper under the solder mask: buses that leave the processor side by side and turn at 45 degrees
 const traces = [];
 const vias = [];
 const bus = (count, gap, start) => {
@@ -149,214 +239,386 @@ const bus = (count, gap, start) => {
     vias.push(end);
   }
 };
-const half = chipBox.s / 2;
-bus(13, 9, (o) => ({ d: `M${n(cx - 54 + o)} ${n(cy - half)}V${n(612 + o * 0.6)}L${n(cx - 54 + o + 50)} ${n(562 + o * 0.6 + 6)}`, end: [cx - 4 + o, 568 + o * 0.6] }));
+bus(13, 9, (o) => ({ d: `M${n(cx - 54 + o)} ${n(cy - half)}V${n(604 + o * 0.6)}L${n(cx - 4 + o)} ${n(560 + o * 0.6)}`, end: [cx - 4 + o, 560 + o * 0.6] }));
 bus(15, 8, (o) => ({ d: `M${n(cx + half)} ${n(cy - 128 + o)}H${n(738 + o * 0.5)}L${n(778 + o * 0.5)} ${n(cy - 168 + o)}V${n(600 - o)}`, end: [778 + o * 0.5, 600 - o] }));
-bus(12, 9, (o) => ({ d: `M${n(cx + half)} ${n(cy + 30 + o)}H${n(720 + o)}L${n(764 + o)} ${n(cy + 74 + o)}H${n(858 - (o % 27))}`, end: [858 - (o % 27), cy + 74 + o] }));
-bus(14, 8.5, (o) => ({ d: `M${n(cx - half)} ${n(cy - 110 + o)}H${n(246 - o * 0.5)}L${n(206 - o * 0.5)} ${n(cy - 150 + o)}H${n(118 + (o % 34))}`, end: [118 + (o % 34), cy - 150 + o] }));
-bus(12, 9, (o) => ({ d: `M${n(cx - half)} ${n(cy + 44 + o)}H${n(236 - o)}L${n(196 - o * 0.6)} ${n(cy + 84 + o)}V${n(1024 - (o % 30))}`, end: [196 - o * 0.6, 1024 - (o % 30)] }));
-bus(17, 9, (o) => ({ d: `M${n(cx - 76 + o)} ${n(cy + half)}V${n(1004 + (o % 27))}`, end: [cx - 76 + o, 1004 + (o % 27)] }));
-bus(9, 9, (o) => ({ d: `M${n(700 + o)} 548V${n(420 + o)}L${n(726 + o)} ${n(394 + o)}V${n(142 + o)}`, end: [726 + o, 142 + o] }));
-parts.push(
-  line(traces.join(""), { stroke: "#5f7be0", "stroke-width": 2.2, "stroke-opacity": 0.42, "stroke-linejoin": "round" }),
-  group(vias.map(([x, y]) => circle(x, y, 3.1)), { fill: "url(#gold)" }),
+bus(12, 9, (o) => ({ d: `M${n(cx + half)} ${n(cy + 30 + o)}H${n(720 + o)}L${n(764 + o)} ${n(cy + 74 + o)}H${n(862 - (o % 27))}`, end: [862 - (o % 27), cy + 74 + o] }));
+bus(14, 8.5, (o) => ({ d: `M${n(cx - half)} ${n(cy - 110 + o)}H${n(246 - o * 0.5)}L${n(206 - o * 0.5)} ${n(cy - 150 + o)}H${n(112 + (o % 34))}`, end: [112 + (o % 34), cy - 150 + o] }));
+bus(12, 9, (o) => ({ d: `M${n(cx - half)} ${n(cy + 44 + o)}H${n(236 - o)}L${n(196 - o * 0.6)} ${n(cy + 84 + o)}V${n(1040 - (o % 30))}`, end: [196 - o * 0.6, 1040 - (o % 30)] }));
+bus(9, 9, (o) => ({ d: `M${n(640 + o)} 548V${n(420 + o)}L${n(666 + o)} ${n(394 + o)}V${n(130 + o)}`, end: [666 + o, 130 + o] }));
+onBoard.push(
+  line(traces.join(""), { stroke: "#000", "stroke-width": 3, "stroke-opacity": 0.35, transform: "translate(.6 1.2)", "stroke-linejoin": "round" }),
+  line(traces.join(""), { stroke: "#4a62a8", "stroke-width": 2.1, "stroke-opacity": 0.5, "stroke-linejoin": "round" }),
 );
-for (let i = 0; i < 170; i++) {
-  const [x, y] = random() < 0.68 ? [between(112, 860), between(574, 1030)] : [between(598, 860), between(108, 560)];
-  parts.push(circle(x, y, 1.7, { fill: "#8fa4ee", opacity: 0.4 }));
+const via = (x, y) => [circle(x, y, 3.3, { fill: "url(#gold)" }), circle(x, y, 1.3, { fill: "#07080c" })];
+onBoard.push(vias.map(([x, y]) => via(x, y)));
+for (let i = 0; i < 240; i++) {
+  const [x, y] = random() < 0.68 ? [between(106, 866), between(562, 1054)] : [between(548, 866), between(90, 548)];
+  onBoard.push(circle(x, y, 1.5, { fill: "#8ea3dc", opacity: 0.35 }));
 }
 
 // Everything soldered on: nothing may overlap, so each part books its place first
-const taken = [[chipBox.x - 24, chipBox.y - 24, chipBox.s + 48, chipBox.s + 48]];
+const taken = [[cx - half - 40, cy - half - 40, half * 2 + 80, half * 2 + 80]];
 const free = (x, y, w, h, gap = 4) => taken.every(([a, b, c, d]) => x + w + gap < a || x > a + c + gap || y + h + gap < b || y > b + d + gap);
 const book = (x, y, w, h) => taken.push([x, y, w, h]);
-const inBoard = (x, y, w, h) =>
-  (x > 110 && x + w < 862 && y > 572 && y + h < 1030) || (x > 598 && x + w < 862 && y > 106 && y + h < 640);
+const inBoard = (x, y, w, h) => (x > 106 && x + w < 866 && y > 560 && y + h < 1054) || (x > 548 && x + w < 866 && y > 88 && y + h < 640);
 
-const packages = [
-  [612, 118, 116, 92, "PM-9512"], [748, 118, 100, 62, "RF 700"], [612, 226, 74, 74, "U14"], [702, 226, 146, 104, "NAND"],
-  [612, 316, 74, 52, "Q2"], [612, 384, 108, 108, "MODEM"], [738, 350, 110, 74, "WTR"], [738, 440, 54, 54, "U9"], [806, 440, 44, 84, "PA"],
-  [122, 584, 92, 66, "TRISTAR"], [230, 584, 58, 58, "U2"], [122, 668, 60, 92, "AUDIO"], [122, 906, 74, 104, "BB"], [726, 900, 118, 110, "PMIC"],
-  [726, 580, 60, 46, "NFC"], [800, 640, 48, 104, "UWB"], [206, 956, 62, 56, "U21"], [122, 780, 50, 50, "Y1"], [744, 772, 76, 50, "TOUCH"],
-];
-const chips = [];
-for (const [x, y, w, h, name] of packages) {
+/** Laser marks: thin, grey and a little uneven, never printed white. */
+const mark = (x, y, size, value, o = {}) => text(x, y, size, value, { fill: "#a9adb5", "fill-opacity": 0.62, "letter-spacing": 0.4, ...o });
+/** The square code beside the marks. */
+const code = (x, y, cell, color = "#a9adb5", opacity = 0.55) =>
+  shape(
+    Array.from({ length: 100 }, (_, i) => [i % 10, Math.floor(i / 10)])
+      .filter(([a, b]) => a === 0 || b === 9 || random() < 0.48)
+      .map(([a, b]) => `M${n(x + a * cell)} ${n(y + b * cell)}h${cell}v${cell}h${-cell}z`)
+      .join(""),
+    { fill: color, opacity },
+  );
+const chip = (x, y, w, h, name, small) => {
   book(x, y, w, h);
-  chips.push(shadow(x, y, w, h, 5, 5, 0.5), rect(x, y, w, h, 5, { fill: "url(#chip)" }));
-  chips.push(rect(x + 1, y + 1, w - 2, h - 2, 4, { fill: "none", stroke: "#59617f", "stroke-width": 1.2 }), circle(x + 10, y + 10, 2.8, { fill: "#7e88a8" }));
-  chips.push(text(x + w / 2, y + h / 2 + 4, Math.min(15, w / (name.length * 0.72)), name, { fill: "#8a94b5", "text-anchor": "middle", "letter-spacing": 0.6 }));
-  // Solder along the two long sides
-  for (let i = x + 7; i < x + w - 6; i += 9) chips.push(rect(i, y - 4, 4.4, 5, 0, { fill: "#c9d0dd" }), rect(i, y + h - 1, 4.4, 5, 0, { fill: "#c9d0dd" }));
-}
-parts.push(...chips);
+  const d = box(x, y, w, h, 3);
+  const size = Math.min(15, w / (name.length * 0.74));
+  return [
+    // Underfill creeps out from below
+    shape(box(x - 3, y - 2, w + 6, h + 6, 6), { fill: "#05060a", opacity: 0.75 }),
+    shadow(d, { by: 5, blur: 3, opacity: 0.7 }),
+    shape(d, { fill: "url(#epoxy)", filter: "url(#edge)" }),
+    grained(d, 0.12, 0.3),
+    shape(d, { fill: "url(#sheen)", opacity: 0.35 }),
+    circle(x + 9, y + 9, 2.6, { fill: "#0c0d10" }),
+    circle(x + 9.4, y + 9.6, 2.6, { fill: "none", stroke: "#fff", "stroke-opacity": 0.2, "stroke-width": 0.6 }),
+    mark(x + w / 2, y + h / 2 + (small ? 0 : size * 0.35), size, name, { "text-anchor": "middle", "font-weight": 600 }),
+    small && mark(x + w / 2, y + h / 2 + size * 0.95, size * 0.58, small, { "text-anchor": "middle", "fill-opacity": 0.45 }),
+  ];
+};
+onBoard.push(
+  chip(556, 98, 92, 86, "PM-9512", "95A 0998"), chip(556, 204, 78, 78, "U14"), chip(646, 246, 78, 78, "NAND", "TLC 256"), chip(556, 302, 74, 58, "Q2"),
+  chip(556, 378, 110, 108, "MODEM", "RF 98 IS"), chip(686, 480, 60, 60, "U9"), chip(766, 484, 88, 60, "NFC", "13.56"),
+  chip(114, 572, 96, 66, "TRISTAR"), chip(228, 572, 60, 60, "U2"), chip(114, 660, 60, 94, "AUDIO"), chip(114, 904, 78, 110, "BB", "2018"),
+  chip(802, 640, 52, 104, "UWB"), chip(114, 776, 52, 52, "Y1"), chip(742, 776, 80, 52, "TOUCH"),
+);
 
 const scatter = (id, w, h, count, gap) => {
-  for (let i = 0, tries = 0; i < count && tries < 6000; tries++) {
+  for (let i = 0, tries = 0; i < count && tries < 9000; tries++) {
     const across = random() < 0.5;
     const [a, b] = across ? [w, h] : [h, w];
-    const upper = random() < 0.34;
-    const x = Math.round(between(upper ? 600 : 112, 860) / 5) * 5;
-    const y = Math.round(between(upper ? 108 : 574, upper ? 560 : 1028) / 5) * 5;
+    const upper = random() < 0.4;
+    const x = Math.round(between(upper ? 548 : 106, 862) / 4) * 4;
+    const y = Math.round(between(upper ? 90 : 562, upper ? 556 : 1050) / 4) * 4;
     if (!inBoard(x, y, a, b) || !free(x, y, a, b, gap)) continue;
     book(x, y, a, b);
-    parts.push(place(id, x + a / 2, y + b / 2, across ? 0 : 90));
+    onBoard.push(place(id, x + a / 2, y + b / 2, across ? 0 : 90));
     i++;
   }
 };
-scatter("q", 26, 26, 22, 5);
-scatter("c", 18, 10, 120, 4);
-scatter("r", 16, 9, 90, 3);
-scatter("d", 13, 8, 230, 2);
+// The covers, flash and depth sensor come later, but their places are taken now.
+book(736, 100, 122, 132);
+book(740, 350, 116, 122);
+book(720, 894, 138, 140);
+book(290, 1000, 400, 70);
+scatter("q", 28, 28, 20, 5);
+scatter("c", 18, 10, 150, 3);
+scatter("r", 16, 9, 120, 3);
+scatter("d", 13, 7.6, 330, 2);
 
-// Decoupling capacitors in two rows around the processor, as on the real board
-for (const ring of [15, 31]) {
-  for (let i = -half + 8; i <= half - 6; i += ring === 15 ? 15 : 19) {
-    parts.push(place("d", cx + i, cy - half - ring, 90), place("d", cx + i, cy + half + ring, 90));
-    parts.push(place("d", cx - half - ring, cy + i), place("d", cx + half + ring, cy + i));
+// The processor's own carrier: a green-black substrate, capacitors in two rows, a steel stiffener
+const carrier = box(cx - half - 38, cy - half - 38, half * 2 + 76, half * 2 + 76, 22);
+onBoard.push(shadow(carrier, { by: 6, blur: 7, opacity: 0.7 }), shape(carrier, { fill: "#0e1a22", filter: "url(#edge)" }));
+for (const [ring, gap] of [[28, 13.4]]) {
+  for (let i = -half + 6; i <= half - 4; i += gap) {
+    onBoard.push(place("d", cx + i, cy - half - ring, 90), place("d", cx + i, cy + half + ring, 90), place("d", cx - half - ring, cy + i), place("d", cx + half + ring, cy + i));
   }
 }
+const stiffener = `${box(cx - half - 17, cy - half - 17, half * 2 + 34, half * 2 + 34, 50)}${box(cx - half + 4, cy - half + 4, half * 2 - 8, half * 2 - 8, 42)}`;
+onBoard.push(
+  shape(box(cx - half - 17, cy - half - 17, half * 2 + 34, half * 2 + 34, 50), { fill: "#000", opacity: 0.6, filter: "url(#soft3)", transform: "translate(1.5 4)" }),
+  shape(stiffener, { fill: "url(#steel)", "fill-rule": "evenodd", filter: "url(#raised)" }),
+  shape(stiffener, { "fill-rule": "evenodd", filter: "url(#brushDark)", opacity: 0.3 }),
+  shape(box(cx - half + 3, cy - half + 3, half * 2 - 6, half * 2 - 6, 43), { fill: "#06070d" }),
+);
+out.push(group(onBoard, { "clip-path": "url(#board)" }));
 
-// Cameras: three modules in a triangle, seen through their glass
-const camera = (x, y, r) => {
-  const s = r * 1.09;
-  parts.push(
-    shadow(x - s, y - s, s * 2, s * 2, 34, 10, 0.55),
-    rect(x - s, y - s, s * 2, s * 2, 34, { fill: "url(#steelDark)" }),
-    rect(x - s + 5, y - s + 5, s * 2 - 10, s * 2 - 10, 30, { fill: "none", stroke: "#eef1f6", "stroke-opacity": 0.55, "stroke-width": 1.6 }),
-    ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => circle(x + a * (s - 19), y + b * (s - 19), 7, { fill: "#5e667f" })),
-    circle(x, y, r * 0.97, { fill: "url(#steel)" }),
-    circle(x, y, r * 0.9, { fill: "#0a0d1b" }),
-    circle(x, y, r * 0.84, { fill: "url(#lensRing)" }),
-    circle(x, y, r * 0.67, { fill: "#05070f", stroke: "#39415e", "stroke-width": 2 }),
-    circle(x, y, r * 0.56, { fill: "url(#lens)" }),
-    circle(x, y, r * 0.4, { fill: "none", stroke: "#6f8fe6", "stroke-opacity": 0.38, "stroke-width": 1.5 }),
-    circle(x, y, r * 0.24, { fill: "#040612", stroke: "#2d3a74", "stroke-width": 1.5 }),
-    shape(`M${n(x - r * 0.5)} ${n(y - r * 0.16)}A${n(r * 0.53)} ${n(r * 0.53)} 0 0 1 ${n(x + r * 0.06)} ${n(y - r * 0.52)}A${n(r * 0.7)} ${n(r * 0.7)} 0 0 0 ${n(x - r * 0.5)} ${n(y - r * 0.16)}Z`, { fill: "#b9d3ff", opacity: 0.5 }),
-    circle(x + r * 0.2, y + r * 0.24, r * 0.11, { fill: "url(#glint)", opacity: 0.75 }),
+/** A stamped steel cover: folded rim, pressed field, laser marks. */
+const can = (x, y, w, h, { name, small, holes } = {}) => {
+  const d = box(x, y, w, h, 9);
+  const field = box(x + 9, y + 9, w - 18, h - 18, 5);
+  return [
+    shadow(d, { by: 7, blur: 7, opacity: 0.65 }),
+    shape(d, { fill: "url(#steel)", filter: "url(#raised)" }),
+    brushed(d, 0.34),
+    shape(field, { fill: "#000", opacity: 0.2, filter: "url(#soft1)" }),
+    shape(field, { fill: "url(#steel)", opacity: 0.92, transform: "translate(.6 .9)" }),
+    brushed(field, 0.36),
+    line(`M${x + 14} ${y + h - 9}h${w - 28}M${x + w - 9} ${y + 14}v${h - 28}`, { stroke: "#fff", "stroke-opacity": 0.7, "stroke-width": 1 }),
+    ...(holes ? Array.from({ length: holes[0] * holes[1] }, (_, i) => {
+      const [a, b] = [x + w / 2 + ((i % holes[0]) - (holes[0] - 1) / 2) * 14.5, y + h / 2 + (Math.floor(i / holes[0]) - (holes[1] - 1) / 2) * 14.5];
+      return [circle(a, b, 3.4, { fill: "#1a1c21" }), circle(a + 0.5, b + 0.8, 3.4, { fill: "none", stroke: "#fff", "stroke-opacity": 0.6, "stroke-width": 0.7 })];
+    }) : []),
+    name && text(x + 18, y + 34, 15, name, { fill: "#4d525c", "font-weight": 600, "letter-spacing": 0.6 }),
+    small && text(x + 18, y + 51, 9.5, small, { fill: "#5d626c", "letter-spacing": 0.5 }),
+  ];
+};
+out.push(can(720, 896, 138, 138, { holes: [7, 7] }));
+
+/* ------------------------------------------------------------------ cameras */
+
+const camera = (x, y) => {
+  const [r, s] = [100, 103];
+  const plate = box(x - s, y - s, s * 2, s * 2, 34);
+  const id = `lens${Math.round(x)}${Math.round(y)}`;
+  defs.push(`<clipPath id="${id}"><circle cx="${n(x)}" cy="${n(y)}" r="63"/></clipPath>`);
+  const arc = (radius, from, to) => {
+    const p = (a) => `${n(x + Math.cos(a) * radius)} ${n(y + Math.sin(a) * radius)}`;
+    return `M${p(from)}A${radius} ${radius} 0 0 1 ${p(to)}`;
+  };
+  return [
+    shadow(plate, { by: 12, blur: 14, opacity: 0.8 }),
+    shape(plate, { fill: "url(#graphite)", filter: "url(#thick)" }),
+    brushed(plate, 0.22),
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => [
+      circle(x + a * (s - 17), y + b * (s - 17), 6.4, { fill: "#101115" }),
+      circle(x + a * (s - 17) + 0.6, y + b * (s - 17) + 0.9, 6.4, { fill: "none", stroke: "#fff", "stroke-opacity": 0.35, "stroke-width": 0.8 }),
+    ]),
+    // The ring stands proud of the plate
+    circle(x + 3, y + 6, r, { fill: "#000", opacity: 0.7, filter: "url(#soft3)" }),
+    spun(x, y, 84, r * 0.985, { dark: 92, light: 250 }),
+    circle(x, y, r * 0.975, { fill: "none", stroke: "#fff", "stroke-opacity": 0.75, "stroke-width": 1.2 }),
+    circle(x, y, 85, { fill: "none", stroke: "#2a2c33", "stroke-width": 2.2 }),
+    // The barrel goes down in fine steps. Its far wall catches the light, not the near one.
+    circle(x, y, 84, { fill: "#0b0c0f" }),
+    Array.from({ length: 7 }, (_, i) => [
+      circle(x, y, 82.5 - i * 2.9, { fill: "none", stroke: i % 2 ? "#050608" : "#1d1f25", "stroke-width": 2.9 }),
+      line(arc(82.5 - i * 2.9, 0.1, 1.5), { stroke: "#7d8391", "stroke-opacity": 0.42 - i * 0.04, "stroke-width": 1 }),
+    ]),
+    spun(x, y, 60.5, 64.5, { dark: 34, light: 150, start: 2.4 }),
+    circle(x, y, 61, { fill: "url(#glassDeep)" }),
+    group(
+      [
+        // Colours of the coating: they lie as wide, blurred fields, not as lines
+        `<ellipse cx="${n(x + 21)}" cy="${n(y + 27)}" rx="35" ry="24" transform="rotate(-38 ${n(x + 21)} ${n(y + 27)})" fill="#6a3fd0" opacity=".5" filter="url(#soft7)"/>`,
+        `<ellipse cx="${n(x - 22)}" cy="${n(y - 20)}" rx="34" ry="20" transform="rotate(-42 ${n(x - 22)} ${n(y - 20)})" fill="#2f8fe0" opacity=".55" filter="url(#soft7)"/>`,
+        `<ellipse cx="${n(x + 5)}" cy="${n(y + 46)}" rx="24" ry="7" fill="#25b99a" opacity=".5" filter="url(#soft3)"/>`,
+        circle(x, y, 45, { fill: "none", stroke: "#86a4ff", "stroke-opacity": 0.28, "stroke-width": 1.2 }),
+        circle(x, y, 36, { fill: "none", stroke: "#000", "stroke-opacity": 0.75, "stroke-width": 5 }),
+        line(arc(33.6, 0.2, 2), { stroke: "#a8b9ff", "stroke-opacity": 0.5, "stroke-width": 1.2 }),
+        circle(x, y, 25, { fill: "#04050a" }),
+        circle(x, y, 24.5, { fill: "none", stroke: "#4659a8", "stroke-opacity": 0.75, "stroke-width": 1.3 }),
+        circle(x, y, 14, { fill: "#010102" }),
+        // The softbox, mirrored in the front element, and once more, small, in the one behind
+        shape(`M${n(x - 45)} ${n(y - 10)}C${n(x - 43)} ${n(y - 28)} ${n(x - 28)} ${n(y - 43)} ${n(x - 10)} ${n(y - 45)}L${n(x - 13)} ${n(y - 30)}C${n(x - 22)} ${n(y - 27)} ${n(x - 28)} ${n(y - 20)} ${n(x - 31)} ${n(y - 12)}Z`, { fill: "url(#window)", opacity: 0.72, filter: "url(#soft1)" }),
+        `<ellipse cx="${n(x + 15)}" cy="${n(y + 17)}" rx="6.4" ry="4.4" transform="rotate(-45 ${n(x + 15)} ${n(y + 17)})" fill="#e4eeff" opacity=".78" filter="url(#soft1)"/>`,
+      ],
+      { "clip-path": `url(#${id})` },
+    ),
+    line(arc(59.6, 3.35, 4.6), { stroke: "#fff", "stroke-opacity": 0.6, "stroke-width": 1.1 }),
+  ];
+};
+const lens = (mmX, mmY) => camera((36.43 - mmX) * MM, (75.01 - mmY) * MM);
+// Ribbons from the cameras to the board, under the modules
+const ribbon = (x, y, w, h, lines) => {
+  const d = box(x, y, w, h, 5);
+  return [
+    shadow(d, { by: 5, blur: 3, opacity: 0.6 }),
+    shape(d, { fill: "url(#flex)", filter: "url(#edge)" }),
+    Array.from({ length: lines }, (_, i) => line(`M${n(x + ((i + 1) * w) / (lines + 1))} ${y + 3}v${h - 6}`, { stroke: "#c99a4b", "stroke-opacity": 0.42, "stroke-width": 1.3 })),
+    shape(d, { fill: "url(#sheen)", opacity: 0.5 }),
+  ];
+};
+/** A board connector: black housing, two rows of gold. */
+const plug = (x, y, w, h) => {
+  const d = box(x, y, w, h, 4);
+  const count = Math.floor((w - 12) / 6);
+  return [
+    shadow(d, { by: 4, blur: 3 }),
+    shape(d, { fill: "#1b1c21", filter: "url(#edge)" }),
+    rect(x + 5, y + h / 2 - 3, w - 10, 6, 2, { fill: "#08090b" }),
+    Array.from({ length: count }, (_, i) => [rect(x + 7 + i * 6, y + 2.5, 3.2, 5, 0.6, { fill: "url(#goldFlat)" }), rect(x + 7 + i * 6, y + h - 7.5, 3.2, 5, 0.6, { fill: "url(#goldFlat)" })]),
+  ];
+};
+out.push(ribbon(336, 380, 58, 206, 8), ribbon(412, 380, 46, 206, 6), plug(328, 566, 74, 28), plug(408, 566, 58, 28));
+out.push(lens(22.29, 62.13), lens(22.29, 44.56), lens(6.31, 53.34));
+// The bracket that holds the three of them together
+for (const [d, sx, sy] of [
+  ["M300 74H508A14 14 0 0 1 520 88V172A8 8 0 0 1 508 180C486 168 452 164 424 170L308 190A10 10 0 0 1 296 180V84A10 10 0 0 1 300 74Z", [326, 490], [98, 98]],
+  ["M296 400A10 10 0 0 1 308 390L424 408C452 414 486 410 508 398A8 8 0 0 1 520 406V486A14 14 0 0 1 508 500H306A10 10 0 0 1 296 490Z", [326, 490], [476, 476]],
+]) {
+  out.push(shadow(d, { by: 7, blur: 7, opacity: 0.7 }), shape(d, { fill: "url(#steel)", filter: "url(#raised)" }), brushed(d, 0.4), sx.map((x, i) => screw(x, sy[i])));
+}
+out.push(circle(408, 128, 7, { fill: "#0a0b0d" }), circle(408.6, 129, 7, { fill: "none", stroke: "#fff", "stroke-opacity": 0.55, "stroke-width": 1 }), text(408, 452, 12, "PG 95", { fill: "#565b65", "text-anchor": "middle", "letter-spacing": 1.6, "font-weight": 600 }));
+
+// Flash and depth sensor, on the far side of the arm
+const flash = [(36.43 + 23.31) * MM, (75.01 - 62.63) * MM];
+const depth = [(36.43 + 23.31) * MM, (75.01 - 44.11) * MM];
+{
+  const [x, y] = flash;
+  const d = box(x - 58, y - 58, 116, 116, 26);
+  out.push(
+    shadow(d, { by: 8, blur: 7, opacity: 0.7 }), shape(d, { fill: "url(#graphite)", filter: "url(#raised)" }), brushed(d, 0.2),
+    spun(x, y, 38, 45, { dark: 110, light: 250 }), circle(x, y, 38, { fill: "#caa251" }), circle(x, y, 37, { fill: "url(#led)" }),
+    // The two warm and two cool diodes behind the diffuser
+    [[-1, -1, "#fff6d2"], [1, -1, "#ffd978"], [-1, 1, "#ffd978"], [1, 1, "#fff6d2"]].map(([a, b, c]) => rect(x + a * 11 - 9.5, y + b * 11 - 9.5, 19, 19, 3, { fill: c, stroke: "#b98a34", "stroke-opacity": 0.55, "stroke-width": 0.9 })),
+    Array.from({ length: 9 }, (_, i) => circle(x, y, 35 - i * 3.6, { fill: "none", stroke: "#fff", "stroke-opacity": 0.3, "stroke-width": 1 })),
+    `<ellipse cx="${n(x - 11)}" cy="${n(y - 14)}" rx="15" ry="8" transform="rotate(-38 ${n(x - 11)} ${n(y - 14)})" fill="#fff" opacity=".7" filter="url(#soft3)"/>`,
   );
-};
-camera(206, 204, 104);
-camera(206, 438, 104);
-camera(436, 321, 104);
-// Flash, sensor and microphone beside them
-parts.push(
-  circle(497, 134, 29, { fill: "url(#steel)" }), circle(497, 134, 22, { fill: "#fff4cf" }), circle(497, 134, 13, { fill: "#ffe08a" }),
-  line("M484 134h26M497 121v26", { stroke: "#d9b659", "stroke-width": 1.6 }),
-  circle(497, 505, 27, { fill: "#0b0e1d", stroke: "#4c5572", "stroke-width": 3 }), circle(497, 505, 13, { fill: "#251c3c" }), circle(493, 501, 4, { fill: "#8d78c9", opacity: 0.8 }),
-  circle(412, 134, 6, { fill: "#0b0e1d", stroke: "#4c5572", "stroke-width": 2 }),
-);
-// Ribbons from the cameras to the board
-for (const [x, y] of [[336, 520], [396, 520]]) {
-  parts.push(rect(x, y - 88, 44, 116, 7, { fill: "url(#flex)", stroke: "#56608a", "stroke-width": 1.2 }));
-  for (let i = 6; i < 40; i += 5.5) parts.push(line(`M${n(x + i)} ${y - 84}v106`, { stroke: "#d8ab55", "stroke-opacity": 0.32, "stroke-width": 1.3 }));
+}
+{
+  const [x, y] = depth;
+  const d = box(x - 56, y - 58, 112, 116, 26);
+  out.push(
+    shadow(d, { by: 8, blur: 7, opacity: 0.7 }), shape(d, { fill: "url(#graphite)", filter: "url(#raised)" }), brushed(d, 0.2),
+    spun(x, y, 41, 46, { dark: 60, light: 190 }), circle(x, y, 41, { fill: "#08080c" }),
+    circle(x - 13, y, 14, { fill: "#1c1230", stroke: "#4a3a78", "stroke-width": 1.4 }), circle(x + 16, y, 10, { fill: "#130d22", stroke: "#3c315e", "stroke-width": 1.2 }),
+    `<ellipse cx="${n(x - 17)}" cy="${n(y - 5)}" rx="5" ry="3" transform="rotate(-40 ${n(x - 17)} ${n(y - 5)})" fill="#c3b2ff" opacity=".8" filter="url(#soft1)"/>`,
+    `<ellipse cx="${n(x - 10)}" cy="${n(y - 24)}" rx="22" ry="8" transform="rotate(-24 ${n(x - 10)} ${n(y - 24)})" fill="#fff" opacity=".22" filter="url(#soft3)"/>`,
+  );
 }
 
-// Battery with its charging coil and magnets
-const cell = { x: 100, y: 1078, w: 772, h: 612 };
-parts.push(
-  shadow(cell.x, cell.y, cell.w, cell.h, 30, 9, 0.5),
-  rect(cell.x, cell.y, cell.w, cell.h, 30, { fill: "url(#packEdge)" }),
-  rect(cell.x + 5, cell.y + 5, cell.w - 10, cell.h - 10, 26, { fill: "url(#pack)" }),
-  rect(cell.x + 5, cell.y + 5, cell.w - 10, cell.h - 10, 26, { fill: "url(#shine)" }),
-  text(134, 1128, 21, "Li-Ion", { fill: "#aab2cd", "font-weight": 600 }),
-  text(134, 1154, 13, "POLYMER BATTERY PACK", { fill: "#7a83a3", "letter-spacing": 1 }),
-  text(838, 1128, 21, "+", { fill: "#aab2cd", "text-anchor": "end" }),
-  text(134, 1664, 13, "PG-95 1998", { fill: "#7a83a3", "letter-spacing": 1.4 }),
-);
-let bar = 716;
-while (bar < 832) {
-  const width = pick([1.6, 2.6, 4.2]);
-  parts.push(rect(bar, 1634, width, 32, 0, { fill: "#98a1be" }));
-  bar += width + pick([2.2, 3.4, 5]);
+/* ------------------------------------------------------------------ battery, coil and magnets */
+
+const cell = { x: 96, y: 1132, w: 780, h: 560 };
+{
+  const { x, y, w, h } = cell;
+  const d = box(x, y, w, h, 26);
+  const inner = box(x + 9, y + 9, w - 18, h - 18, 20);
+  out.push(
+    shadow(d, { by: 10, blur: 14, opacity: 0.8 }),
+    shape(d, { fill: "#3b3e45", filter: "url(#raised)" }),
+    shape(inner, { fill: "url(#pouch)", filter: "url(#thick)" }),
+    // The film is not quite flat
+    shape(inner, { filter: "url(#foil)", opacity: 0.1 }),
+    grained(inner, 0.05, 0.16),
+    shape(inner, { fill: "url(#sheen)", opacity: 0.42 }),
+    // Folded edges at the top, with the tab that leads to the board
+    line(`M${x + 30} ${y + 24}h${w - 60}`, { stroke: "#000", "stroke-opacity": 0.6, "stroke-width": 1.6 }),
+    line(`M${x + 30} ${y + 25.6}h${w - 60}`, { stroke: "#fff", "stroke-opacity": 0.14, "stroke-width": 1 }),
+    text(x + 36, y + 62, 23, "Li-ion", { fill: "#d5d8dd", "font-weight": 600, "fill-opacity": 0.9 }),
+    text(x + 36, y + 84, 11, "Polymer battery pack", { fill: "#9a9ea6" }),
+    text(x + 36, y + h - 48, 11, "PG-95 1998", { fill: "#9a9ea6", "letter-spacing": 1.2 }),
+    text(x + 36, y + h - 31, 9, "Bd. Tudor Vladimirescu 95", { fill: "#7d8189", "letter-spacing": 0.4 }),
+    code(x + w - 86, y + h - 80, 4.8, "#c6cad0", 0.75),
+    // Keep out of the bin, and the plus sign
+    group([line("M-9-7h18M-7-7l2 17h10l2-17M-3-10h6", { stroke: "#b8bcc3", "stroke-width": 1.7 }), line("M-12 12 12-12", { stroke: "#b8bcc3", "stroke-width": 1.7 })], { transform: `translate(${x + w - 52} ${y + 56})`, opacity: 0.8 }),
+    line(`M${x + w - 98} ${y + 56}h16M${x + w - 90} ${y + 48}v16`, { stroke: "#b8bcc3", "stroke-width": 2, opacity: 0.8 }),
+  );
 }
-const coil = { x: 486, y: 1384 };
-const ringPath = (r) => `M${n(coil.x - r)} ${coil.y}a${n(r)} ${n(r)} 0 1 0 ${n(r * 2)} 0a${n(r)} ${n(r)} 0 1 0 ${n(-r * 2)} 0Z`;
-parts.push(
-  circle(coil.x, coil.y + 5, 262, { fill: "#080b1c", opacity: 0.38 }),
-  circle(coil.x, coil.y, 258, { fill: "#262b45", stroke: "#4b5475", "stroke-width": 2 }),
-);
-for (let i = 0; i < 36; i++) {
-  if (i === 18 || i === 17) continue;
-  const a = ((i * 10 + 1.4 - 90) * Math.PI) / 180;
-  const b = ((i * 10 + 8.6 - 90) * Math.PI) / 180;
-  const p = (angle, r) => `${n(coil.x + Math.cos(angle) * r)} ${n(coil.y + Math.sin(angle) * r)}`;
-  parts.push(shape(`M${p(a, 252)}A252 252 0 0 1 ${p(b, 252)}L${p(b, 224)}A224 224 0 0 0 ${p(a, 224)}Z`, { fill: i % 2 ? "url(#steel)" : "url(#steelDark)" }));
-}
-parts.push(circle(coil.x, coil.y, 212, { fill: "#1a1e34" }));
-for (let r = 206; r > 92; r -= 7.6) {
-  parts.push(line(ringPath(r), { stroke: "url(#copper)", "stroke-width": 5.8 }));
-  parts.push(line(ringPath(r + 1.4), { stroke: "#ffe3c6", "stroke-opacity": 0.34, "stroke-width": 1.1 }));
-}
-parts.push(
-  circle(coil.x, coil.y, 86, { fill: "#20253d", stroke: "#4b5475", "stroke-width": 1.6 }),
-  circle(coil.x, coil.y, 60, { fill: "none", stroke: "#39415f", "stroke-width": 1.4, "stroke-dasharray": "3 6" }),
-  rect(coil.x - 24, coil.y - 24, 48, 48, 9, { fill: "url(#chip)", stroke: "#59617f", "stroke-width": 1.2 }),
+const coil = { x: 486, y: 1416 };
+{
+  const { x, y } = coil;
+  const p = (angle, r) => `${n(x + Math.cos(angle) * r)} ${n(y + Math.sin(angle) * r)}`;
+  out.push(circle(x + 4, y + 10, 238, { fill: "#000", opacity: 0.6, filter: "url(#soft14)" }), circle(x, y, 236, { fill: "#24262c", filter: "url(#raised)" }), circle(x, y, 234, { filter: "url(#grainDark)", opacity: 0.3 }));
+  // A ring of magnets, open at the foot where the leads come out
+  for (let i = 0; i < 36; i++) {
+    if (i === 17 || i === 18) continue;
+    const [a, b] = [((i * 10 + 1.1 - 90) * Math.PI) / 180, ((i * 10 + 8.9 - 90) * Math.PI) / 180];
+    const d = `M${p(a, 229)}A229 229 0 0 1 ${p(b, 229)}L${p(b, 203)}A203 203 0 0 0 ${p(a, 203)}Z`;
+    const shine = 0.5 + 0.5 * Math.cos((a + 0.65) * 2);
+    const tone = Math.round(116 + 116 * (0.25 * shine + 0.75 * shine ** 4) + (i % 2 ? 0 : 8));
+    out.push(shape(d, { fill: "#000", opacity: 0.6, transform: "translate(1.2 2.4)" }), shape(d, { fill: `rgb(${tone},${tone + 2},${tone + 7})`, filter: "url(#edge)" }));
+  }
+  out.push(circle(x, y, 194, { fill: "#17181c" }), circle(x, y, 194, { fill: "none", stroke: "#000", "stroke-width": 3 }));
+  // Copper, wound: every turn is its own round wire, dark underneath, lit on top
+  for (let r = 187; r > 82; r -= 5.6) out.push(circle(x, y, r, { fill: "none", stroke: "#4c230e", "stroke-width": 5.6 }));
+  defs.push(
+    `<mask id="wire"><rect width="${W}" height="${H}" fill="#000"/>${Array.from({ length: 19 }, (_, i) => circle(x, y, 187 - i * 5.6, { fill: "none", stroke: "#fff", "stroke-width": 4.3 })).join("")}</mask>`,
+    `<mask id="wireTop"><rect width="${W}" height="${H}" fill="#000"/>${Array.from({ length: 19 }, (_, i) => circle(x, y, 187.7 - i * 5.6, { fill: "none", stroke: "#fff", "stroke-width": 1.3 })).join("")}</mask>`,
+  );
+  const fan = (from, to, power) =>
+    Array.from({ length: 180 }, (_, i) => {
+      const [a, b] = [(i / 180) * Math.PI * 2, ((i + 1.3) / 180) * Math.PI * 2];
+      const wave = (0.5 + 0.5 * Math.cos((a + 0.65) * 2)) ** power;
+      const mixed = from.map((c, k) => Math.round(c + (to[k] - c) * wave));
+      return shape(`M${p(a, 192)}A192 192 0 0 1 ${p(b, 192)}L${x} ${y}Z`, { fill: `rgb(${mixed.join(",")})` });
+    });
+  out.push(group(fan([140, 72, 34], [240, 172, 120], 2.6), { mask: "url(#wire)" }), group(fan([196, 116, 70], [255, 236, 208], 2), { mask: "url(#wireTop)", opacity: 0.85 }));
+  const hub = circle(x, y, 80, { fill: "#1d1f24", filter: "url(#raised)" });
+  out.push(circle(x + 1, y + 4, 81, { fill: "#000", opacity: 0.6, filter: "url(#soft3)" }), hub, circle(x, y, 79, { filter: "url(#grainDark)", opacity: 0.35 }), circle(x, y, 66, { fill: "none", stroke: "#000", "stroke-opacity": 0.5, "stroke-width": 1.4 }), circle(x, y + 1, 66, { fill: "none", stroke: "#fff", "stroke-opacity": 0.1, "stroke-width": 1 }));
+  const nfc = box(x - 25, y - 25, 50, 50, 5);
+  out.push(shadow(nfc, { by: 4, blur: 3 }), shape(nfc, { fill: "url(#epoxy)", filter: "url(#edge)" }), grained(nfc), mark(x, y + 4, 11, "NFC", { "text-anchor": "middle", "font-weight": 600 }));
   // The coil's two ends
-  rect(coil.x - 20, coil.y + 200, 40, 128, 6, { fill: "url(#flex)", stroke: "#56608a", "stroke-width": 1.2 }),
-  line(`M${coil.x - 9} ${coil.y + 196}v124M${coil.x + 9} ${coil.y + 196}v124`, { stroke: "url(#copper)", "stroke-width": 5 }),
-);
-
-// Bottom row: vibration motor, charging port, speaker
-parts.push(
-  shadow(116, 1722, 300, 152, 22, 8), rect(116, 1722, 300, 152, 22, { fill: "url(#steel)" }),
-  rect(130, 1736, 272, 124, 13, { fill: "none", stroke: "#8a92a8", "stroke-width": 1.8 }),
-  rect(150, 1758, 156, 80, 8, { fill: "url(#steelDark)" }), rect(320, 1758, 62, 80, 8, { fill: "url(#copper)" }),
-  ...Array.from({ length: 11 }, (_, i) => line(`M${325 + i * 5.2} 1760v76`, { stroke: "#7c421f", "stroke-opacity": 0.55, "stroke-width": 1.2 })),
-  text(228, 1804, 17, "HAPTIC", { fill: "#5a627c", "text-anchor": "middle", "letter-spacing": 2 }),
-  shadow(560, 1722, 296, 152, 22, 8), rect(560, 1722, 296, 152, 22, { fill: "url(#chip)" }),
-  rect(566, 1728, 284, 140, 18, { fill: "none", stroke: "#555e7c", "stroke-width": 1.4 }),
-  rect(596, 1756, 150, 84, 26, { fill: "#2b3049", stroke: "#626b8a", "stroke-width": 1.6 }),
-  rect(612, 1772, 118, 52, 18, { fill: "#3b415c" }),
-);
-for (let i = 0; i < 24; i++) parts.push(circle(772 + (i % 4) * 18, 1760 + Math.floor(i / 4) * 15, 4.2, { fill: "#0b0e1d" }));
-parts.push(
-  rect(436, 1712, 104, 176, 10, { fill: "url(#flex)", stroke: "#56608a", "stroke-width": 1.4 }),
-  ...Array.from({ length: 13 }, (_, i) => line(`M${446 + i * 7} 1716v${96 + (i % 3) * 7}`, { stroke: "#d8ab55", "stroke-opacity": 0.4, "stroke-width": 1.7 })),
-  rect(424, 1852, 128, 58, 27, { fill: "url(#steel)" }), rect(434, 1862, 108, 38, 19, { fill: "#0d1122" }), rect(452, 1875, 72, 12, 5, { fill: "#495274" }),
-  ...Array.from({ length: 12 }, (_, i) => rect(455 + i * 5.7, 1876.5, 3, 9, 0, { fill: "url(#gold)" })),
-);
-for (const x of [150, 178, 206, 234, 262, 290]) parts.push(circle(x, 1908, 6.6, { fill: "#0b0e1d" }), circle(W - x, 1908, 6.6, { fill: "#0b0e1d" }));
-
-/* ------------------------------------------------- metal covers and fasteners */
-
-const shields = [];
-const cover = (d, extra = []) => {
-  shields.push(shape(d, { fill: "#080b1c", opacity: 0.42, transform: "translate(1 7)" }), shape(d, { fill: "url(#can)", stroke: "#f4f6fa", "stroke-width": 1.4 }));
-  shields.push(...extra);
-};
-const box = (x, y, w, h, r) => `M${x + r} ${y}h${w - r * 2}a${r} ${r} 0 0 1 ${r} ${r}v${h - r * 2}a${r} ${r} 0 0 1 ${-r} ${r}h${-(w - r * 2)}a${r} ${r} 0 0 1 ${-r} ${-r}v${-(h - r * 2)}a${r} ${r} 0 0 1 ${r} ${-r}Z`;
-const dots = (x, y, columns, rows, gap, r = 2.6) =>
-  Array.from({ length: columns * rows }, (_, i) => circle(x + (i % columns) * gap, y + Math.floor(i / columns) * gap, r, { fill: "#868ea3" }));
-
-// Connector cover under the processor, where the battery and display plug in
-cover(box(246, 1000, 480, 92, 16), [
-  rect(262, 1014, 210, 64, 9, { fill: "none", stroke: "#9aa2b5", "stroke-width": 1.4 }),
-  rect(500, 1014, 210, 64, 9, { fill: "none", stroke: "#9aa2b5", "stroke-width": 1.4 }),
-  text(367, 1051, 15, "BATT", { fill: "#6c748b", "text-anchor": "middle", "letter-spacing": 3 }),
-  text(605, 1051, 15, "DISPLAY", { fill: "#6c748b", "text-anchor": "middle", "letter-spacing": 3 }),
-]);
-// A can with cooling holes at the top right of the board
-cover(box(700, 224, 152, 110, 11), [...dots(722, 248, 8, 4, 15), text(776, 322, 11, "95-A", { fill: "#6c748b", "text-anchor": "middle", "letter-spacing": 2 })]);
-cover(box(724, 896, 124, 118, 11), dots(743, 917, 7, 6, 14.6));
-// The bracket that holds the three cameras together
-cover("M318 96H470A20 20 0 0 1 456 112L352 206A14 14 0 0 1 328 196V106A10 10 0 0 1 318 96Z", []);
-cover("M328 446A14 14 0 0 1 352 436L452 530A10 10 0 0 1 446 548H330A12 12 0 0 1 318 536Z", []);
+  out.push(ribbon(x - 24, y + 190, 48, 132, 0), line(`M${x - 11} ${y + 178}v136M${x + 11} ${y + 178}v136`, { stroke: "#6d3515", "stroke-width": 8 }), line(`M${x - 12} ${y + 178}v136M${x + 10} ${y + 178}v136`, { stroke: "#e8a873", "stroke-width": 3.4 }), line(`M${x - 13} ${y + 178}v136M${x + 9} ${y + 178}v136`, { stroke: "#fff1df", "stroke-opacity": 0.8, "stroke-width": 1 }));
+}
 // Antenna strips on both sides of the battery
-for (const x of [66, W - 92]) {
-  shields.push(rect(x, 1130, 26, 430, 7, { fill: "url(#flex)", stroke: "#56608a", "stroke-width": 1.1 }));
-  shields.push(line(`M${x + 9} 1140v410M${x + 17} 1140v410`, { stroke: "#d8ab55", "stroke-opacity": 0.5, "stroke-width": 1.6 }));
-  for (const y of [1150, 1340, 1536]) shields.push(rect(x + 4, y, 18, 12, 2.4, { fill: "url(#gold)" }));
+for (const x of [70, W - 94]) {
+  out.push(ribbon(x, 1172, 24, 416, 2));
+  for (const y of [1190, 1376, 1560]) out.push(rect(x + 3, y, 18, 13, 2, { fill: "url(#gold)", filter: "url(#edge)" }));
 }
-const fasteners = [
-  [262, 1046], [486, 1046], [710, 1046], [714, 238], [838, 238], [838, 320], [738, 1000], [834, 910], [334, 112], [334, 532], [860, 86], [112, 572],
-  [100, 324], [860, 560], [134, 1740], [398, 1740], [398, 1856], [134, 1856], [578, 1740], [838, 1740], [838, 1856], [578, 1856], [104, 1068], [W - 104, 1068], [104, 1706], [W - 104, 1706],
-];
-shields.push(...fasteners.map(([x, y]) => screw(x, y)));
 
-const layers = [chassis, parts, shields];
-await mkdir(path.join(root, path.dirname(files.layers[0])), { recursive: true });
-for (const [i, file] of files.layers.entries()) {
-  const drawing = svg(layers[i]);
-  await writeFile(path.join(root, file), drawing);
-  console.log(`${file}  ${(drawing.length / 1024).toFixed(0)} KB`);
+/* ------------------------------------------------------------------ the foot: motor, port, speaker */
+
+{
+  const d = box(112, 1722, 308, 158, 18);
+  const lid = box(126, 1736, 280, 130, 10);
+  out.push(
+    shadow(d, { by: 9, blur: 7, opacity: 0.75 }), shape(d, { fill: "url(#steel)", filter: "url(#raised)" }), brushed(d, 0.42),
+    shape(lid, { fill: "none", stroke: "#000", "stroke-opacity": 0.4, "stroke-width": 1.6 }), shape(lid, { fill: "none", stroke: "#fff", "stroke-opacity": 0.6, "stroke-width": 1, transform: "translate(.8 1.4)" }),
+    text(158, 1794, 17, "Haptic", { fill: "#474c56", "font-weight": 600 }), text(158, 1813, 10, "LRA 95-012", { fill: "#5f646e", "letter-spacing": 0.6 }), code(158, 1826, 2.6, "#4a4f59", 0.7),
+  );
+  // A window onto the winding
+  const slot = box(292, 1758, 88, 86, 8);
+  out.push(shape(slot, { fill: "#0c0d10" }), Array.from({ length: 15 }, (_, i) => [line(`M${297 + i * 5.6} 1762v78`, { stroke: "#7a3f1b", "stroke-width": 4.6 }), line(`M${296.4 + i * 5.6} 1762v78`, { stroke: "#f0b88a", "stroke-opacity": 0.9, "stroke-width": 1.3 })]), rect(292, 1758, 88, 24, 8, { fill: "#000", opacity: 0.45, filter: "url(#soft3)" }), shape(slot, { fill: "none", stroke: "#fff", "stroke-opacity": 0.45, "stroke-width": 1, transform: "translate(.6 1)" }));
 }
+{
+  const d = box(552, 1722, 308, 158, 18);
+  out.push(
+    shadow(d, { by: 9, blur: 7, opacity: 0.75 }), shape(d, { fill: "url(#epoxy)", filter: "url(#thick)" }), grained(d, 0.12, 0.3),
+    shape(box(580, 1748, 170, 104, 30), { fill: "#0a0b0e" }), shape(box(580, 1748, 170, 104, 30), { fill: "none", stroke: "#fff", "stroke-opacity": 0.2, "stroke-width": 1, transform: "translate(.6 1.4)" }),
+    shape(box(592, 1760, 146, 80, 22), { fill: "url(#graphite)", filter: "url(#raised)" }), shape(box(612, 1778, 106, 44, 14), { fill: "#24262c", filter: "url(#edge)" }),
+    mark(665, 1804, 11, "SPK 95", { "text-anchor": "middle" }),
+  );
+  // Fine steel mesh over the outlet
+  out.push(shape(box(772, 1748, 66, 104, 10), { fill: "#08090b" }));
+  for (let i = 0; i < 11 * 17; i++) {
+    const [a, b] = [i % 11, Math.floor(i / 11)];
+    out.push(circle(776.5 + a * 5.6 + (b % 2) * 1.6, 1753 + b * 5.9, 1.9, { fill: "none", stroke: "#8b909a", "stroke-opacity": 0.6, "stroke-width": 0.9 }));
+  }
+}
+out.push(ribbon(434, 1716, 104, 158, 12), plug(440, 1700, 92, 30));
+{
+  const d = box(416, 1850, 140, 66, 31);
+  out.push(
+    shadow(d, { by: 6, blur: 3, opacity: 0.75 }), shape(d, { fill: "url(#steel)", filter: "url(#thick)" }), brushed(d, 0.3),
+    shape(box(428, 1862, 116, 42, 21), { fill: "#050608" }), shape(box(428, 1862, 116, 42, 21), { fill: "none", stroke: "#fff", "stroke-opacity": 0.55, "stroke-width": 1.1, transform: "translate(.5 1.3)" }),
+    rect(446, 1876, 80, 14, 5, { fill: "#2a2c32" }), rect(446, 1876, 80, 3, 1.5, { fill: "#5b5f68" }),
+    Array.from({ length: 12 }, (_, i) => rect(451 + i * 6, 1878.5, 3.2, 9, 0.6, { fill: "url(#goldFlat)" })),
+  );
+}
+for (const x of [150, 180, 210, 240, 270, 300]) {
+  for (const at of [x, W - x]) out.push(circle(at, 1918, 7.4, { fill: "#050608" }), circle(at + 0.4, 1919.2, 7.4, { fill: "none", stroke: "#fff", "stroke-opacity": 0.32, "stroke-width": 1 }));
+}
+
+/* ------------------------------------------------------------------ the bay for the call buttons */
+
+{
+  // Where the battery and the display plug in. The page lays its two buttons on this bracket.
+  const { x, y, width, height } = hero.call;
+  const [w, h] = [width * W, height * H];
+  const [left, top] = [x * W - w / 2, y * H - h / 2];
+  const d = box(left - 40, top - 10, w + 80, h + 20, 20);
+  out.push(
+    plug(left + 60, top - 30, 120, 28), plug(left + w - 180, top - 30, 120, 28), ribbon(left + 90, top + h - 6, 62, 40, 9), ribbon(left + w - 152, top + h - 6, 62, 40, 9),
+    shadow(d, { by: 11, blur: 14, opacity: 0.8 }), shape(d, { fill: "url(#steelCool)", filter: "url(#raised)" }), brushed(d, 0.42),
+    shape(box(left - 5, top - 5, w + 10, h + 10, 16), { fill: "#0b0c10" }), shape(box(left - 5, top - 5, w + 10, h + 10, 16), { fill: "none", stroke: "#fff", "stroke-opacity": 0.6, "stroke-width": 1.2, transform: "translate(.6 1.5)" }),
+    screw(left - 22, top + h / 2, 1.05), screw(left + w + 22, top + h / 2, 1.05),
+  );
+}
+
+const fasteners = [
+  [112, 540], [548, 566], [862, 566], [862, 250], [108, 1082], [W - 108, 1082], [738, 912], [842, 1018], [104, 1706], [W - 104, 1706],
+  [132, 1742], [400, 1742], [400, 1860], [132, 1860], [572, 1742], [840, 1742], [840, 1860], [572, 1860], [862, 96], [440, 1690], [532, 1690],
+];
+out.push(fasteners.map(([x, y]) => screw(x, y, 0.94)));
+
+// The walls of the frame throw their shadow in from the top left, and the room lights the whole.
+out.push(
+  group([shape(step(30), { fill: "none", stroke: "#000", "stroke-width": 34, "stroke-opacity": 0.62, filter: "url(#soft14)", transform: "translate(4 9)" })], { "clip-path": "url(#well)" }),
+  shape(step(39), { fill: "none", stroke: "#000", "stroke-opacity": 0.7, "stroke-width": 2 }),
+);
+radial("room", [[0, "#fff", 0.16], [0.6, "#fff", 0.03], [1, "#000", 0.16]], { cx: 0.24, cy: 0.1, r: 1.05 });
+out.push(shape(step(39), { fill: "url(#room)" }));
+
+const svg =
+  `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${W} ${H}" width="${W * SCALE}" height="${H * SCALE}"><defs>${defs.join("")}</defs>${out.flat(9).filter(Boolean).join("")}</svg>\n`;
+const target = path.join(root, files.drawing);
+await mkdir(path.dirname(target), { recursive: true });
+const info = await sharp(Buffer.from(svg), { unlimited: true }).webp({ quality: 90, alphaQuality: 100, effort: 5, smartSubsample: true }).toFile(target);
+if (process.argv.includes("--svg")) await writeFile(process.argv[process.argv.indexOf("--svg") + 1], svg);
+console.log(`${files.drawing}  ${info.width}x${info.height}  ${(info.size / 1024).toFixed(0)} KB, from ${(svg.length / 1024).toFixed(0)} KB of SVG`);

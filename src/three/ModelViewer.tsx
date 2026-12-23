@@ -7,6 +7,7 @@ import { loadGlb } from "./loadGlb";
 import { type ModelEntry, models, type ModelSlot } from "./models";
 import { createPaint, display, release } from "./paint";
 import { builders } from "./procedural";
+import { refine } from "./refine";
 
 /** Same treatment for both kinds: centred, standing on Y = 0, sized by the manifest. */
 function fit(object: Object3D, { fit: side, size }: ModelEntry) {
@@ -77,6 +78,8 @@ export function ModelViewer({ slot, screen, onReady }: Props) {
     let current = true;
     loadGlb(entry.glb).then(
       async (object) => {
+        if (!current) return;
+        refine(slot, object);
         // Compile before it joins the scene. Otherwise its first frame would hold up the scroll.
         const { gl, scene, camera } = get();
         await gl.compileAsync(object, camera, scene).catch(() => {});

@@ -1,59 +1,16 @@
 /**
- * Single source of truth for photography and 3D models.
+ * Single source of truth for photography, film and 3D models.
  *
  * Every image the site renders must appear here and trace to one of two folders
  * of originals. scripts/verify.mjs fails on anything else, so no stock photo
  * can slip in.
- *   raw_GSM   files handed over by the shop, 3D models included
+ *   raw_GSM   files handed over by the shop, clips and 3D models included
  *   raw_site  files the shop published on profygsm.ro; `url` records the page file
  */
 export const RAW_DIRS = ["raw_GSM", "raw_site"];
 export const OUT_DIR = "src/assets/shop";
 
-const wp = "https://www.profygsm.ro/wp-content/uploads/2018/05";
-
 export const photos = [
-  // Povestea magazinului, one photo per year, all framed 4:3. `soft` is a small copy, blurred
-  // here once, that the page fades the sharp photo over: nothing is blurred while scrolling.
-  {
-    source: "raw_GSM/R6019.jpg",
-    output: "story-soldering.jpg",
-    soft: "story-soldering-soft.jpg",
-    width: 1800,
-    crop: { left: 700, top: 300, width: 4000, height: 3000 },
-  },
-  {
-    source: "raw_site/ADI_9387-min.jpg",
-    url: `${wp}/ADI_9387-min.jpg`,
-    output: "story-tweezers.jpg",
-    soft: "story-tweezers-soft.jpg",
-    width: 1800,
-    crop: { left: 300, top: 1640, width: 2900, height: 2175 },
-  },
-  // Cropped before the badge, which carries today's name: this one stands beside 2012.
-  {
-    source: "raw_GSM/Person working on electronics.jpg",
-    output: "story-bench.jpg",
-    soft: "story-bench-soft.jpg",
-    width: 1800,
-    crop: { left: 0, top: 3010, width: 1960, height: 1470 },
-  },
-  // The sign on the wall, cropped before the framed diploma beside it.
-  {
-    source: "raw_GSM/PROFYGSM Top Afaceri award.jpg",
-    output: "story-sign.jpg",
-    soft: "story-sign-soft.jpg",
-    width: 1800,
-    crop: { left: 0, top: 790, width: 3580, height: 2685 },
-  },
-  {
-    source: "raw_site/ADI_9366.jpg",
-    url: `${wp}/ADI_9366.jpg`,
-    output: "story-microscope.jpg",
-    soft: "story-microscope-soft.jpg",
-    width: 1800,
-    crop: { left: 0, top: 0, width: 3044, height: 2283 },
-  },
   // Premii
   {
     source: "raw_GSM/PROFYGSM Top 10k Trophy.jpg",
@@ -78,9 +35,51 @@ export const photos = [
 /** Redrawn as vector in src/components/brand/logo-paths.ts, checked by scripts/check-logo.mjs. */
 export const logo = { source: "raw_GSM/Logo.png", vector: "src/components/brand/logo-paths.ts" };
 
+/**
+ * The film in Povestea magazinului: three clips, in the order they play. An original belongs to
+ * a clip when its name holds all of these words, whatever the case, spaces, dashes or underscores.
+ *
+ * `focus` is the object-position that keeps the work in view, for the web copy and for the
+ * whole original. The second clip is upright (1080 x 1920). Its copy keeps a 4:5 part of it, from
+ * the grip to below the chip: a phone shows all of that, a tablet a 4:3 part, a desktop 16:9.
+ */
+export const CLIP_RAW = "raw_GSM";
+export const CLIP_OUT = "public/videos";
+export const clips = [
+  {
+    id: "soldering",
+    words: ["soldering", "iron"],
+    output: "story-1-soldering.mp4",
+    original: { width: 1920, height: 1080, seconds: 4 },
+    quality: 24,
+    focus: { web: "56% 50%", whole: "56% 50%" },
+  },
+  {
+    id: "technician",
+    words: ["technician", "solder"],
+    output: "story-2-technician.mp4",
+    original: { width: 1080, height: 1920, seconds: 4 },
+    crop: { left: 0, top: 480, width: 1080, height: 1350 },
+    // Shown larger than it is on a desktop, so it gets the most of the budget for its size.
+    quality: 23,
+    focus: { web: "50% 80%", whole: "50% 82%" },
+  },
+  {
+    id: "tweezers",
+    words: ["tweezers", "align"],
+    output: "story-3-tweezers.mp4",
+    original: { width: 1920, height: 1080, seconds: 4 },
+    quality: 21,
+    focus: { web: "48% 50%", whole: "48% 50%" },
+  },
+];
+/** Kilobytes, for each clip. */
+export const clipBudget = { limit: 1.2 * 1024 };
+export const filmPoster = "public/images/story/film-poster.webp";
+
 /** The hero drawing, made by scripts/draw-teardown.mjs, and the picture that replaces it once it exists. */
 export const hero = {
-  layers: ["chassis", "parts", "shields"].map((name) => `public/images/teardown/${name}.svg`),
+  drawing: "public/images/teardown/phone.webp",
   dropIn: "public/images/hero-teardown.webp",
 };
 
