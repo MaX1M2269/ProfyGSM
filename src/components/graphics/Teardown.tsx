@@ -5,15 +5,15 @@ import { site } from "@/content/site";
 import { PHONE_DEPTH } from "@/three/framing";
 import styles from "./Teardown.module.css";
 
-const { call, chip } = hero;
+const { call, chip, signals } = hero;
 export const chipPlace = { "--chip-x": chip.x, "--chip-y": chip.y, "--chip-size": chip.size } as CSSProperties;
 const share = (value: number) => `${(value * 100).toFixed(3)}%`;
-const callPlace: CSSProperties = {
-  top: share(call.y - call.height / 2),
-  left: share(call.x - call.width / 2),
-  width: share(call.width),
-  height: share(call.height),
-};
+const box = ({ x, y, width, height }: { x: number; y: number; width: number; height: number }): CSSProperties => ({
+  top: share(y - height / 2),
+  left: share(x - width / 2),
+  width: share(width),
+  height: share(height),
+});
 
 const THICK = PHONE_DEPTH.back + PHONE_DEPTH.front;
 const MIDDLE = (PHONE_DEPTH.back - PHONE_DEPTH.front) / 2;
@@ -69,7 +69,15 @@ export function Teardown({ picture, die }: { picture: string; die: string }) {
       <div className={styles.back} style={{ transform: `translateZ(${size(PHONE_DEPTH.back)})` }}>
         <Image src={picture} alt="" fill sizes="(max-width: 640px) 65vw, (orientation: portrait) 58vw, 40vh" preload fetchPriority="high" />
         <div className={styles.chip} style={{ backgroundImage: `url(${die})` }} role="img" aria-label="ProfyGSM" />
-        <a data-call className={styles.call} style={callPlace} href={site.phone.href} aria-label={`${call.text} la ${site.phone.display}`}>
+        {/* The signal that starts the unlock. The scroll moves it, through lib/scrub.ts. */}
+        {signals.map((place) => (
+          <span key={place.y} data-signal className={styles.signal} style={box(place)} aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </span>
+        ))}
+        <a data-call className={styles.call} style={box(call)} href={site.phone.href} aria-label={`${call.text} la ${site.phone.display}`}>
           <span data-glow={call.text}>{call.text}</span>
         </a>
       </div>
@@ -98,6 +106,14 @@ function Front() {
       <rect x="9.3" y="6" width="467.4" height="988" rx="76" fill="#05070f" />
       <rect x="20.3" y="17" width="445.4" height="966" rx="66" fill="url(#front-light)" />
       <rect x="188" y="40" width="110" height="32" rx="16" fill="#05070f" />
+      <g fill="#fff" textAnchor="middle" fontWeight="600">
+        <path d="M233 129v-8a10 10 0 0 1 20 0v8" fill="none" stroke="#fff" strokeWidth="4" />
+        <rect x="228.5" y="128" width="29" height="22" rx="5.5" />
+        <text x="243" y="270" fontSize="120" letterSpacing="-5.4">
+          9:00
+        </text>
+        <rect x="167" y="950" width="152" height="5" rx="2.5" fillOpacity="0.8" />
+      </g>
     </svg>
   );
 }

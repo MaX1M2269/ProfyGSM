@@ -1,25 +1,18 @@
 "use client";
 
-import { type KeyboardEvent, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { paymentPartner, type PaymentService, paymentServices } from "@/content/services";
-import { createScrub, smooth, span } from "@/lib/scrub";
+import dynamic from "next/dynamic";
+import { type PointerEvent, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { paymentPartner } from "@/content/services";
+import { createScrub, span } from "@/lib/scrub";
+import type { KioskState, Probe } from "@/three/scenes/Kiosk";
+import { backSpot, showSpot, type Spot, tiles } from "@/three/terminalLayout";
+import { useDrag } from "@/three/useDrag";
+import { useStage } from "@/three/useStage";
+import { useWake } from "@/three/wake";
+import { type Page, Panel } from "./partner/Panel";
 import styles from "./Partner.module.css";
 
-const services = paymentServices.filter((service) => service.enabled);
-
-const icons: Record<PaymentService["id"], string> = {
-  credit: "M8 3.5h8a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5H8A1.5 1.5 0 0 1 6.5 19V5A1.5 1.5 0 0 1 8 3.5ZM12 14.5V8.8M9.6 11 12 8.6l2.4 2.4M10.6 17.7h2.8",
-  facturi: "M6 3.5h12v17l-2.4-1.6-1.8 1.6-1.8-1.6-1.8 1.6-1.8-1.6L6 20.5ZM9 8h6M9 11.3h6M9 14.6h3.4",
-  auto: "M4 16.5v-3.4l1.9-5a2 2 0 0 1 1.9-1.3h8.4a2 2 0 0 1 1.9 1.3l1.9 5v3.4ZM4.6 12.6h14.8M7 16.5v1.9H5v-1.9M19 16.5v1.9h-2v-1.9M7.3 14.6h1.2M15.5 14.6h1.2",
-  paysafecard: "M4.5 6h15A1.5 1.5 0 0 1 21 7.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 16.5v-9A1.5 1.5 0 0 1 4.5 6ZM10.2 11.2h3.6a.8.8 0 0 1 .8.8v2.2a.8.8 0 0 1-.8.8h-3.6a.8.8 0 0 1-.8-.8V12a.8.8 0 0 1 .8-.8ZM10.7 11.2v-.9a1.3 1.3 0 0 1 2.6 0v.9",
-  jocuri: "M8 7.5h8c3 0 4.7 2.6 5 6.2.2 2.5-.8 3.8-2.2 3.8-1.8 0-2.5-2.7-4-2.7H9.2c-1.5 0-2.2 2.7-4 2.7-1.4 0-2.4-1.3-2.2-3.8.3-3.6 2-6.2 5-6.2ZM8.5 9.7v3M7 11.2h3M15.3 10.2h.01M17 12h.01",
-  altele: "M6.5 6.5h.01M12 6.5h.01M17.5 6.5h.01M6.5 12h.01M12 12h.01M17.5 12h.01M6.5 17.5h.01M12 17.5h.01M17.5 17.5h.01",
-};
-const Icon = ({ id }: { id: PaymentService["id"] }) => (
-  <svg viewBox="0 0 24 24" aria-hidden="true" data-dots={id === "altele"}>
-    <path d={icons[id]} />
-  </svg>
-);
+const Scene = dynamic(() => import("@/three/scenes/Kiosk"), { ssr: false });
 
 const everyMoment = (change: () => void) => {
   const timer = setInterval(change, 5000);
@@ -28,139 +21,198 @@ const everyMoment = (change: () => void) => {
 /** The shop's own time, whatever the visitor's zone. */
 const time = () => new Intl.DateTimeFormat("ro-RO", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Bucharest" }).format();
 
+/** How long each step of the demonstration is shown, in milliseconds. The last one is the paper coming out. */
+const PACE = [1700, 2300, 2100];
+/** A press may wander this far and last this long before it is a drag. */
+const PRESS = { reach: 7, time: 600 };
+
+const within = ({ x, y }: { x: number; y: number }, spot: Spot) => x >= spot.x && x <= spot.x + spot.w && y >= spot.y && y <= spot.y + spot.h;
+
 /**
- * The shop's payment terminal, drawn in HTML: no 3D. Its screen works. A service opens on it like
- * on the real one, with what can be paid and how it goes, and "Înapoi la meniu" or Escape leads back.
- * The whole terminal rises from below as the page brings it in.
+ * The payment terminal, standing in the room. The page brings it in from the side and up close;
+ * a hand turns it all the way round, and then the whole of it is in view. Its screen is live: a
+ * press on it is looked up on the display itself, and the same six services are there as ordinary
+ * buttons for the keyboard and for screen readers. "Arată-mi cum merge" walks through one of them
+ * on the real slots and prints a paper that says it is not a receipt.
  */
 export function Partner() {
+  const track = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
-  const kiosk = useRef<HTMLDivElement>(null);
-  const back = useRef<HTMLButtonElement>(null);
-  const tiles = useRef<HTMLUListElement>(null);
-  /** `at` stays when the page closes, so it does not empty itself while it slides away. */
-  const [page, setPage] = useState({ open: false, at: 0 });
-  const used = useRef(false);
+  const keys = useRef<HTMLDivElement>(null);
+  const { show, supported, running, life, onLost } = useStage(track);
+  const wake = useWake();
+  const [touched, setTouched] = useState(false);
+  const [spin, drag] = useDrag(wake, useCallback(() => setTouched(true), []));
+  const [ready, setReady] = useState(false);
+  const [page, setPage] = useState<Page>({ open: false, at: 0, step: 0 });
   const clock = useSyncExternalStore(everyMoment, time, () => "--:--");
-  const service = services[page.at]!;
+  const state = useRef<KioskState>({ come: 0, still: false, open: false, step: 0, home: 0, spot: null, touch: { x: 0, y: 0, id: 0 } });
+  const probe = useRef<Probe | null>(null);
+  const press = useRef<{ id: number; x: number; y: number; time: number } | null>(null);
+  /** A key was used last, so the focus has to follow what it did. */
+  const byKey = useRef(false);
 
-  // Focus follows the screen: into the page that opens, and back to the tile it came from.
+  const onReady = useCallback(() => setReady(true), []);
+  const onProbe = useCallback((next: Probe | null) => {
+    probe.current = next;
+  }, []);
   useEffect(() => {
-    if (!used.current) return;
-    const goal = page.open ? back.current : tiles.current?.querySelectorAll("button")[page.at];
-    goal?.focus({ preventScroll: true });
-  }, [page]);
+    if (!show) return () => {};
+    return () => setReady(false);
+  }, [show]);
 
   useEffect(() => {
     const still = matchMedia("(prefers-reduced-motion: reduce)");
     let screen = 1;
+    let run = 1;
     return createScrub(
-      stage.current!,
+      track.current!,
       (px) => {
-        const up = still.matches ? 1 : smooth(span(px, screen * -0.98, screen * -0.24));
-        kiosk.current!.style.transform = up < 1 ? `translate3d(0, ${((1 - up) * 46).toFixed(2)}%, 0) scale(${(0.93 + up * 0.07).toFixed(4)})` : "none";
+        state.current.still = still.matches;
+        state.current.come = span(px, screen * -0.62, run * 0.94);
+        wake.ask();
       },
       {
         measure: () => {
-          screen = innerHeight;
+          const pin = track.current!.firstElementChild as HTMLElement;
+          screen = pin.offsetHeight;
+          run = Math.max(1, track.current!.offsetHeight - screen);
         },
       },
     ).destroy;
-  }, []);
+  }, [wake]);
 
-  const open = (at: number) => {
-    used.current = true;
-    setPage({ open: true, at });
+  useEffect(() => {
+    Object.assign(state.current, { open: page.open, step: page.step });
+    wake.ask();
+  }, [page, wake]);
+
+  // The demonstration goes on by itself, one step after the other.
+  useEffect(() => {
+    if (!page.open || page.step < 1 || page.step > 3) return;
+    const timer = setTimeout(() => setPage((now) => ({ ...now, step: now.step + 1 })), PACE[page.step - 1]);
+    return () => clearTimeout(timer);
+  }, [page.open, page.step]);
+
+  // Focus follows the screen: into the page that opens, and back to the tile it came from.
+  const { open: opened, at } = page;
+  useEffect(() => {
+    if (!byKey.current) return;
+    byKey.current = false;
+    const goal = opened ? keys.current?.querySelector<HTMLElement>("[data-back]") : keys.current?.querySelectorAll<HTMLElement>("[data-tile]")[at];
+    goal?.focus({ preventScroll: true });
+  }, [at, opened]);
+
+  const light = (spot: Spot | null) => {
+    if (state.current.spot === spot) return;
+    state.current.spot = spot;
+    wake.ask();
   };
-  const close = () => setPage((now) => ({ ...now, open: false }));
-  const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key === "Escape" && page.open) close();
+  const mark = (spot: Spot, x = spot.x + spot.w / 2, y = spot.y + spot.h / 2) => {
+    state.current.touch = { x, y, id: state.current.touch.id + 1 };
+    // Whatever is pressed is meant to be read.
+    state.current.home += 1;
+  };
+  const open = (index: number) => {
+    mark(tiles[index]!);
+    setPage({ open: true, at: index, step: 0 });
+  };
+  const close = () => {
+    mark(backSpot);
+    setPage((now) => ({ ...now, open: false, step: 0 }));
+  };
+  const demonstrate = () => {
+    mark(showSpot);
+    setPage((now) => (now.step > 0 && now.step < 4 ? now : { ...now, step: 1 }));
   };
 
+  const spots = page.open ? [backSpot, showSpot] : tiles;
+  const find = (event: PointerEvent) => {
+    const place = probe.current?.(event.clientX, event.clientY) ?? null;
+    return { place, key: place ? spots.findIndex((spot) => within(place, spot)) : -1 };
+  };
+  const onPress = (event: PointerEvent) => {
+    const { place, key } = find(event);
+    setTouched(true);
+    // Beside the screen, a press brings a turned terminal back to its front.
+    if (!place) state.current.home += 1;
+    if (!place || key < 0) return wake.ask();
+    light(null);
+    if (!page.open) open(key);
+    else if (key === 0) close();
+    else demonstrate();
+    state.current.touch = { ...place, id: state.current.touch.id };
+  };
+
+  const words = useMemo(() => ({ clock, at: page.at, step: page.step }), [clock, page.at, page.step]);
+  const hands = drag as Record<string, (event: PointerEvent<HTMLElement>) => void>;
   return (
-    <section id="qiwi" className={`chapter ${styles.partner}`} aria-label={paymentPartner.label}>
-      <div className="wrap intro">
-        <h2>{paymentPartner.label}</h2>
-        <p>{paymentPartner.intro}</p>
-      </div>
-      <div ref={stage} className={styles.stage}>
-        <div ref={kiosk} data-rises className={styles.kiosk}>
-          <div className={styles.sign} aria-hidden="true">
-            <span>Plăți și reîncărcări</span>
-          </div>
-          <div data-whole className={styles.screen} role="group" aria-label={`Ecranul terminalului ${paymentPartner.name}`} onKeyDown={onKeyDown}>
-            <div className={styles.bar} aria-hidden="true">
-              <strong>{paymentPartner.name}</strong>
-              <span>Terminal de plată</span>
-              <svg viewBox="0 0 44 16">
-                <path d="M1 14v-3M6 14V8M11 14V5M16 14V2" />
-                <path d="M26 6.4a10 10 0 0 1 14 0M29 10a5.6 5.6 0 0 1 8 0M33 13.7h.01" />
-              </svg>
-              <span className="mono">{clock}</span>
-            </div>
-            <div className={styles.pages} data-open={page.open}>
-              <div className={styles.menu} inert={page.open}>
-                <h3>Ce vrei să plătești?</h3>
-                <ul ref={tiles}>
-                  {services.map(({ id, name, detail }, i) => (
-                    <li key={id}>
-                      <button type="button" onClick={() => open(i)}>
-                        <Icon id={id} />
-                        <span>{name}</span>
-                        <small>{detail}</small>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <div className={styles.detail} inert={!page.open}>
-                <button ref={back} type="button" className={styles.back} onClick={close}>
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M19 12H5.5M11 6l-6 6 6 6" />
-                  </svg>
-                  Înapoi la meniu
-                </button>
-                <div className={styles.about}>
-                  <Icon id={service.id} />
-                  <h3>{service.name}</h3>
-                  <p>{service.detail}</p>
-                </div>
-                <div className={styles.how}>
-                  <h4>Ce poți plăti</h4>
-                  <ul>
-                    {service.pays.map((one) => (
-                      <li key={one}>{one}</li>
-                    ))}
-                  </ul>
-                  <h4>Cum merge</h4>
-                  <ol>
-                    {service.steps.map((step) => (
-                      <li key={step}>{step}</li>
-                    ))}
-                  </ol>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div className={styles.deck} aria-hidden="true">
-            <div data-slot="cash">
-              <i />
-              <span>Bancnote</span>
-            </div>
-            <div data-slot="card">
-              <svg viewBox="0 0 24 24">
-                <path d="M8 9.5a5 5 0 0 1 0 5M11.2 7.4a9 9 0 0 1 0 9.2M14.4 5.3a13 13 0 0 1 0 13.4" />
-              </svg>
-              <i />
-              <span>Card</span>
-            </div>
-            <div data-slot="receipt">
-              <i />
-              <span>Chitanță</span>
-            </div>
-          </div>
-          <div className={styles.foot} aria-hidden="true" />
+    <section id="qiwi" ref={track} data-held={supported ? "" : undefined} className={styles.partner} data-flat={!supported} aria-label={paymentPartner.label}>
+      <div className={styles.pin}>
+        <div className={`wrap intro ${styles.words}`}>
+          <h2>{paymentPartner.label}</h2>
+          <p>{paymentPartner.intro}</p>
+          {supported && (
+            <p className={`mono ${styles.hint}`} data-hidden={ready && touched} aria-hidden="true">
+              {ready ? "Trage ca să rotești, atinge ecranul" : "Se încarcă terminalul"}
+            </p>
+          )}
         </div>
+        {supported ? (
+          <div
+            ref={stage}
+            className={styles.stage}
+            role="group"
+            tabIndex={0}
+            aria-label={`Terminalul ${paymentPartner.name}, model 3D. Se rotește cu săgețile stânga și dreapta.`}
+            {...hands}
+            onPointerDown={(event) => {
+              if (event.isPrimary && !event.button) press.current = { id: event.pointerId, x: event.clientX, y: event.clientY, time: performance.now() };
+              hands.onPointerDown!(event);
+            }}
+            onPointerMove={(event) => {
+              hands.onPointerMove!(event);
+              if (event.pointerType !== "mouse" || spin.current.held) return;
+              const { key } = find(event);
+              light(key < 0 ? null : spots[key]!);
+              stage.current!.dataset.hot = String(key >= 0);
+            }}
+            onPointerUp={(event) => {
+              hands.onPointerUp!(event);
+              const from = press.current;
+              press.current = null;
+              if (from?.id !== event.pointerId || performance.now() - from.time > PRESS.time) return;
+              if (Math.hypot(event.clientX - from.x, event.clientY - from.y) < PRESS.reach) onPress(event);
+            }}
+            onPointerLeave={() => light(null)}
+          >
+            <div className={styles.canvas} data-ready={ready}>
+              {show && (
+                <Scene key={life} state={state} words={words} spin={spin} onProbe={onProbe} onReady={onReady} wake={wake} running={running} onLost={onLost} />
+              )}
+            </div>
+          </div>
+        ) : null}
+        <Panel
+          box={keys}
+          page={page}
+          clock={clock}
+          spoken={supported}
+          onOpen={(index) => {
+            byKey.current = true;
+            open(index);
+          }}
+          onClose={() => {
+            byKey.current = true;
+            close();
+          }}
+          onShow={demonstrate}
+          onSpot={(key) => {
+            // A key that has the focus must be in sight, however the terminal was turned.
+            if (key !== null) state.current.home += 1;
+            light(key === null ? null : spots[key]!);
+          }}
+        />
       </div>
     </section>
   );

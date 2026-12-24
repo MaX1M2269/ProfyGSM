@@ -39,16 +39,6 @@ const drawings: Record<DeviceId, ReactNode> = {
       <circle className={styles.chip} cx="200" cy="34" r="4" />
     </>
   ),
-  laptop: (
-    <>
-      <path className={styles.body} d="M74 60h252a10 10 0 0 1 10 10v166H64V70a10 10 0 0 1 10-10z" />
-      <rect className={styles.part} x="80" y="76" width="240" height="144" />
-      <path className={styles.lineLight} d="M212 76l-26 54 34 18-30 72M220 148l58 26" />
-      <path className={styles.body} d="M64 236h272l44 92a10 10 0 0 1-9 14H29a10 10 0 0 1-9-14z" />
-      <path className={styles.line} d="M80 252h240M72 268h256M64 284h272M112 246v44M152 246v44M192 246v44M232 246v44M272 246v44" />
-      <path className={styles.line} d="M158 302h84l6 24h-96z" />
-    </>
-  ),
   desktop: (
     <>
       <rect className={styles.body} x="82" y="20" width="236" height="350" rx="8" />

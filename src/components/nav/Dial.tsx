@@ -7,6 +7,7 @@ import styles from "./Dial.module.css";
 
 const RADIUS = 40;
 const LENGTH = 2 * Math.PI * RADIUS;
+const numbered = sections.filter(({ within }) => !within).map(({ id }) => id);
 
 /**
  * Cadranul: a ring that fills with the page, and the site's only menu. A mouse opens it by
@@ -98,11 +99,11 @@ export function Dial() {
     >
       <div className={styles.menu}>
         <ul ref={list} id="dial-list">
-          {sections.map(({ id, label }, index) => (
+          {sections.map(({ id, label, within }) => (
             <li key={id}>
-              <a href={`#${id}`} aria-current={id === active ? "true" : undefined} onClick={() => setOpen(false)}>
+              <a href={`#${id}`} data-within={Boolean(within)} aria-current={id === active ? "true" : undefined} onClick={() => setOpen(false)}>
                 <span className="mono" aria-hidden="true">
-                  {String(index + 1).padStart(2, "0")}
+                  {within ? "" : String(numbered.indexOf(id) + 1).padStart(2, "0")}
                 </span>
                 {label}
               </a>

@@ -2,10 +2,12 @@
  * Strict checks that need no browser. Run `npm run build` first for the JS report.
  *   - every original in raw_GSM and raw_site, 3D models included, is byte-for-byte unchanged
  *   - every image on the site comes from raw_GSM or from profygsm.ro (no stock, nothing remote)
- *   - 3D models are copied byte for byte, or, for the phone, the laptop and the console, rebuilt
- *     from today's original by today's script, at most 750 KB, standing on the ground
- *   - exactly one 3D canvas on the whole page, in Reparăm
+ *   - 3D models are copied byte for byte, or, for the phone, its case, the console and the payment
+ *     terminal, made from today's original by today's script, at most 750 KB, standing on the ground
+ *   - exactly two 3D canvases on the whole page: the hero's, which goes on into Reparăm, and QIWI's
  *   - the hero shows today's 3D phone, and its one call line dials the shop
+ *   - its four acts have a place each that links and the menu lead to, and nothing is left of what they replaced
+ *   - every case wears the logo in the metal of the hero's processor, and every link inside the page has a goal
  *   - video lives in Povestea magazinului alone: the three clips of the shop, each encoded from
  *     the original on record, once more in 720 lines for phones, muted, fetched late and paused
  *     off screen
@@ -19,8 +21,10 @@ import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
-import { paymentServices } from "../src/content/services.ts";
-import { links, sections, site, statusAppLive } from "../src/content/site.ts";
+import { devices, paymentServices, specialties } from "../src/content/services.ts";
+import { cases, casesNote } from "../src/content/hero.ts";
+import { links, moved, sections, site, statusAppLive } from "../src/content/site.ts";
+import { offered, terminalWords } from "../src/content/terminal.ts";
 import { synced } from "../src/three/models.generated.ts";
 import { clips as film, poster } from "../src/content/clips.generated.ts";
 import { CLIP_OUT, clipBudget, clips, filmPoster, hero, interimModels, logo, modelBudget, OUT_DIR, photos, RAW_DIRS, rebuiltModels, smallOutput } from "./assets.config.mjs";
@@ -165,7 +169,7 @@ const still = await readFile(at(filmPoster)).catch(() => null);
 check(Boolean(still) && checksum(still) === poster.sha256 && poster.sourceSha256 === film[0].sourceSha256, "the film's poster is the first frame of clip 1", still ? "" : "npm run sync-assets");
 
 const players = code.filter(([, t]) => /<video\b|createElement\(["']video/.test(t)).map(([f]) => f);
-check(players.length === 1 && players[0] === STORY, "<video> only in the story, never in the hero or in Specializări", players.join(", "));
+check(players.length === 1 && players[0] === STORY, "<video> only in the story, never in the hero or at the terminal", players.join(", "));
 const player = code.find(([f]) => f === STORY)?.[1] ?? "";
 const tags = player.match(/<video\b[\s\S]*?\/>/g) ?? [];
 const guarded = tags.length > 0 && tags.every((tag) => /\bmuted\b/.test(tag) && /\bplaysInline\b/.test(tag) && /preload="none"/.test(tag) && !/autoPlay|\bloop\b/.test(tag));
@@ -178,20 +182,34 @@ const presence = code.find(([f]) => f === "src/three/usePresence.ts")?.[1] ?? ""
 check((presence.match(/new IntersectionObserver/g) ?? []).length === 3, "usePresence still watches the screen for it");
 console.log("");
 
-// The one canvas, and what may not have one
+// The two canvases, and what may not have one
 const canvases = code.filter(([f, t]) => f.startsWith("src/components/") && /@\/three\/scenes\//.test(t) && /dynamic\(/.test(t)).map(([f]) => path.basename(f, ".tsx"));
 const stages = code.flatMap(([f, t]) => (t.match(/<Stage\b/g) ?? []).map(() => f));
 const scenes = code.filter(([f]) => f.startsWith("src/three/scenes/")).map(([f]) => path.basename(f, ".tsx"));
-check(canvases.join() === "Opening" && stages.length === 1 && scenes.join() === "Showcase", "exactly one 3D canvas on the page, in Reparăm", [...canvases, ...stages].join(", "));
+check(canvases.sort().join() === "Opening,Partner" && stages.length === 2 && scenes.sort().join() === "Kiosk,Showcase", "exactly two 3D canvases on the page: the hero with Reparăm, and the QIWI terminal", canvases.join(", "));
 const flatOnly = code
-  .filter(([f, t]) => f.startsWith("src/components/") && !f.endsWith("/Opening.tsx") && /from ["'](three|@react-three|@\/three\/(Stage|scenes|useStage))|<canvas\b/.test(t))
+  .filter(([f, t]) => f.startsWith("src/components/") && !/\/(Opening|Partner)\.tsx$/.test(f) && /from ["'](three|@react-three|@\/three\/(Stage|scenes|useStage))|<canvas\b/.test(t))
   .map(([f]) => f);
-check(flatOnly.length === 0, "everything else is flat, the QIWI terminal and the map included", flatOnly.join(", "));
+check(flatOnly.length === 0, "everything else is flat, the map included", flatOnly.join(", "));
 const bakery = code.filter(([, t]) => /from ["']sharp["']|require\(["']sharp/.test(t)).map(([f]) => f);
 check(bakery.length === 0, "sharp is used by scripts only, never by the site", bakery.join(", "));
-const flat = code.filter(([f]) => f.startsWith("src/components/sections/specialties/"));
-const heavy = flat.filter(([, t]) => /from ["'](three|@react-three|@\/three)|<canvas\b/.test(t)).map(([f]) => f);
-check(flat.length > 0 && heavy.length === 0, "Decodări, Software and Accesorii are plain 2D", heavy.join(", "));
+
+// The hero's four acts, and what they took the place of
+const timeline = source("src/components/sections/opening/timeline.ts");
+const acts = [...timeline.matchAll(/\{ id: "(\w+)", name: "[^"]+", from: ([\d.]+), at: ([\d.]+) \}/g)].map(([, id, from, at_]) => ({ id, from: Number(from), at: Number(at_) }));
+const inMenu = sections.filter(({ within }) => within === "acasa").map(({ id }) => id);
+check(
+  acts.length === 4 && acts.slice(1).map(({ id }) => id).join() === specialties.map(({ id }) => id).join() && inMenu.join() === specialties.map(({ id }) => id).join() && acts.every(({ from, at: goal }, i) => goal >= from && goal < (acts[i + 1]?.from ?? 9)),
+  "the hero plays four acts, and the menu leads into each",
+  acts.map(({ id }) => id).join(", "),
+);
+const leftovers = code.filter(([f, t]) => f !== "src/content/site.ts" && /specializari|sections\/specialties\/|slot: "laptop"|"laptop":/.test(t)).map(([f]) => f);
+check(leftovers.length === 0 && !srcFiles.some((f) => f.includes("/specialties/")) && !sections.some(({ id }) => id in moved) && Object.values(moved).every((id) => sections.some((one) => one.id === id)), "nothing is left of Specializări but the way from its old address", leftovers.join(", "));
+check(devices.length === 5 && !devices.some(({ id }) => id === "laptop") && /Laptopuri: display, tastatură, porturi, mufe\. Curățăm și refacem lipiturile plăcii video/.test(devices.find(({ id }) => id === "desktop").repairs), "Reparăm has five stops, and laptop repairs are named in the PC's");
+const looks = source("src/three/cases.ts");
+check(cases.length === 4 && cases.every(({ id }) => new RegExp(`\\b${id}: \\{ color`).test(looks)) && /nu produse din stoc/.test(casesNote) && /\{casesNote\}/.test(source("src/components/sections/opening/Acts.tsx")), "four cases, each with a look of its own, and a note that they are illustrations");
+const early = source("src/three/early.ts");
+check(!/from ["']three/.test(`${early}${timeline}${source("src/three/pose.ts")}${source("src/three/framing.ts")}${source("src/three/terminalLayout.ts")}`) && /whenIdle\(/.test(source("src/components/sections/Opening.tsx")), "the hero's models are fetched in the first quiet moment, by code without Three.js");
 // Whole @keyframes blocks, each to its own closing brace: a still filter elsewhere in the file is fine
 const moves = (text) => text.match(/@keyframes\s+[\w-]+\s*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g) ?? [];
 const blurred = code.filter(([f, t]) => f.endsWith(".css") && (moves(t).some((block) => /filter:/.test(block)) || /transition[^;]*filter/.test(t))).map(([f]) => f);
@@ -259,14 +277,20 @@ const partsOf = async (slot) => {
   const { nodes = [], meshes = [], materials = [] } = readHeader(await readFile(at("public/models", `${slot}.glb`)));
   return nodes.flatMap(({ name, mesh }) => (meshes[mesh]?.primitives ?? []).map(({ attributes, material }) => ({ name, attributes, material: materials[material] ?? {} })));
 };
-const [phone, laptop, ps5] = await Promise.all(["smartphone", "laptop", "console"].map(partsOf));
+const [phone, ps5, shell, terminal] = await Promise.all(["smartphone", "console", "case", "payment-terminal"].map(partsOf));
 // Vertex colours are multiplied into the material, so an old silver one would dull the new finish.
-const NEW = /^(Burgundy|Antenna|Control|Chamfer|Aluminium|Border|Clutch|MatteWhite|DriveWhite)/;
-const tinted = [...phone, ...[...laptop, ...ps5].filter(({ material }) => NEW.test(material.name))].filter(({ attributes }) => "COLOR_0" in attributes);
+const NEW = /^(MatteWhite|DriveWhite)/;
+const tinted = [...phone, ...shell, ...terminal, ...ps5.filter(({ material }) => NEW.test(material.name))].filter(({ attributes }) => "COLOR_0" in attributes);
 check(tinted.length === 0, "no old vertex colours under the new finishes", [...new Set(tinted.map(({ name }) => name))].join(", "));
 const coats = ["Main", "UltraWide", "Telephoto"].map((lens) => phone.find(({ material }) => material.name === `${lens}Front`)?.material.extensions?.KHR_materials_iridescence?.iridescenceThicknessMaximum);
 check(coats.every(Boolean) && new Set(coats).size === 3, "the phone has three different rear lenses", coats.join(", "));
-check([phone, laptop].every((parts) => parts.some(({ name, attributes }) => name === "Screen" && "TEXCOORD_0" in attributes)), "phone and laptop keep the picture on their display");
+check([phone, terminal].every((parts) => parts.some(({ name, attributes }) => name === "Screen" && "TEXCOORD_0" in attributes)), "phone and terminal have a display the page can draw on");
+const has = (parts, names) => names.filter((name) => !parts.some((one) => one.name === name));
+const lacking = [...has(shell, ["Shell", "Lip", "Seat", "Logo", "Groove", "Tray", "TraySlot"]), ...has(terminal, ["Screen", "Sign", "LabelCash", "LabelCard", "LabelReceipt", "BillGlow", "CardGlow", "ReceiptGlow", "ShelfGlow", "Nfc1", "Nfc2", "Nfc3", "Logo"])];
+check(lacking.length === 0, "case and terminal have every part the page works with", lacking.join(", "));
+const metal = [shell, terminal].map((parts) => parts.find(({ material }) => material.name === "LogoFace")?.material.pbrMetallicRoughness ?? {});
+check(metal.every(({ baseColorTexture, metallicFactor }) => baseColorTexture && Math.abs(metallicFactor - 0.62) < 0.01) && metal[0].baseColorFactor?.join() === metal[1].baseColorFactor?.join(), "the logo is the same brushed metal in the cases and in the terminal");
+check(synced.case.bytes < 350 * KB, "the case weighs less than 350 KB", `${(synced.case.bytes / KB).toFixed(0)} KB`);
 console.log("");
 
 // Between the sections there is only air
@@ -295,8 +319,9 @@ const plan = source("src/components/sections/location/Location.tsx");
 const pin = plan.match(/<a\b[^>]*styles\.pin[\s\S]*?>/)?.[0] ?? "";
 check(/href=\{links\.googleListing\}/.test(pin) && /target="_blank"/.test(pin) && /rel="noopener noreferrer"/.test(pin), "the pin opens the shop's place on Google Maps in a new tab");
 check(!/<iframe|maps\/embed|maps\.googleapis/.test(all), "no embedded map service");
-const kiosk = source("src/components/sections/Partner.tsx");
-check(paymentServices.filter((s) => s.enabled).length === 6 && /Înapoi la meniu/.test(kiosk), "six services on the terminal's screen, each with a way back");
+const panel = source("src/components/sections/partner/Panel.tsx");
+check(offered.length === 6 && /Înapoi la meniu/.test(terminalWords.back) && /\{say\.back\}/.test(panel) && /say\.back/.test(source("src/three/terminalScreen.ts")), "six services on the terminal's screen, each with a way back, in 3D and as ordinary buttons");
+check(terminalWords.demo === "DEMO" && /fără valoare/.test(terminalWords.demoLines[0]), "the paper from the terminal says that it is no receipt");
 const leaked = code.filter(([f, t]) => f !== "src/content/services.ts" && /needsConfirmation/.test(t)).map(([f]) => f);
 check(leaked.length === 0, "notes about what is still to be confirmed never reach the page", leaked.join(", "));
 
@@ -336,6 +361,9 @@ if (pending.length) console.log(`NOTE  To confirm with the shop:${pending.map((s
 // JavaScript, measured from the build: what the page loads at once, and what waits for the 3D
 const html = await readFile(at(".next/server/app/index.html"), "utf8").catch(() => null);
 if (html) {
+  const goals = new Set([...html.matchAll(/\sid="([^"]+)"/g)].map(([, id]) => id));
+  const lost = [...new Set([...html.matchAll(/href="#([^"]+)"/g)].map(([, id]) => id))].filter((id) => !goals.has(id));
+  check(lost.length === 0 && sections.every(({ id }) => goals.has(id)), "every link inside the page has somewhere to go", lost.join(", "));
   const first = new Set(
     [...html.matchAll(/<script[^>]+src="\/_next\/([^"?]+)[^>]*>/g)].filter((m) => !/nomodule/i.test(m[0])).map((m) => m[1]),
   );

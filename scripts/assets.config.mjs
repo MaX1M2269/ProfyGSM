@@ -107,14 +107,17 @@ export const MODEL_OUT = "public/models";
 export const modelSlots = {
   smartphone: ["iphone", "phone", "telefon"],
   tablet: ["ipad", "tableta"],
-  laptop: ["macbook", "notebook"],
   console: ["ps", "playstation", "consola"],
   desktop: ["pc", "gamingpc", "desktoppc", "desktopgaming"],
   audio: ["headphones", "airpodsmax", "casti"],
   "apple-tv": ["tv", "tvbox"],
+  "payment-terminal": ["terminal", "kiosk", "qiwi", "qiwikiosk", "paymentkiosk", "qiwiterminal"],
+  case: ["husa"],
 };
+/** Slots with no original of their own: the case is made to measure for the phone. */
+export const borrowedModels = { case: "smartphone" };
 /** Originals the page has no use for. They stay in raw_GSM and are not copied. */
-export const unusedModels = { "payment-terminal": ["terminal", "kiosk", "qiwi", "qiwikiosk", "paymentkiosk", "qiwiterminal"] };
+export const unusedModels = { laptop: ["macbook", "notebook"] };
 
 /**
  * Slots whose file is not copied but made from the original, by a script that runs in Blender.
@@ -124,9 +127,13 @@ export const unusedModels = { "payment-terminal": ["terminal", "kiosk", "qiwi", 
  */
 export const rebuiltModels = {
   smartphone: "scripts/models/smartphone.py",
-  laptop: "scripts/models/laptop.py",
   console: "scripts/models/console.py",
+  "payment-terminal": "scripts/models/kiosk.py",
+  case: "scripts/models/case.py",
 };
+/** What else a script reads. A change in any of these files makes its model again. */
+const LOGO_PARTS = ["scripts/models/logo.py", "src/components/brand/logo-paths.ts"];
+export const modelParts = { "payment-terminal": LOGO_PARTS, case: LOGO_PARTS };
 export const MODEL_KIT = "scripts/models/common.py";
 export const MODEL_RECORD = "scripts/models/built.json";
 

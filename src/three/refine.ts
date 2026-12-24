@@ -1,6 +1,6 @@
 import { Box3, LatheGeometry, type Material, Mesh, MeshStandardMaterial, type Object3D, Vector2, Vector3 } from "three";
 import { disc, Kit, slab } from "./kit";
-import type { ModelSlot } from "./models";
+import type { ShownSlot } from "./models";
 
 /**
  * Corrections made after loading and before the first frame, to a file whose copy in public/models
@@ -151,7 +151,7 @@ function remove(object: Object3D, names: string[]) {
   for (const material of new Set(materials(old))) if (!used.has(material)) material.dispose();
 }
 
-export function refine(slot: ModelSlot, object: Object3D) {
+export function refine(slot: ShownSlot, object: Object3D) {
   if (slot !== "tablet" || !hasOneLargeLens(object)) return;
   const plateau = new Box3().setFromObject(object.getObjectByName("CameraPlateau")!);
   const [size, centre] = [plateau.getSize(new Vector3()), plateau.getCenter(new Vector3())];

@@ -54,6 +54,37 @@
   background: #70737a 0 0 / 100% 100% no-repeat;
 }
 
+/* ---- A signal leaves a chip: its face lights up, and two rings run out over the board */
+.signal {
+  position: absolute;
+  opacity: 0;
+}
+
+.signal i {
+  position: absolute;
+  opacity: 0;
+}
+
+.signal i:first-child {
+  inset: 0;
+  border-radius: 6%;
+  background: rgb(150 214 255 / 0.34);
+  box-shadow:
+    inset 0 0 0 1px rgb(190 232 255 / 0.9),
+    0 0 calc(var(--phone) * 0.03) rgb(0 160 225 / 0.75);
+}
+
+.signal i:not(:first-child) {
+  top: 50%;
+  left: 50%;
+  width: calc(var(--phone) * 0.26);
+  height: calc(var(--phone) * 0.26);
+  margin: calc(var(--phone) * -0.13) 0 0 calc(var(--phone) * -0.13);
+  border: 1.5px solid rgb(164 222 255 / 0.9);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, transparent 78%, rgb(0 160 225 / 0.2));
+}
+
 /* ---- The call line, cut into the dark plate under the processor. Everything is measured from the phone. */
 .call {
   --unit: calc(var(--phone) / 1000);

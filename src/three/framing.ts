@@ -1,6 +1,6 @@
 /**
  * The showcase camera as plain numbers. The 3D scene sets its camera from here, and the
- * hero's 2D phone uses the same numbers to arrive at exactly the place, size, tilt and
+ * hero's 2D phone uses the same numbers to be drawn at exactly the place, size, tilt and
  * perspective of the 3D one. No three.js in this file: it is part of the first load.
  */
 export const SHOWCASE = {
@@ -39,6 +39,8 @@ export function phoneOnStage(width: number, height: number) {
     offset: (-up / depth) * focal,
     height: (PHONE.height / depth) * focal,
     focal,
+    /** Scene units from the camera to the phone's centre, straight ahead. */
+    depth,
     /** Degrees the camera looks down. */
     pitch: Math.atan2(cameraY, cameraZ) / rad,
   };

@@ -1,4 +1,5 @@
 import type { Object3D } from "three";
+import { takeFile } from "./early";
 
 /** Decoder files are copied here by `npm run sync-assets`, only if a model needs them. */
 const DECODERS = "/decoders/";
@@ -17,13 +18,11 @@ export function requiredExtensions(data: ArrayBuffer): string[] {
  * so an ordinary model never fetches their decoders.
  */
 export async function loadGlb(url: string): Promise<Object3D> {
-  const [response, { GLTFLoader }, { MeshoptDecoder }] = await Promise.all([
-    fetch(url),
+  const [data, { GLTFLoader }, { MeshoptDecoder }] = await Promise.all([
+    takeFile(url),
     import("three/examples/jsm/loaders/GLTFLoader.js"),
     import("three/examples/jsm/libs/meshopt_decoder.module.js"),
   ]);
-  if (!response.ok) throw new Error(`the server answered ${response.status}`);
-  const data = await response.arrayBuffer();
   const needs = requiredExtensions(data);
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const cleanup: (() => void)[] = [];

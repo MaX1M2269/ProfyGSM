@@ -1,4 +1,4 @@
-export type DeviceId = "smartphone" | "tablet" | "laptop" | "console" | "desktop" | "audio-tv";
+export type DeviceId = "smartphone" | "tablet" | "console" | "desktop" | "audio-tv";
 
 /** Repairs come from profygsm.ro, except consoles, which come from the project brief. */
 export const devices: {
@@ -24,12 +24,6 @@ export const devices: {
     repairs: "Ecran, touchscreen, baterie, suport SIM și reparații la placa de bază.",
   },
   {
-    id: "laptop",
-    name: "Laptopuri",
-    short: "Laptopuri",
-    repairs: "Display, tastatură, porturi și mufe. Curățăm și refacem lipiturile plăcii video.",
-  },
-  {
     id: "console",
     name: "Console",
     short: "Console PS5",
@@ -37,10 +31,10 @@ export const devices: {
   },
   {
     id: "desktop",
-    name: "Desktop Gaming",
-    short: "Desktop Gaming",
-    tiny: "PC Gaming",
-    repairs: "Reparații, modding și configurare pentru calculatoare de gaming.",
+    name: "PC și laptopuri",
+    short: "PC și laptopuri",
+    tiny: "PC, laptop",
+    repairs: "Gaming: reparații, modding, configurare. Laptopuri: display, tastatură, porturi, mufe. Curățăm și refacem lipiturile plăcii video.",
   },
   {
     id: "audio-tv",
@@ -50,7 +44,7 @@ export const devices: {
   },
 ];
 
-/** The three chapters of the pinned sequence, in order. */
+/** What the shop does besides repairs. In the hero each one is an act of its own, after the open phone. */
 export const specialties = [
   {
     id: "decodari",

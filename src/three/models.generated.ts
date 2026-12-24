@@ -17,7 +17,7 @@ export type SyncedModel = {
   sha256: string;
 };
 
-export const synced: Record<"smartphone" | "tablet" | "laptop" | "console" | "desktop" | "audio" | "apple-tv", SyncedModel | null> = {
+export const synced: Record<"smartphone" | "tablet" | "console" | "desktop" | "audio" | "apple-tv" | "payment-terminal" | "case", SyncedModel | null> = {
   "smartphone": {
     "url": "/models/smartphone.glb?v=5ba99ec63c",
     "source": "raw_GSM/smartphone.glb",
@@ -60,27 +60,6 @@ export const synced: Record<"smartphone" | "tablet" | "laptop" | "console" | "de
     ],
     "screen": true,
     "sha256": "c8e588fd83134da8d0e13242297ec6df83a3d6803b360596e7e87ce3ac49d17c"
-  },
-  "laptop": {
-    "url": "/models/laptop.glb?v=7363465462",
-    "source": "raw_GSM/laptop.glb",
-    "rebuilt": true,
-    "bytes": 449196,
-    "triangles": 14710,
-    "size": [
-      0.3128,
-      0.2195,
-      0.2945
-    ],
-    "needs": [
-      "EXT_meshopt_compression",
-      "EXT_texture_webp"
-    ],
-    "textures": [
-      "image/webp"
-    ],
-    "screen": true,
-    "sha256": "73634654620cd1569bd62997713f65a7da8490a5798485126284319d203b7587"
   },
   "console": {
     "url": "/models/console.glb?v=d1f0259c7f",
@@ -165,5 +144,47 @@ export const synced: Record<"smartphone" | "tablet" | "laptop" | "console" | "de
     "textures": [],
     "screen": false,
     "sha256": "346455902d69c096e4a3f6d14975135745c7b66e043537e8967d59a418e17724"
+  },
+  "payment-terminal": {
+    "url": "/models/payment-terminal.glb?v=d7f9fcc166",
+    "source": "raw_GSM/payment-terminal.glb",
+    "rebuilt": true,
+    "bytes": 594404,
+    "triangles": 20210,
+    "size": [
+      0.524,
+      1.4764,
+      0.443
+    ],
+    "needs": [
+      "EXT_meshopt_compression",
+      "EXT_texture_webp"
+    ],
+    "textures": [
+      "image/webp"
+    ],
+    "screen": true,
+    "sha256": "d7f9fcc1664ccac33f5c856ba6a294cc423f0764d4ad8509a5891d4fe62b24bc"
+  },
+  "case": {
+    "url": "/models/case.glb?v=137915e1ec",
+    "source": "raw_GSM/smartphone.glb",
+    "rebuilt": true,
+    "bytes": 318008,
+    "triangles": 11925,
+    "size": [
+      0.0749,
+      0.153,
+      0.0098
+    ],
+    "needs": [
+      "EXT_meshopt_compression",
+      "EXT_texture_webp"
+    ],
+    "textures": [
+      "image/webp"
+    ],
+    "screen": false,
+    "sha256": "137915e1ec13a689d6b9365727f55c71aad7fbe3913829026a4798affd0afaa8"
   },
 };

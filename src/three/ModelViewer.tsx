@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { Box3, Float32BufferAttribute, Group, type Material, Mesh, type Object3D, Texture, Vector3, type WebGLRenderer } from "three";
 import { isLean } from "./budget";
 import { loadGlb } from "./loadGlb";
-import { type ModelEntry, models, type ModelSlot } from "./models";
+import { type ModelEntry, models, type ShownSlot } from "./models";
 import { createPaint, display, release } from "./paint";
 import { builders } from "./procedural";
 import { refine } from "./refine";
@@ -80,15 +80,17 @@ const isScreen = (mesh: Mesh) =>
   /^screen$/i.test(mesh.name) || (!Array.isArray(mesh.material) && /^screen$/i.test(mesh.material.name));
 
 type Props = {
-  slot: ModelSlot;
+  slot: ShownSlot;
   /** Drawn on the model's display instead of its own picture. */
   screen?: Texture;
+  /** The hero needs it at a moment's notice: its pictures go to the graphics chip ahead of time everywhere. */
+  eager?: boolean;
   /** The model is in the scene and its shaders are compiled. */
   onReady?: (model: Group) => void;
 };
 
 /** Shows a slot's .glb when the manifest names one, otherwise its generated model. */
-export function ModelViewer({ slot, screen, onReady }: Props) {
+export function ModelViewer({ slot, screen, eager = false, onReady }: Props) {
   const entry = models[slot];
   const invalidate = useThree((state) => state.invalidate);
   const get = useThree((state) => state.get);
@@ -104,7 +106,7 @@ export function ModelViewer({ slot, screen, onReady }: Props) {
         // Compile before it joins the scene. Otherwise its first frame would hold up the scroll.
         const { gl, scene, camera } = get();
         await gl.compileAsync(object, camera, scene).catch(() => {});
-        if (isLean()) await upload(object, gl, () => current);
+        if (eager || isLean()) await upload(object, gl, () => current);
         if (current) setLoaded(object);
       },
       (error: unknown) => {
@@ -115,7 +117,7 @@ export function ModelViewer({ slot, screen, onReady }: Props) {
     return () => {
       current = false;
     };
-  }, [entry.glb, get, slot]);
+  }, [eager, entry.glb, get, slot]);
 
   const generated = !entry.glb || loaded === "failed";
   const model = useMemo(() => {

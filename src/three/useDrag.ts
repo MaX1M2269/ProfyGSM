@@ -2,6 +2,7 @@
 
 import { type KeyboardEvent, type PointerEvent, type RefObject, useRef } from "react";
 import { capture, readIntent } from "@/lib/intent";
+import { follow } from "@/lib/spring";
 import type { Wake } from "./wake";
 
 export type Spin = {
@@ -24,6 +25,12 @@ export function coast(spin: Spin, dt: number) {
   spin.angle += spin.speed * dt;
   spin.speed *= Math.exp(-FRICTION * dt);
   return true;
+}
+
+/** Eases it round to `angle`, once the hand has let go. */
+export function steer(spin: Spin, angle: number, speed: number, dt: number) {
+  spin.speed = 0;
+  spin.angle = follow(spin.angle, angle, speed, dt);
 }
 
 /** Back to the resting angle, at once. */

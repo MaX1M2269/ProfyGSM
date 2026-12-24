@@ -20,7 +20,7 @@ export function Shadow({ width, depth, strength = 0.42 }: { width: number; depth
   );
   useEffect(() => () => map.dispose(), [map]);
   return (
-    <mesh rotation-x={-Math.PI / 2} position-y={0.004} scale={[width, depth, 1]}>
+    <mesh name="shadow" rotation-x={-Math.PI / 2} position-y={0.004} scale={[width, depth, 1]}>
       <planeGeometry />
       <meshBasicMaterial map={map} transparent opacity={strength} depthWrite={false} toneMapped={false} />
     </mesh>

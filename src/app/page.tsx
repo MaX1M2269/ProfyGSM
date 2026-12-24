@@ -8,9 +8,12 @@ import { Partner } from "@/components/sections/Partner";
 import { Reviews } from "@/components/sections/Reviews";
 import { StatusFlow } from "@/components/sections/StatusFlow";
 import { Location } from "@/components/sections/location/Location";
-import { Specialties } from "@/components/sections/specialties/Specialties";
 import { Story } from "@/components/sections/story/Story";
 import { diePicture, heroPicture } from "@/lib/heroPicture";
+import { extras, models } from "@/three/models";
+
+/** The phone and its cases, which the hero plays with: see Opening. */
+const warm = [models.smartphone.glb, extras.case].filter((url) => url !== null);
 
 export default function Page() {
   return (
@@ -20,10 +23,9 @@ export default function Page() {
       </a>
       <Anchors />
       <main>
-        <Opening picture={heroPicture()} die={diePicture()} />
+        <Opening picture={heroPicture()} die={diePicture()} warm={warm} />
         <Story />
         <Partner />
-        <Specialties />
         <Awards />
         <Reviews />
         <StatusFlow />

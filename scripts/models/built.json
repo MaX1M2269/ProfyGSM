@@ -6,17 +6,23 @@
     "sha256": "5ba99ec63cbed57f48377601a0caa09c22bf41249ecb31de853d6180e8d2d286",
     "frameSha256": "eee4ca053586b0885176e4793afff51f906b5a5a49d9e7cc75291b64e9f9ccde"
   },
-  "laptop": {
-    "source": "raw_GSM/laptop.glb",
-    "sourceSha256": "55d5d4638efbd6597af14885d66bf3a554c2b63144893466620455f2661dbe6d",
-    "recipe": "e8aa42d28537",
-    "sha256": "73634654620cd1569bd62997713f65a7da8490a5798485126284319d203b7587"
-  },
   "console": {
     "source": "raw_GSM/console.glb",
     "sourceSha256": "5a794fd4f524fc35ed46f9ee3bd9e8a55975abedef584766566d59b01ae726c2",
     "recipe": "c101d4ec405b",
     "sha256": "d1f0259c7f36e227dcf46b856e0d519075663ef9ed14a8b4a4f98ebb8020706f"
+  },
+  "payment-terminal": {
+    "source": "raw_GSM/payment-terminal.glb",
+    "sourceSha256": "28d314b160b004db8670c1cbc0a9677555d180189fd73f10f68ac8aed18b6d59",
+    "recipe": "eb9c28697486",
+    "sha256": "d7f9fcc1664ccac33f5c856ba6a294cc423f0764d4ad8509a5891d4fe62b24bc"
+  },
+  "case": {
+    "source": "raw_GSM/smartphone.glb",
+    "sourceSha256": "4f8fa8ec68b0706038fdfe455c4e9e3bb294ba402fe6922986a12f283891a816",
+    "recipe": "cb9850172130",
+    "sha256": "137915e1ec13a689d6b9365727f55c71aad7fbe3913829026a4798affd0afaa8"
   },
   "hero": {
     "frameSha256": "eee4ca053586b0885176e4793afff51f906b5a5a49d9e7cc75291b64e9f9ccde",

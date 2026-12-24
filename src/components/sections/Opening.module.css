@@ -1,82 +1,94 @@
+/*
+ * One movement in two sections. The hero is held for --run beats and then lets go over one more
+ * screen, in which the phone lands on its dial. timeline.ts says what happens at which beat.
+ */
 .opening {
-  --landing: 0.7;
+  --run: 4.2; /* RUN in timeline.ts */
+  --beat: 1; /* screens to a beat */
+  --landing: 0.15;
   --each: 0.4;
+  --stops: 5; /* devices in Reparăm */
+  /* The phone after the first act: a little smaller, so the rail and the words have air. */
+  --act-scale: 0.94;
+  --act-middle: 0.485;
+  --act-stacked: 0;
   position: relative;
 }
 
 .hero {
-  height: 100svh;
+  position: relative;
+  height: calc((var(--run) * var(--beat) + 1) * 100svh);
 }
 
-/* ---- Words on both sides of the phone: the left ones read upwards, the right ones downwards */
-.titles {
-  display: grid;
-  grid-template-columns: 1fr var(--phone-width) 1fr;
-  height: 100%;
-  font-size: clamp(1.75rem, min(6.6svh, 5.4vw), 5.25rem);
-  font-weight: 600;
-  letter-spacing: -0.045em;
-  line-height: 1;
-}
-
-.side {
-  display: grid;
-  place-items: center;
-  overflow: clip;
-}
-
-.side:nth-of-type(3) {
-  grid-column: 3;
-}
-
-.side > span {
-  writing-mode: vertical-rl;
-  white-space: nowrap;
-  transform: rotate(180deg);
-}
-
-.side:nth-of-type(3) > span {
-  transform: none;
-}
-
-:global(html[data-intro="play"]) .side > span {
-  animation: rise 700ms var(--ease-lock) 1250ms both;
-}
-
-:global(html[data-intro="play"]) .side:nth-of-type(3) > span {
-  animation-name: rise-right;
-}
-
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: rotate(180deg) translateY(-2.5rem);
-  }
-}
-
-@keyframes rise-right {
-  from {
-    opacity: 0;
-    transform: translateY(2.5rem);
-  }
-}
-
-/* ---- The hero's phone on its way down */
-.way {
-  position: absolute;
-  z-index: 2;
-  top: 0;
-  right: 0;
-  left: 0;
-  height: calc((2 + var(--landing)) * 100svh);
-  pointer-events: none;
-}
-
-.view {
+.scene {
   position: sticky;
   top: 0;
   height: 100svh;
   overflow: clip;
+}
+
+/*
+ * Where each act lies, for the dial, for links and for turning a phone round. The middle of the
+ * screen decides which act it is, half a screen below the place a jump scrolls to.
+ */
+.place {
+  position: absolute;
+  top: calc((var(--from) * var(--beat) + 0.5) * 100svh);
+  left: 0;
+  width: 1px;
+  height: calc((var(--to) - var(--from)) * var(--beat) * 100svh);
+  scroll-margin-top: calc(((var(--from) - var(--at)) * var(--beat) + 0.5) * 100svh);
+  pointer-events: none;
+}
+
+.place:focus {
+  outline: none;
+}
+
+/* Where the hand takes hold of the phone in its case. Swipes up and down still belong to the page. */
+.grip {
+  position: absolute;
+  top: calc((var(--act-middle) - 0.4) * 100svh);
+  left: calc(50% - var(--phone-width) * 0.62);
+  width: calc(var(--phone-width) * 1.24);
+  height: 80svh;
+  border-radius: 2rem;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.grip:not([data-on="true"]) {
+  pointer-events: none;
+}
+
+.grip[data-on="true"] {
+  cursor: grab;
+}
+
+.grip:active {
+  cursor: grabbing;
+}
+
+/* ---- The phone, over both sections and untouchable but for its call line */
+.way {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  pointer-events: none;
+}
+
+.layer {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: clip;
+}
+
+.view {
+  position: absolute;
+  inset: 0;
 }
 
 .body {
@@ -95,7 +107,7 @@
   pointer-events: auto;
 }
 
-/* Its shadow on the canvas: a soft patch, whole underneath too, so nothing light shows where the phone moves off it. Drawn once; only its opacity changes. */
+/* Its shadow on the canvas: a soft patch, whole underneath too, so nothing light shows where the phone moves off it. Drawn once; only its place and opacity change. */
 .shade {
   position: absolute;
   top: calc(50svh - var(--phone) * 0.45);
@@ -105,11 +117,27 @@
   border-radius: calc(var(--phone) * 0.09);
   background: rgb(33 39 86 / 0.4);
   filter: blur(calc(var(--phone) * 0.036));
+  will-change: transform, opacity;
 }
 
-/* ---- Reparăm: pinned while the page passes six devices */
+/* As large as the screen: the hero's phone needs all of it. In Reparăm only the stage may show, by the four numbers below. */
+.canvas {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+
+/* The neighbours fade towards the edges of the screen. A mask, so the canvas colour itself is never touched. */
+.canvas[data-stage="true"] {
+  mask-image:
+    linear-gradient(90deg, transparent 1%, #000 25%, #000 75%, transparent 99%),
+    linear-gradient(transparent var(--stage-top), #000 var(--stage-top), #000 calc(var(--stage-top) + var(--stage-tall) * 0.88), transparent calc(var(--stage-top) + var(--stage-tall) * 0.99));
+  mask-composite: intersect;
+}
+
+/* ---- Reparăm: pinned while the page passes the devices */
 .track {
-  height: calc((1 + var(--landing) + 6 * var(--each)) * 100svh);
+  height: calc((1 + var(--landing) + var(--stops) * var(--each)) * 100svh);
   /* A jump here lands once the phone has settled. */
   scroll-margin-top: calc((var(--landing) + 0.02) * -100svh);
 }
@@ -169,14 +197,6 @@
   outline-offset: -6px;
 }
 
-/* The neighbours fade towards the edges of the screen. A mask, so the canvas colour itself is never touched. */
-.canvas {
-  position: absolute;
-  inset: 0;
-  mask-image: linear-gradient(90deg, transparent 1%, #000 25%, #000 75%, transparent 99%), linear-gradient(#000 88%, transparent 99%);
-  mask-composite: intersect;
-}
-
 .drawing {
   position: absolute;
   inset: 0;
@@ -184,7 +204,7 @@
   margin-inline: auto;
 }
 
-/* All six texts share one cell, so changing device never moves the page. */
+/* All the texts share one cell, so changing device never moves the page. */
 .text {
   display: grid;
   grid-row: 3;
@@ -205,7 +225,7 @@
 }
 
 .text p {
-  max-width: 46ch;
+  max-width: 62ch;
   color: var(--navy-soft);
   font-size: var(--body);
   line-height: 1.45;
@@ -275,10 +295,20 @@
 
 /* ---- Phones and tablets */
 
-/* A thumb gets through six devices sooner than a wheel does. */
+/* A thumb gets through the hero and the devices sooner than a wheel does. */
 @media (hover: none) and (max-width: 1279px) {
   .opening {
+    --beat: 0.76;
     --each: 0.34;
+  }
+}
+
+/* The title of an act stands above the phone here, and its words below: see Acts.module.css. */
+@media (max-width: 899px) and (orientation: portrait) {
+  .opening {
+    /* At most. Opening.tsx measures the room between the two and puts the phone in the middle of it. */
+    --act-scale: 0.78;
+    --act-stacked: 1;
   }
 }
 
@@ -328,11 +358,19 @@
   }
 }
 
-/* Two even rows of three on portrait tablets and phones. */
+/* Three and two, both as wide as the row, on portrait tablets and phones. */
 @media (max-width: 899px) {
   .names {
     display: grid;
-    grid-template-columns: repeat(3, auto);
+    grid-template-columns: repeat(6, auto);
+  }
+
+  .names li {
+    grid-column: span 2;
+  }
+
+  .names li:nth-child(n + 4) {
+    grid-column: span 3;
   }
 
   .names button {
@@ -341,14 +379,16 @@
   }
 
   /* The neighbours wait far outside a narrow stage: only its very edge needs to be soft. */
-  .canvas {
-    mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent), linear-gradient(#000 88%, transparent 99%);
+  .canvas[data-stage="true"] {
+    mask-image:
+      linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent),
+      linear-gradient(transparent var(--stage-top), #000 var(--stage-top), #000 calc(var(--stage-top) + var(--stage-tall) * 0.88), transparent calc(var(--stage-top) + var(--stage-tall) * 0.99));
   }
 }
 
 @media (max-width: 640px) {
   .names {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     width: calc(100% - 2 * var(--margin));
     margin-bottom: 4.5rem;
   }
@@ -356,6 +396,13 @@
   .names button {
     padding-inline: 0.25rem;
     font-size: 0.875rem;
+  }
+
+  /* One text has three lines. It takes the third from the air around it, so no device has to be smaller for it. */
+  .text > div[data-long="true"] p {
+    margin-block: -0.55rem -0.5rem;
+    font-size: 0.9375rem;
+    line-height: 1.36;
   }
 
   .short {
@@ -384,7 +431,7 @@
     grid-column: 1 / -1;
   }
 
-  .canvas {
+  .canvas[data-stage="true"] {
     mask-image: linear-gradient(90deg, transparent 21%, #000 31%, #000 69%, transparent 79%), linear-gradient(#000 90%, transparent);
   }
 
@@ -450,6 +497,15 @@
   .turns button {
     width: 2.75rem;
     height: 2.75rem;
+  }
+
+  .names li,
+  .names li:nth-child(n + 4) {
+    grid-column: auto;
+  }
+
+  .names li:last-child {
+    grid-column: 1 / -1;
   }
 
   .names {

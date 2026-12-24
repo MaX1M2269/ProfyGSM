@@ -100,9 +100,32 @@
   font-weight: 400;
 }
 
+/* The number's column. A place inside another has no number of its own, only its place under it. */
+.menu a > span {
+  width: 1.05rem;
+}
+
+.menu a[data-within="true"] {
+  min-height: 2.5rem;
+  color: var(--navy-soft);
+  font-size: var(--small);
+}
+
+.menu a[data-within="true"] > span::before {
+  display: block;
+  width: 0.7rem;
+  height: 1.5px;
+  background: var(--hair-strong);
+  content: "";
+}
+
 .menu a[aria-current="true"] {
   background: var(--navy);
   color: var(--white);
+}
+
+.menu a[aria-current="true"] > span::before {
+  background: rgb(255 255 255 / 0.6);
 }
 
 .menu a[aria-current="true"] span {
@@ -155,7 +178,7 @@
   }
 }
 
-/* A phone on its side: beside the dial instead of above it, in two columns, so all eleven rows fit. Should they not, with large text say, the list still scrolls. */
+/* A phone on its side: beside the dial instead of above it, in two columns, so all thirteen rows fit. Should they not, with large text say, the list still scrolls. */
 @media (max-height: 500px) and (orientation: landscape) and (max-width: 1279px) {
   .menu {
     right: 100%;
@@ -166,7 +189,7 @@
 
   .menu ul {
     display: grid;
-    grid-template-rows: repeat(6, auto);
+    grid-template-rows: repeat(7, auto);
     grid-auto-columns: 13.5rem;
     grid-auto-flow: column;
     width: max-content;

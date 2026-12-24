@@ -1,10 +1,145 @@
-/* The page must not grow sideways or show a seam while the terminal is still below its place. */
+/*
+ * Held for a moment while the terminal turns to its front and comes close. A jump lands once it has.
+ */
 .partner {
+  --run: 0.85;
+  position: relative;
+  height: calc((1 + var(--run)) * 100svh);
+  scroll-margin-top: calc(var(--run) * -100svh);
+}
+
+.pin {
+  position: sticky;
+  top: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100svh;
+  min-height: 32rem;
+  padding-top: clamp(1.75rem, 5svh, 3.5rem);
   overflow: clip;
 }
 
+.words {
+  gap: 0.5rem;
+}
+
+.hint {
+  font-size: var(--small);
+}
+
+.words > .hint {
+  margin-top: 0.1rem;
+  font-size: var(--small);
+}
+
+.hint[data-hidden="true"] {
+  opacity: 0;
+}
+
+/* Swipes up and down belong to the page; only left and right turn the terminal. */
 .stage {
-  margin-top: clamp(2rem, 3.4vw, 3.5rem);
+  position: relative;
+  margin-top: clamp(0.5rem, 1.6svh, 1.25rem);
+  cursor: grab;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.stage[data-hot="true"] {
+  cursor: pointer;
+}
+
+.stage:active {
+  cursor: grabbing;
+}
+
+.stage:focus-visible {
+  outline-offset: -6px;
+}
+
+/* Up close it is taller than the stage, so it leaves softly at the foot of it. */
+.canvas {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  mask-image: linear-gradient(#000 90%, transparent 99.5%);
+}
+
+.canvas[data-ready="true"] {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .canvas {
+    transition: opacity 420ms linear;
+  }
+
+  .hint {
+    transition: opacity 300ms linear;
+  }
+}
+
+/* The keys of the 3D terminal: nothing to see, but the Tab key and a screen reader find them. */
+.spoken {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* A phone on its side: the words on the left, the terminal over the full height beside them. */
+@media (max-height: 500px) and (orientation: landscape) and (max-width: 1279px) {
+  .pin {
+    grid-template-rows: 100%;
+    grid-template-columns: minmax(0, 0.62fr) minmax(0, 1fr);
+    min-height: 0;
+    padding-top: 0;
+  }
+
+  .words {
+    align-content: center;
+    justify-items: start;
+    width: auto;
+    margin: 0;
+    padding-left: var(--margin);
+    text-align: left;
+  }
+
+  .words h2 {
+    font-size: 1.75rem;
+  }
+
+  .words > p {
+    font-size: 0.9375rem;
+  }
+
+  .stage {
+    margin: 0 4.5rem 0 0;
+  }
+}
+
+/*
+ * ---- Without WebGL: the same terminal, flat, and the section is as long as it is
+ */
+.partner[data-flat="true"] {
+  height: auto;
+  padding-block: var(--section);
+  overflow: clip;
+  scroll-margin-top: calc(var(--section) * -0.5);
+}
+
+.partner[data-flat="true"] .pin {
+  position: static;
+  display: block;
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  overflow: visible;
 }
 
 /* ---- The body: an upright steel cabinet with a lit sign, a large display and a panel for cash, card and receipt */
@@ -13,7 +148,7 @@
   --wall: clamp(0.75rem, 2.6vw, 2.5rem);
   position: relative;
   width: min(100% - 2 * var(--margin), 100rem, 132svh);
-  margin-inline: auto;
+  margin: clamp(2rem, 3.4vw, 3.5rem) auto 0;
   padding: clamp(0.75rem, 1.6vw, 1.5rem) var(--wall) 0;
   border-radius: clamp(1.25rem, 2.6vw, 2.5rem) clamp(1.25rem, 2.6vw, 2.5rem) 0.5rem 0.5rem;
   /* Folded at both sides: the outer strips turn away from the light */
@@ -298,6 +433,29 @@
   content: counter(step);
 }
 
+.how ol li[data-now="true"] {
+  color: var(--sign);
+}
+
+.how ol li[data-now="true"]::before {
+  background: var(--sign);
+}
+
+.show {
+  min-height: 3rem;
+  margin-top: clamp(1rem, 2.2cqi, 1.75rem);
+  padding: 0.5rem 1.5rem;
+  border-radius: 99rem;
+  background: var(--navy);
+  color: var(--white);
+  font-weight: 600;
+  letter-spacing: -0.012em;
+}
+
+.show[aria-disabled="true"] {
+  background: var(--navy-soft);
+}
+
 /* Which of the two is on the display */
 .pages[data-open="false"] .detail,
 .pages[data-open="true"] .menu {
@@ -459,10 +617,6 @@
 
 /* All six services on one screen of a real phone, browser bars included. */
 @media (max-width: 640px) {
-  .stage {
-    margin-top: 1.5rem;
-  }
-
   .kiosk {
     --wall: 0.7rem;
     width: calc(100% - 1.25rem);

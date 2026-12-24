@@ -20,4 +20,20 @@ export const hero = {
   right: site.motto,
   chip: { x: 0.5, y: 0.405, size: 0.36 },
   call: { x: 0.5, y: 0.5335, width: 0.62, height: 0.05, text: "Sună-ne acum" },
+  /** The two chips the unlock starts from, MODEM and BB, as printed on the drawing: middle and size. */
+  signals: [
+    { x: 0.6286, y: 0.2167, width: 0.117, height: 0.0555 },
+    { x: 0.1575, y: 0.4798, width: 0.083, height: 0.0575 },
+  ],
 };
+
+/** The cases the phone tries on. How each one looks is in src/three/cases.ts. */
+export const cases = [
+  { id: "obsidian", name: "Obsidian mat" },
+  { id: "navy", name: "Bleumarin" },
+  { id: "smoke", name: "Fumuriu" },
+  { id: "carbon", name: "Carbon" },
+] as const;
+export type CaseId = (typeof cases)[number]["id"];
+/** Said under them, because it is so. Take it out once the shop sells these. */
+export const casesNote = "Ilustrații, nu produse din stoc.";

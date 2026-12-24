@@ -1,12 +1,10 @@
 "use client";
 
 import { type RefObject, useEffect, useState } from "react";
-import { isFrugal, isLean, whenIdle } from "./budget";
+import { isFrugal, whenIdle } from "./budget";
 
 /** How long a canvas may stay out of reach before its GPU memory is handed back. */
 const KEEP = 8000;
-/** How long a phone or tablet may rest on the first screen before the 3D is fetched anyway. */
-const PATIENCE = 3000;
 const SIGNS = ["touchstart", "pointerdown", "keydown", "wheel", "scroll"] as const;
 
 /**
@@ -16,9 +14,9 @@ const SIGNS = ["touchstart", "pointerdown", "keydown", "wheel", "scroll"] as con
  * Nothing is mounted during the intro, so it never competes for the first frames,
  * nor on the way of a jump across the page, only where it lands.
  *
- * `patient` is for what lies right below the first screen. On a phone or tablet it then waits for
- * the first touch or scroll, or for a quiet moment, so a visit that ends on the first screen never
- * pays for it. With data saving on, or on a very slow line, only the visitor can start it.
+ * `patient` is for the first screen, whose words and picture come first: the canvas then waits for
+ * the first quiet moment after them, or for the first touch, key or scroll, whichever comes sooner.
+ * With data saving on, or on a very slow line, only the visitor can start it.
  */
 export function usePresence(ref: RefObject<Element | null>, patient = false) {
   const [mounted, setMounted] = useState(false);
@@ -29,8 +27,7 @@ export function usePresence(ref: RefObject<Element | null>, patient = false) {
     if (!element) return;
     let near = false;
     let timer = 0;
-    let awake = !patient || !isLean() || scrollY > 4;
-    let resting = 0;
+    let awake = !patient || scrollY > 4;
     let callOff = () => {};
     const settle = () => {
       const { dataset } = document.documentElement;
@@ -68,13 +65,10 @@ export function usePresence(ref: RefObject<Element | null>, patient = false) {
     };
     const wait = () => {
       if (awake || isFrugal()) return;
-      clearTimeout(resting);
-      resting = window.setTimeout(() => {
-        callOff = whenIdle(rouse);
-      }, PATIENCE);
+      callOff();
+      callOff = whenIdle(rouse);
     };
     const calm = () => {
-      clearTimeout(resting);
       callOff();
       for (const sign of SIGNS) removeEventListener(sign, onSign);
       removeEventListener("introend", wait);

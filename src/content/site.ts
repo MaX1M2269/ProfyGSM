@@ -1,4 +1,4 @@
-import { paymentPartner } from "./services.ts";
+import { paymentPartner, specialties } from "./services.ts";
 
 /** Verified business facts. Everything on the page reads from here. */
 
@@ -40,18 +40,20 @@ export const hours = [
   { label: "Duminică", days: [0], open: null, close: null },
 ] as const;
 
-export const sections = [
+/** `within`: a place inside another section, listed under it. The hero plays the three specialties. */
+export const sections: readonly { id: string; label: string; within?: string }[] = [
   { id: "acasa", label: "Acasă" },
+  ...specialties.map(({ id, title }) => ({ id, label: title, within: "acasa" })),
   { id: "servicii", label: "Reparăm" },
   { id: "despre", label: "Povestea" },
   { id: "qiwi", label: paymentPartner.label },
-  { id: "specializari", label: "Specializări" },
   { id: "premii", label: "Premii" },
   { id: "recenzii", label: "Recenzii" },
   { id: "status", label: "Status reparație" },
   { id: "locatie", label: "Locație" },
   { id: "marci", label: "Mărci" },
   { id: "contact", label: "Contact" },
-] as const;
+];
 
-export type SectionId = (typeof sections)[number]["id"];
+/** Places that were on the page once. Old links to them lead to what took over. */
+export const moved: Readonly<Record<string, string>> = { specializari: "decodari" };

@@ -16,7 +16,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import sharp from "sharp";
-import { hero, MODEL_KIT, MODEL_OUT, MODEL_RAW, MODEL_RECORD, modelBudget, modelSlots, rebuiltModels, unusedModels } from "./assets.config.mjs";
+import { borrowedModels, hero, MODEL_KIT, MODEL_OUT, MODEL_RAW, MODEL_RECORD, modelBudget, modelParts, modelSlots, rebuiltModels, unusedModels } from "./assets.config.mjs";
 import { copyDecoders } from "./copy-decoders.mjs";
 
 const run = promisify(execFile);
@@ -48,6 +48,7 @@ export async function findModels() {
     if (!slot) unknown.push(file);
     else (found[slot] ??= []).push(file);
   }
+  for (const [slot, origin] of Object.entries(borrowedModels)) if (found[origin]) found[slot] ??= found[origin];
   return { found, unknown, loose };
 }
 
@@ -122,8 +123,9 @@ export const checksum = (data) => createHash("sha256").update(data).digest("hex"
 /** What the finished models and the hero's pictures were made from. */
 export const readRecord = async () => JSON.parse(await readFile(at(MODEL_RECORD), "utf8").catch(() => "{}"));
 export const writeRecord = (record) => writeFile(at(MODEL_RECORD), `${JSON.stringify(record, null, 2)}\n`);
-/** Changes with the slot's script and with what the scripts share. */
-export const recipeOf = async (slot) => checksum(Buffer.concat(await Promise.all([MODEL_KIT, rebuiltModels[slot]].map((file) => readFile(at(file)))))).slice(0, 12);
+/** Changes with the slot's script and with everything that script reads. */
+export const recipeOf = async (slot) =>
+  checksum(Buffer.concat(await Promise.all([MODEL_KIT, rebuiltModels[slot], ...(modelParts[slot] ?? [])].map((file) => readFile(at(file)))))).slice(0, 12);
 
 async function findBlender() {
   for (const program of [process.env.BLENDER, "/Applications/Blender.app/Contents/MacOS/Blender", "blender"].filter(Boolean)) {

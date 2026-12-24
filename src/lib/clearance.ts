@@ -9,15 +9,14 @@ const STEP = 4;
  * under it. This says how many pixels a jump should land before or after `landing` so that the dial
  * covers no word and no control: the nearest such place, or none if there is none close by.
  *
- * Everything is measured once, when the jump begins. A part marked `data-rises` is still below its
- * place at that moment, so it is measured where it will stand.
+ * Everything is measured once, when the jump begins.
  */
 export function clearance(section: HTMLElement, landing: number) {
+  // Marked `data-held`: the section fills the screen exactly where the jump lands, and moves on right after.
+  if ("held" in section.dataset) return 0;
   const dial = document.querySelector("[data-dial]")?.getBoundingClientRect();
   if (!dial || !matchMedia("(max-width: 1279px)").matches) return 0;
 
-  const rising = [...document.querySelectorAll<HTMLElement>("[data-rises]")].map((part) => [part, part.style.transform] as const);
-  for (const [part] of rising) part.style.transform = "none";
   const taken: [top: number, bottom: number][] = [];
   const add = ({ width, right, top, bottom }: DOMRect) => {
     if (width > 2 && right > dial.left - AIR) taken.push([top + scrollY, bottom + scrollY]);
@@ -33,7 +32,6 @@ export function clearance(section: HTMLElement, landing: number) {
       for (const box of range.getClientRects()) add(box);
     }
   }
-  for (const [part, transform] of rising) part.style.transform = transform;
 
   const free = (move: number) => {
     const at = landing + move;

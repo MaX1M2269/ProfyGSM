@@ -71,24 +71,6 @@ export const tabletScreen = () =>
     });
   });
 
-export const laptopScreen = () =>
-  drawn(1280, 832, (pen, w, h) => {
-    wallpaper(pen, w, h);
-    pen.fillStyle = "#0a0f2c99";
-    pen.fillRect(0, 0, w, 40);
-    pen.fillStyle = "#fff";
-    pen.font = font(20, 700);
-    pen.fillText("ProfyGSM", 40, 27);
-    pen.font = font(20, 500);
-    pen.fillText("Backup", 158, 27);
-    pen.fillText("Recuperare", 246, 27);
-    // The notch
-    pen.fillStyle = "#000";
-    round(pen, w / 2 - 96, -20, 192, 56, 12);
-    pen.fill();
-    logo(pen, w / 2, h * 0.53, 400);
-  });
-
 export const tvBox = () =>
   drawn(256, 256, (pen, w, h) => {
     pen.fillStyle = "#0e1017";
