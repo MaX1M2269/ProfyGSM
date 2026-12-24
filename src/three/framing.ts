@@ -13,19 +13,20 @@ export const SHOWCASE = {
   aspect: 1.32,
 };
 
-/** Of the phone, in scene units and degrees. models.ts repeats them for the 3D side. */
-export const PHONE = { height: 2.5, yaw: -28 };
+/** Of the phone, in scene units and degrees. models.ts repeats them for the 3D side. `aspect`: it is slim, so the camera steps back later for it. */
+export const PHONE = { height: 2.5, yaw: -28, aspect: 0.96 };
 
 /** Of raw_GSM/smartphone.glb, as shares of its height: the back glass and the display, from its centre. */
 export const PHONE_DEPTH = { back: 0.02, front: 0.0413 };
 
 const rad = Math.PI / 180;
 
-export const stepBack = (width: number, height: number) => Math.max(1, SHOWCASE.aspect / (width / height));
+/** How many times farther the camera stands. `aspect` is the narrowest stage on which this device still fits from up close. */
+export const stepBack = (width: number, height: number, aspect = SHOWCASE.aspect) => Math.max(1, aspect / (width / height));
 
 /** Where the standing phone is drawn on a stage of this size, in pixels. */
 export function phoneOnStage(width: number, height: number) {
-  const back = stepBack(width, height);
+  const back = stepBack(width, height, PHONE.aspect);
   const [cameraY, cameraZ] = [SHOWCASE.height * back, SHOWCASE.distance * back];
   const reach = Math.hypot(cameraY, cameraZ);
   const focal = height / 2 / Math.tan((SHOWCASE.fov / 2) * rad);

@@ -2,8 +2,9 @@
 
 import { useEffect } from "react";
 import { jumpToSection } from "@/lib/jump";
+import { keepPlace } from "@/lib/keepPlace";
 
-/** One listener sends every "#section" link on the page through lib/jump.ts. */
+/** One listener sends every "#section" link on the page through lib/jump.ts, and turning a phone keeps its place. */
 export function Anchors() {
   useEffect(() => {
     const onClick = (event: MouseEvent) => {
@@ -12,11 +13,15 @@ export function Anchors() {
       if (link && jumpToSection(link.hash.slice(1))) event.preventDefault();
     };
     document.addEventListener("click", onClick);
+    const letGo = keepPlace();
     // A shared link: the browser lands before the font arrives, so land again after it.
     if (location.hash) {
       document.fonts.ready.then(() => document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: "instant" }));
     }
-    return () => document.removeEventListener("click", onClick);
+    return () => {
+      letGo();
+      document.removeEventListener("click", onClick);
+    };
   }, []);
   return null;
 }

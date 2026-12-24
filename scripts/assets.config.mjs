@@ -73,13 +73,26 @@ export const clips = [
     focus: { web: "48% 50%", whole: "48% 50%" },
   },
 ];
-/** Kilobytes, for each clip. */
-export const clipBudget = { limit: 1.2 * 1024 };
+/** Kilobytes, for each clip, and for the copy of it that phones get. */
+export const clipBudget = { limit: 1.2 * 1024, small: 560 };
+/**
+ * Phones get every clip a second time, with 720 instead of 1080 lines, cut and coloured exactly
+ * alike and made from the same original. The upright one keeps its whole 4:5 part, so nothing is
+ * lost above or below the work in a 4:5 or a 4:3 frame.
+ */
+export const smallClip = { share: 2 / 3, softer: 2, suffix: "-720" };
+export const smallOutput = (output) => output.replace(/\.mp4$/, `${smallClip.suffix}.mp4`);
 export const filmPoster = "public/images/story/film-poster.webp";
 
-/** The hero drawing, made by scripts/draw-teardown.mjs, and the picture that replaces it once it exists. */
+/**
+ * The hero's two pictures, made by scripts/draw-teardown.mjs: the open phone and the processor's
+ * face. `frame` is the metal and the cameras, photographed from the 3D phone by
+ * scripts/models/smartphone.py. `dropIn` takes the drawing's place once such a file exists.
+ */
 export const hero = {
+  frame: "scripts/models/phone-frame.webp",
   drawing: "public/images/teardown/phone.webp",
+  die: "public/images/teardown/die.webp",
   dropIn: "public/images/hero-teardown.webp",
 };
 
@@ -99,10 +112,25 @@ export const modelSlots = {
   desktop: ["pc", "gamingpc", "desktoppc", "desktopgaming"],
   audio: ["headphones", "airpodsmax", "casti"],
   "apple-tv": ["tv", "tvbox"],
-  "payment-terminal": ["terminal", "kiosk", "qiwi", "qiwikiosk", "paymentkiosk", "qiwiterminal"],
 };
+/** Originals the page has no use for. They stay in raw_GSM and are not copied. */
+export const unusedModels = { "payment-terminal": ["terminal", "kiosk", "qiwi", "qiwikiosk", "paymentkiosk", "qiwiterminal"] };
 
-/** Kilobytes. Above `warn` is reported, above `limit` fails the check. */
-export const modelBudget = { warn: 750, limit: 1.2 * 1024 };
+/**
+ * Slots whose file is not copied but made from the original, by a script that runs in Blender.
+ * The original is only read. Needs Blender (in /Applications, on the PATH, or named by BLENDER)
+ * when an original or a script has changed; until then the finished files are used as they are.
+ * What each was made from is written down in scripts/models/built.json.
+ */
+export const rebuiltModels = {
+  smartphone: "scripts/models/smartphone.py",
+  laptop: "scripts/models/laptop.py",
+  console: "scripts/models/console.py",
+};
+export const MODEL_KIT = "scripts/models/common.py";
+export const MODEL_RECORD = "scripts/models/built.json";
+
+/** Kilobytes. Above `warn` is reported, above `limit` fails the check. A rebuilt model may not pass `rebuilt`. */
+export const modelBudget = { warn: 750, limit: 1.2 * 1024, rebuilt: 750 };
 /** Slots whose file is still being optimised: over the limit they only warn. */
 export const interimModels = [];

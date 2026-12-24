@@ -1,6 +1,7 @@
 "use client";
 
 import { type KeyboardEvent, type PointerEvent, type RefObject, useRef } from "react";
+import { capture, readIntent } from "@/lib/intent";
 import type { Wake } from "./wake";
 
 export type Spin = {
@@ -32,32 +33,43 @@ export function rest(spin: Spin) {
 }
 
 /**
- * Turn by dragging left and right, by mouse, pen or finger, with a little
- * momentum, or with the arrow keys. Vertical swipes stay with the page (`touch-action: pan-y`).
+ * Turn by dragging left and right, by mouse, pen or finger, with a little momentum, or with the
+ * arrow keys. Vertical swipes stay with the page (`touch-action: pan-y`): a finger turns nothing,
+ * and captures nothing, until it is clearly going sideways. If the browser takes the finger back
+ * for a scroll, the device stops where it is. `onTurn` runs whenever a hand takes hold of it.
  */
-export function useDrag(wake: Wake): [RefObject<Spin>, object] {
+export function useDrag(wake: Wake, onTurn?: () => void): [RefObject<Spin>, object] {
   const spin = useRef<Spin>({ angle: 0, speed: 0, held: false });
   const last = useRef({ x: 0, time: 0 });
+  /** A finger that is down but has not said yet what it wants. */
+  const asking = useRef<{ id: number; x: number; y: number } | null>(null);
 
-  const release = () => {
-    // A pause before letting go means "leave it here".
-    if (performance.now() - last.current.time > 90) spin.current.speed = 0;
-    spin.current.held = false;
-    wake.ask();
+  const take = (event: PointerEvent<HTMLElement>) => {
+    capture(event.currentTarget, event.pointerId);
+    last.current = { x: event.clientX, time: performance.now() };
+    spin.current.speed = 0;
+    spin.current.held = true;
+    onTurn?.();
   };
 
   return [
     spin,
     {
       onPointerDown: (event: PointerEvent<HTMLElement>) => {
-        if (event.button) return;
-        event.currentTarget.setPointerCapture(event.pointerId);
-        last.current = { x: event.clientX, time: performance.now() };
-        spin.current.speed = 0;
-        spin.current.held = true;
+        if (event.button || !event.isPrimary) return;
+        if (event.pointerType === "mouse") take(event);
+        else asking.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
       },
       onPointerMove: (event: PointerEvent<HTMLElement>) => {
-        if (!spin.current.held) return;
+        const start = asking.current;
+        if (start?.id === event.pointerId) {
+          const intent = readIntent(event.clientX - start.x, event.clientY - start.y);
+          if (intent === "wait") return;
+          asking.current = null;
+          if (intent === "drag") take(event);
+          return;
+        }
+        if (!spin.current.held || !event.isPrimary) return;
         const now = performance.now();
         const turn = (event.clientX - last.current.x) * 0.0085;
         const dt = Math.max(0.008, (now - last.current.time) / 1000);
@@ -66,8 +78,23 @@ export function useDrag(wake: Wake): [RefObject<Spin>, object] {
         last.current = { x: event.clientX, time: now };
         wake.ask();
       },
-      onPointerUp: release,
-      onPointerCancel: release,
+      onPointerUp: () => {
+        // A tap catches a device that is still turning.
+        if (asking.current) spin.current.speed = 0;
+        asking.current = null;
+        if (!spin.current.held) return;
+        // A pause before letting go means "leave it here".
+        if (performance.now() - last.current.time > 90) spin.current.speed = 0;
+        spin.current.held = false;
+        wake.ask();
+      },
+      onPointerCancel: () => {
+        asking.current = null;
+        if (!spin.current.held) return;
+        spin.current.speed = 0;
+        spin.current.held = false;
+        wake.ask();
+      },
       onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
         const side = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
         if (!side || event.target !== event.currentTarget) return;

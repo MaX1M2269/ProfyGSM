@@ -1,9 +1,10 @@
 /*
  * 1.85s in total: the two ring halves spin in against each other and lock (0 to 0.7s), the
  * monogram and the name settle and hold, then the whole navy screen shrinks until it is the
- * processor of the phone in the hero, with the logo printed on it (0.95 to 1.85s).
+ * processor of the phone in the hero (0.95 to 1.85s). On its way the navy cools down to bare
+ * silicon and the coloured logo to its etched outline.
  *
- * The last frame is the hero's own chip: same place, same size, same colours, all measured
+ * The last frame is the hero's own chip: same place, same size, same picture, all measured
  * from --phone and from content/hero.ts. Transform and opacity only.
  */
 .intro {
@@ -33,7 +34,8 @@
 }
 
 /* Centred on the chip. The hero is measured in svh, not by the taller fixed viewport. */
-.field {
+.field,
+.die {
   position: absolute;
   top: calc(50svh + (var(--chip-y) - 0.5) * var(--phone));
   left: calc(50% + (var(--chip-x) - 0.5) * var(--phone-width));
@@ -41,8 +43,19 @@
   height: var(--tile);
   margin: calc(var(--tile) / -2) 0 0 calc(var(--tile) / -2);
   border-radius: 13%;
+}
+
+.field {
   background: var(--navy);
   animation: shrink var(--open-for) linear var(--open-at) both;
+}
+
+/* Joins the navy field halfway, when both are little more than twice the chip's size. */
+.die {
+  background: var(--die) 0 0 / 100% 100% no-repeat;
+  animation:
+    shrink-late var(--open-for) linear var(--open-at) both,
+    cool var(--open-for) linear var(--open-at) both;
 }
 
 .logo {
@@ -52,7 +65,9 @@
   width: var(--large);
   height: var(--large);
   margin: calc(var(--large) / -2) 0 0 calc(var(--large) / -2);
-  animation: land var(--open-for) linear var(--open-at) both;
+  animation:
+    land var(--open-for) linear var(--open-at) both,
+    fade-ink var(--open-for) linear var(--open-at) both;
 }
 
 .piece {
@@ -91,7 +106,7 @@
   transform: scale(24);
 }
 
-:global(html[data-intro="fade"]) .logo {
+:global(html[data-intro="fade"]) :is(.logo, .die) {
   display: none;
 }
 
@@ -213,6 +228,69 @@
   }
   100% {
     transform: scale(1.0000);
+  }
+}
+
+/* The second half of the same path. */
+@keyframes shrink-late {
+  0% {
+    transform: scale(2.2306);
+  }
+  50% {
+    transform: scale(2.2306);
+  }
+  55% {
+    transform: scale(1.7572);
+  }
+  60% {
+    transform: scale(1.4867);
+  }
+  65% {
+    transform: scale(1.3168);
+  }
+  70% {
+    transform: scale(1.2040);
+  }
+  75% {
+    transform: scale(1.1269);
+  }
+  80% {
+    transform: scale(1.0741);
+  }
+  85% {
+    transform: scale(1.0385);
+  }
+  90% {
+    transform: scale(1.0160);
+  }
+  95% {
+    transform: scale(1.0038);
+  }
+  100% {
+    transform: scale(1.0000);
+  }
+}
+
+@keyframes cool {
+  0%,
+  50% {
+    opacity: 0;
+  }
+  84%,
+  100% {
+    opacity: 1;
+  }
+}
+
+/* The colours leave a little later than the silicon arrives, so the logo never seems to vanish. */
+@keyframes fade-ink {
+  0%,
+  58% {
+    opacity: 1;
+  }
+  94%,
+  100% {
+    opacity: 0;
   }
 }
 

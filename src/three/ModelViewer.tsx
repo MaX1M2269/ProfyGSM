@@ -2,7 +2,8 @@
 
 import { useThree } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
-import { Box3, Float32BufferAttribute, Group, type Material, Mesh, type Object3D, type Texture, Vector3 } from "three";
+import { Box3, Float32BufferAttribute, Group, type Material, Mesh, type Object3D, Texture, Vector3, type WebGLRenderer } from "three";
+import { isLean } from "./budget";
 import { loadGlb } from "./loadGlb";
 import { type ModelEntry, models, type ModelSlot } from "./models";
 import { createPaint, display, release } from "./paint";
@@ -55,6 +56,26 @@ function upsideDown(texture: Texture) {
   return copy;
 }
 
+const nextFrame = () => new Promise((done) => requestAnimationFrame(done));
+
+/**
+ * Hands a model's pictures to the graphics chip one per frame. Left to the first drawing, they
+ * would all go at once and a phone would drop frames in the middle of a scroll.
+ */
+async function upload(object: Object3D, gl: WebGLRenderer, wanted: () => boolean) {
+  const pictures = new Set<Texture>();
+  for (const mesh of meshes(object)) {
+    for (const material of [mesh.material].flat()) {
+      for (const value of Object.values(material)) if (value instanceof Texture) pictures.add(value);
+    }
+  }
+  for (const picture of pictures) {
+    await nextFrame();
+    if (!wanted()) return;
+    gl.initTexture(picture);
+  }
+}
+
 const isScreen = (mesh: Mesh) =>
   /^screen$/i.test(mesh.name) || (!Array.isArray(mesh.material) && /^screen$/i.test(mesh.material.name));
 
@@ -83,6 +104,7 @@ export function ModelViewer({ slot, screen, onReady }: Props) {
         // Compile before it joins the scene. Otherwise its first frame would hold up the scroll.
         const { gl, scene, camera } = get();
         await gl.compileAsync(object, camera, scene).catch(() => {});
+        if (isLean()) await upload(object, gl, () => current);
         if (current) setLoaded(object);
       },
       (error: unknown) => {

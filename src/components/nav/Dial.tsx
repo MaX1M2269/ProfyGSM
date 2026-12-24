@@ -112,6 +112,7 @@ export function Dial() {
       </div>
       <button
         ref={button}
+        data-dial
         type="button"
         className={styles.button}
         aria-expanded={open}

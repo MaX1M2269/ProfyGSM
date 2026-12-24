@@ -1,23 +1,28 @@
 /**
- * Draws the open phone of the hero, seen from behind with its back glass off, and bakes it
- * into one picture. Run `npm run draw-hero` after changing it.
+ * Draws the open phone of the hero, seen from behind with its back glass off, and bakes it into
+ * one picture. Run `npm run draw-hero` after changing it.
  *
- * It is drawn as SVG and lit with SVG filters, which browsers render slowly and not alike, so
- * the page never sees them: sharp turns the drawing into a WebP here, once, on this computer.
- * The site itself does not use sharp for it. The processor in the middle is left empty: the
- * page puts the navy tile and our logo there as live vectors, and under it the two call
- * buttons (src/content/hero.ts).
+ * Two hands make it. The metal frame, its keys and the three cameras are photographed from the
+ * site's own 3D phone by scripts/models/smartphone.py, straight on and in the site's own light, so
+ * the scroll can swap this picture for that model. Everything inside the frame is drawn here as
+ * SVG and lit with SVG filters. Browsers render those slowly and not alike, so the page never
+ * sees them: sharp turns both into WebP here, once, on this computer.
+ *
+ * The processor's face is a second picture, die.webp, because the intro ends on it too. Under it
+ * lies a bare plate: the page cuts its call line into that as live text (src/content/hero.ts).
  *
  * The grid is 972 x 2000. All outside measures are those of raw_GSM/smartphone.glb, so the 3D
  * phone takes over without a change of shape: 13.332 units to a millimetre, a frame of 71.9 by
- * 150 mm with corners of 12.3 mm, side keys that stand out 0.47 mm, and the same three lenses.
+ * 150 mm with corners of 12.3 mm, and the same three lenses.
  */
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { hero as files } from "./assets.config.mjs";
+import { LOGO_VIEWBOX, logoPaths } from "../src/components/brand/logo-paths.ts";
 import { hero } from "../src/content/hero.ts";
+import { checksum, readRecord, writeRecord } from "./sync-models.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const [W, H] = [972, 2000];
@@ -112,14 +117,12 @@ const shadow = (d, { by = 7, blur = 7, opacity = 0.6, contact = 0.7 } = {}) => [
   contact && shape(d, { fill: "#000", opacity: contact, transform: "translate(.8 1.8)", filter: "url(#soft1)" }),
 ].filter(Boolean);
 
-gradient("titanium", [[0, "#8b909b"], [0.012, "#dfe2e8"], [0.03, "#b9bec8"], [0.3, "#c3c7d0"], [0.55, "#adb2bd"], [0.965, "#b4b9c3"], [0.988, "#eceef2"], [1, "#838894"]], [0, 0, 1, 0]);
-gradient("titaniumDown", [[0, "#fff", 0.5], [0.05, "#fff", 0], [0.94, "#000", 0], [1, "#000", 0.3]]);
-gradient("lip", [[0, "#3c404a"], [0.5, "#6d727e"], [1, "#2f333c"]], [0, 0, 1, 1]);
-gradient("floor", [[0, "#3a3e48"], [0.45, "#292c34"], [1, "#1f2128"]], [0, 0, 1, 1]);
-gradient("steel", [[0, "#f3f4f6"], [0.28, "#c4c8cf"], [0.5, "#dfe2e6"], [0.72, "#a7acb6"], [1, "#c9cdd4"]], [0, 0, 1, 1]);
-gradient("steelCool", [[0, "#d9dce2"], [0.4, "#9ba1ac"], [0.62, "#b7bcc5"], [1, "#7b818d"]], [0, 0, 1, 1]);
+gradient("lip", [[0, "#3a161e"], [0.5, "#6b303c"], [1, "#2a0e15"]], [0, 0, 1, 1]);
+gradient("floor", [[0, "#3b2c31"], [0.45, "#281e22"], [1, "#1c1518"]], [0, 0, 1, 1]);
+gradient("steel", [[0, "#dfe0e2"], [0.24, "#aeb0b5"], [0.46, "#c9cbce"], [0.7, "#8c8f96"], [1, "#b0b2b7"]], [0, 0, 1, 1]);
+gradient("steelCool", [[0, "#c5c7cb"], [0.4, "#888b92"], [0.62, "#a2a5ab"], [1, "#6a6d75"]], [0, 0, 1, 1]);
 gradient("graphite", [[0, "#5d616b"], [0.45, "#3b3e47"], [1, "#2a2d34"]], [0, 0, 1, 1]);
-gradient("mask", [[0, "#162039"], [0.5, "#101830"], [1, "#0b1123"]], [0, 0, 1, 1]);
+gradient("mask", [[0, "#1a2130"], [0.5, "#121824"], [1, "#0b0f18"]], [0, 0, 1, 1]);
 gradient("epoxy", [[0, "#303238"], [0.5, "#212328"], [1, "#17181c"]], [0, 0, 1, 1]);
 gradient("pouch", [[0, "#33353b"], [0.2, "#222429"], [0.7, "#191a1e"], [1, "#121316"]], [0, 0, 1, 1]);
 gradient("flex", [[0, "#1c1a18"], [0.5, "#38322a"], [1, "#1a1816"]], [0, 0, 1, 0]);
@@ -129,6 +132,7 @@ gradient("body", [[0, "#dcc29b"], [0.45, "#b9966a"], [1, "#8d6c46"]]);
 gradient("tin", [[0, "#fbfcfd"], [0.5, "#b4b9c2"], [1, "#7e848f"]]);
 gradient("sheen", [[0, "#fff", 0.34], [0.32, "#fff", 0.05], [0.5, "#fff", 0.16], [0.56, "#fff", 0], [1, "#fff", 0]], [0, 0, 1, 1]);
 gradient("window", [[0, "#fff", 0.95], [1, "#cfe2ff", 0.25]], [0, 0, 1, 1]);
+gradient("plate", [[0, "#34363c"], [0.35, "#22242a"], [0.62, "#2a2c32"], [1, "#17181d"]], [0, 0, 1, 1]);
 radial("glassDeep", [[0, "#1c2a5e"], [0.35, "#0d1533"], [0.7, "#060914"], [1, "#020306"]], { cx: 0.46, cy: 0.42, r: 0.62 });
 radial("screwHead", [[0, "#fafbfc"], [0.5, "#c2c6cd"], [0.85, "#8b909a"], [1, "#5d626c"]], { cx: 0.36, cy: 0.3, r: 0.8 });
 radial("led", [[0, "#fffdf2"], [0.45, "#ffe9a6"], [0.8, "#e9bd5b"], [1, "#a97c2b"]]);
@@ -163,33 +167,14 @@ const screw = (x, y, size = 1) => `<use href="#s" transform="translate(${n(x)} $
 
 const out = [];
 
-/* ------------------------------------------------------------------ the frame */
+/* ------------------------------------------------------------------ the tray inside the frame */
 
 const wide = 71.92 * MM;
 const side = (W - wide) / 2;
 const R = 164;
-const frame = box(side, 0, wide, H, R);
 const step = (by) => box(side + by, by, wide - by * 2, H - by * 2, n(R - by));
 
-// Side keys, where the model has them. Seen from behind, so the front's right side is on the left.
-const key = (left, top, low) => {
-  const [y, h] = [(75.01 - top) * MM, (top - low) * MM];
-  const x = left ? 0 : W - 16;
-  return [rect(x, y, 16, h, 5, { fill: "url(#steelCool)", filter: "url(#edge)" }), rect(left ? 1 : W - 2.6, y + 5, 1.6, h - 10, 0.8, { fill: "#fff", opacity: 0.6 })];
-};
-out.push(key(true, 31, 15), key(true, -25.3, -40.6), key(false, 46, 40), key(false, 33.5, 22.5), key(false, 19.2, 8.2));
-
 out.push(
-  shape(frame, { fill: "url(#titanium)" }),
-  shape(frame, { fill: "url(#titaniumDown)" }),
-  brushed(frame, 0.13, true),
-  // The polished chamfer, inside and out
-  shape(step(1.2), { fill: "none", stroke: "#fff", "stroke-opacity": 0.85, "stroke-width": 1.8 }),
-  shape(step(4), { fill: "none", stroke: "#6d727d", "stroke-opacity": 0.5, "stroke-width": 1.4 }),
-  // Antenna breaks: moulded plastic, a hair below the metal
-  ...[[side, 214, 24, 9], [W - side - 24, 214, 24, 9], [side, H - 226, 24, 9], [W - side - 24, H - 226, 24, 9], [184, 0, 9, 24], [W - 193, 0, 9, 24], [184, H - 24, 9, 24], [W - 193, H - 24, 9, 24]].map(
-    ([x, y, w, h]) => [rect(x, y, w, h, 0, { fill: "#8a8f9a" }), rect(x, y, w > h ? w : 1.2, w > h ? 1.2 : h, 0, { fill: "#4f545f", opacity: 0.7 })],
-  ),
   // The step down to where the glass was glued
   shape(step(23), { fill: "#14161b" }),
   shape(step(24.5), { fill: "url(#lip)", filter: "url(#edge)" }),
@@ -247,7 +232,7 @@ bus(12, 9, (o) => ({ d: `M${n(cx - half)} ${n(cy + 44 + o)}H${n(236 - o)}L${n(19
 bus(9, 9, (o) => ({ d: `M${n(640 + o)} 548V${n(420 + o)}L${n(666 + o)} ${n(394 + o)}V${n(130 + o)}`, end: [666 + o, 130 + o] }));
 onBoard.push(
   line(traces.join(""), { stroke: "#000", "stroke-width": 3, "stroke-opacity": 0.35, transform: "translate(.6 1.2)", "stroke-linejoin": "round" }),
-  line(traces.join(""), { stroke: "#4a62a8", "stroke-width": 2.1, "stroke-opacity": 0.5, "stroke-linejoin": "round" }),
+  line(traces.join(""), { stroke: "#50618f", "stroke-width": 2, "stroke-opacity": 0.42, "stroke-linejoin": "round" }),
 );
 const via = (x, y) => [circle(x, y, 3.3, { fill: "url(#gold)" }), circle(x, y, 1.3, { fill: "#07080c" })];
 onBoard.push(vias.map(([x, y]) => via(x, y)));
@@ -361,55 +346,21 @@ out.push(can(720, 896, 138, 138, { holes: [7, 7] }));
 
 /* ------------------------------------------------------------------ cameras */
 
+/** The steel can each lens sits in. The lens itself comes with the frame's photograph. */
 const camera = (x, y) => {
-  const [r, s] = [100, 103];
+  const [r, s] = [109.5, 105];
   const plate = box(x - s, y - s, s * 2, s * 2, 34);
-  const id = `lens${Math.round(x)}${Math.round(y)}`;
-  defs.push(`<clipPath id="${id}"><circle cx="${n(x)}" cy="${n(y)}" r="63"/></clipPath>`);
-  const arc = (radius, from, to) => {
-    const p = (a) => `${n(x + Math.cos(a) * radius)} ${n(y + Math.sin(a) * radius)}`;
-    return `M${p(from)}A${radius} ${radius} 0 0 1 ${p(to)}`;
-  };
   return [
     shadow(plate, { by: 12, blur: 14, opacity: 0.8 }),
     shape(plate, { fill: "url(#graphite)", filter: "url(#thick)" }),
     brushed(plate, 0.22),
     [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => [
-      circle(x + a * (s - 17), y + b * (s - 17), 6.4, { fill: "#101115" }),
-      circle(x + a * (s - 17) + 0.6, y + b * (s - 17) + 0.9, 6.4, { fill: "none", stroke: "#fff", "stroke-opacity": 0.35, "stroke-width": 0.8 }),
+      circle(x + a * (s - 15), y + b * (s - 15), 5.6, { fill: "#101115" }),
+      circle(x + a * (s - 15) + 0.6, y + b * (s - 15) + 0.9, 5.6, { fill: "none", stroke: "#fff", "stroke-opacity": 0.35, "stroke-width": 0.8 }),
     ]),
-    // The ring stands proud of the plate
-    circle(x + 3, y + 6, r, { fill: "#000", opacity: 0.7, filter: "url(#soft3)" }),
-    spun(x, y, 84, r * 0.985, { dark: 92, light: 250 }),
-    circle(x, y, r * 0.975, { fill: "none", stroke: "#fff", "stroke-opacity": 0.75, "stroke-width": 1.2 }),
-    circle(x, y, 85, { fill: "none", stroke: "#2a2c33", "stroke-width": 2.2 }),
-    // The barrel goes down in fine steps. Its far wall catches the light, not the near one.
-    circle(x, y, 84, { fill: "#0b0c0f" }),
-    Array.from({ length: 7 }, (_, i) => [
-      circle(x, y, 82.5 - i * 2.9, { fill: "none", stroke: i % 2 ? "#050608" : "#1d1f25", "stroke-width": 2.9 }),
-      line(arc(82.5 - i * 2.9, 0.1, 1.5), { stroke: "#7d8391", "stroke-opacity": 0.42 - i * 0.04, "stroke-width": 1 }),
-    ]),
-    spun(x, y, 60.5, 64.5, { dark: 34, light: 150, start: 2.4 }),
-    circle(x, y, 61, { fill: "url(#glassDeep)" }),
-    group(
-      [
-        // Colours of the coating: they lie as wide, blurred fields, not as lines
-        `<ellipse cx="${n(x + 21)}" cy="${n(y + 27)}" rx="35" ry="24" transform="rotate(-38 ${n(x + 21)} ${n(y + 27)})" fill="#6a3fd0" opacity=".5" filter="url(#soft7)"/>`,
-        `<ellipse cx="${n(x - 22)}" cy="${n(y - 20)}" rx="34" ry="20" transform="rotate(-42 ${n(x - 22)} ${n(y - 20)})" fill="#2f8fe0" opacity=".55" filter="url(#soft7)"/>`,
-        `<ellipse cx="${n(x + 5)}" cy="${n(y + 46)}" rx="24" ry="7" fill="#25b99a" opacity=".5" filter="url(#soft3)"/>`,
-        circle(x, y, 45, { fill: "none", stroke: "#86a4ff", "stroke-opacity": 0.28, "stroke-width": 1.2 }),
-        circle(x, y, 36, { fill: "none", stroke: "#000", "stroke-opacity": 0.75, "stroke-width": 5 }),
-        line(arc(33.6, 0.2, 2), { stroke: "#a8b9ff", "stroke-opacity": 0.5, "stroke-width": 1.2 }),
-        circle(x, y, 25, { fill: "#04050a" }),
-        circle(x, y, 24.5, { fill: "none", stroke: "#4659a8", "stroke-opacity": 0.75, "stroke-width": 1.3 }),
-        circle(x, y, 14, { fill: "#010102" }),
-        // The softbox, mirrored in the front element, and once more, small, in the one behind
-        shape(`M${n(x - 45)} ${n(y - 10)}C${n(x - 43)} ${n(y - 28)} ${n(x - 28)} ${n(y - 43)} ${n(x - 10)} ${n(y - 45)}L${n(x - 13)} ${n(y - 30)}C${n(x - 22)} ${n(y - 27)} ${n(x - 28)} ${n(y - 20)} ${n(x - 31)} ${n(y - 12)}Z`, { fill: "url(#window)", opacity: 0.72, filter: "url(#soft1)" }),
-        `<ellipse cx="${n(x + 15)}" cy="${n(y + 17)}" rx="6.4" ry="4.4" transform="rotate(-45 ${n(x + 15)} ${n(y + 17)})" fill="#e4eeff" opacity=".78" filter="url(#soft1)"/>`,
-      ],
-      { "clip-path": `url(#${id})` },
-    ),
-    line(arc(59.6, 3.35, 4.6), { stroke: "#fff", "stroke-opacity": 0.6, "stroke-width": 1.1 }),
+    // The ring stands proud of the can and throws its shadow to the lower right
+    circle(x + 6, y + 11, r, { fill: "#000", opacity: 0.55, filter: "url(#soft7)" }),
+    circle(x + 1.5, y + 3, r, { fill: "#000", opacity: 0.8, filter: "url(#soft1)" }),
   ];
 };
 const lens = (mmX, mmY) => camera((36.43 - mmX) * MM, (75.01 - mmY) * MM);
@@ -585,19 +536,27 @@ for (const x of [150, 180, 210, 240, 270, 300]) {
   for (const at of [x, W - x]) out.push(circle(at, 1918, 7.4, { fill: "#050608" }), circle(at + 0.4, 1919.2, 7.4, { fill: "none", stroke: "#fff", "stroke-opacity": 0.32, "stroke-width": 1 }));
 }
 
-/* ------------------------------------------------------------------ the bay for the call buttons */
+/* ------------------------------------------------------------------ the plate with the call line */
 
 {
-  // Where the battery and the display plug in. The page lays its two buttons on this bracket.
+  // It covers the plugs of battery and display. The page cuts its line of text into it, so it stays bare here.
   const { x, y, width, height } = hero.call;
   const [w, h] = [width * W, height * H];
   const [left, top] = [x * W - w / 2, y * H - h / 2];
-  const d = box(left - 40, top - 10, w + 80, h + 20, 20);
+  const d = `${box(left, top, w, h, 15)}`;
+  const inner = box(left + 5, top + 5, w - 10, h - 10, 11);
   out.push(
-    plug(left + 60, top - 30, 120, 28), plug(left + w - 180, top - 30, 120, 28), ribbon(left + 90, top + h - 6, 62, 40, 9), ribbon(left + w - 152, top + h - 6, 62, 40, 9),
-    shadow(d, { by: 11, blur: 14, opacity: 0.8 }), shape(d, { fill: "url(#steelCool)", filter: "url(#raised)" }), brushed(d, 0.42),
-    shape(box(left - 5, top - 5, w + 10, h + 10, 16), { fill: "#0b0c10" }), shape(box(left - 5, top - 5, w + 10, h + 10, 16), { fill: "none", stroke: "#fff", "stroke-opacity": 0.6, "stroke-width": 1.2, transform: "translate(.6 1.5)" }),
-    screw(left - 22, top + h / 2, 1.05), screw(left + w + 22, top + h / 2, 1.05),
+    plug(left + 60, top - 18, 120, 28), plug(left + w - 180, top - 18, 120, 28), ribbon(left + 90, top + h - 8, 62, 44, 9), ribbon(left + w - 152, top + h - 8, 62, 44, 9),
+    shadow(d, { by: 10, blur: 14, opacity: 0.8 }),
+    shape(d, { fill: "url(#plate)", filter: "url(#raised)" }),
+    brushed(d, 0.16),
+    grained(d, 0.06, 0.2),
+    // A pressed line runs round it, a hair inside the edge
+    shape(inner, { fill: "none", stroke: "#000", "stroke-opacity": 0.55, "stroke-width": 1.5 }),
+    shape(inner, { fill: "none", stroke: "#fff", "stroke-opacity": 0.13, "stroke-width": 1, transform: "translate(.6 1.3)" }),
+    screw(left + 28, top + h / 2, 0.96), screw(left + w - 28, top + h / 2, 0.96),
+    // Silkscreen marks at both ends, as beside a connector on a real board
+    [[left + 54, 1], [left + w - 54, -1]].map(([at, to]) => line(`M${n(at + to * 9)} ${n(top + 24)}H${n(at)}V${n(top + h - 24)}H${n(at + to * 9)}`, { stroke: "#b9bcc4", "stroke-opacity": 0.42, "stroke-width": 1.7 })),
   );
 }
 
@@ -615,10 +574,67 @@ out.push(
 radial("room", [[0, "#fff", 0.16], [0.6, "#fff", 0.03], [1, "#000", 0.16]], { cx: 0.24, cy: 0.1, r: 1.05 });
 out.push(shape(step(39), { fill: "url(#room)" }));
 
-const svg =
-  `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${W} ${H}" width="${W * SCALE}" height="${H * SCALE}"><defs>${defs.join("")}</defs>${out.flat(9).filter(Boolean).join("")}</svg>\n`;
-const target = path.join(root, files.drawing);
-await mkdir(path.dirname(target), { recursive: true });
-const info = await sharp(Buffer.from(svg), { unlimited: true }).webp({ quality: 90, alphaQuality: 100, effort: 5, smartSubsample: true }).toFile(target);
+const page = (width, height, body, more = "") =>
+  `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${width} ${height}" width="${width * SCALE}" height="${height * SCALE}"><defs>${defs.join("")}${more}</defs>${body}</svg>\n`;
+const picture = (svg) => sharp(Buffer.from(svg), { unlimited: true });
+
+/* ------------------------------------------------------------------ the processor's face */
+
+/**
+ * Bare silicon, ground to a dull gunmetal, with the shop's logo etched into it by laser: no ink and
+ * no colour. The etched parts are only a little darker and rougher, their upper wall lies in
+ * shadow and their lower one catches the light.
+ */
+const DIE = half * 2;
+const face = `M0 0H${DIE}V${DIE}H0Z`;
+gradient("silicon", [[0, "#8b8e95"], [0.3, "#6f7279"], [0.52, "#7d8087"], [0.78, "#5e6168"], [1, "#6b6e75"]], [0, 0, 1, 1]);
+gradient("etched", [[0, "#3a3c42"], [1, "#4a4d54"]], [0, 0, 1, 1]);
+noise("dieLight", ".02 .9", 1, 2.2, -1.06, 2, 7);
+noise("dieDark", ".016 .8", 0, 2.4, -1.12, 2, 17);
+filter(
+  "etch",
+  // The shadow of the upper wall falls inside the cut
+  `<feOffset in="SourceAlpha" dx="5" dy="9" result="moved"/><feGaussianBlur in="moved" stdDeviation="5" result="soft"/>` +
+    `<feComposite in="SourceAlpha" in2="soft" operator="out" result="wall"/><feFlood flood-color="#000" flood-opacity=".6"/><feComposite in2="wall" operator="in" result="dark"/>` +
+    `<feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="dark"/></feMerge>`,
+  4,
+);
+/** The circuit under the surface, only just visible: blocks of memory and cores. */
+const blocks = [
+  [16, 16, 96, 60], [120, 16, 60, 60], [188, 16, 146, 60], [16, 84, 40, 88], [294, 84, 40, 120], [16, 180, 40, 90], [294, 212, 40, 58], [16, 278, 130, 56], [154, 278, 84, 56], [246, 278, 88, 56], [64, 84, 222, 186],
+].map(([x, y, w, h]) => rect((x * DIE) / 350, (y * DIE) / 350, (w * DIE) / 350, (h * DIE) / 350, 2, { fill: "none", stroke: "#fff", "stroke-opacity": 0.075, "stroke-width": 0.8 }));
+const [, , logoSize] = LOGO_VIEWBOX.split(" ").map(Number);
+const size = DIE * 0.74;
+const mark74 = Object.entries(logoPaths).filter(([name]) => !name.startsWith("arc")).map(([, d]) => d).join("");
+const logoAt = (dx, dy) => `translate(${n((DIE - size) / 2 + dx)} ${n((DIE - size) / 2 + dy)}) scale(${(size / logoSize).toFixed(5)})`;
+radial("dieRoom", [[0, "#fff", 0.2], [0.55, "#fff", 0.02], [1, "#000", 0.24]], { cx: 0.26, cy: 0.16, r: 1.05 });
+const die = [
+  shape(face, { fill: "url(#silicon)" }),
+  shape(face, { filter: "url(#dieLight)", opacity: 0.2 }),
+  shape(face, { filter: "url(#dieDark)", opacity: 0.24 }),
+  shape(face, { filter: "url(#grainDark)", opacity: 0.16 }),
+  ...blocks,
+  `<path d="${mark74}" fill-rule="evenodd" transform="${logoAt(0.7, 1.5)}" fill="#fff" fill-opacity=".34"/>`,
+  `<path d="${mark74}" fill-rule="evenodd" transform="${logoAt(0, 0)}" fill="url(#etched)" fill-opacity=".9" filter="url(#etch)"/>`,
+  circle(21, 21, 3.4, { fill: "#3f4147" }), circle(21.4, 21.9, 3.4, { fill: "none", stroke: "#fff", "stroke-opacity": 0.35, "stroke-width": 0.7 }),
+  shape(face, { fill: "url(#dieRoom)" }),
+  rect(0.6, 0.6, DIE - 1.2, DIE - 1.2, DIE * 0.13, { fill: "none", stroke: "#fff", "stroke-opacity": 0.22, "stroke-width": 1.2 }),
+].join("");
+
+/* ------------------------------------------------------------------ baking */
+
+const frame = await readFile(path.join(root, files.frame)).catch(() => {
+  throw new Error(`${files.frame} is missing. Run \`npm run sync-assets\` to photograph it from the 3D phone.`);
+});
+const svg = page(W, H, out.flat(9).filter(Boolean).join(""));
+const [inside, faceOfDie] = await Promise.all([picture(svg).png().toBuffer(), picture(page(DIE, DIE, die)).webp({ quality: 88, effort: 6 }).toBuffer()]);
+const phone = await sharp(inside).composite([{ input: frame }]).webp({ quality: 90, alphaQuality: 100, effort: 5, smartSubsample: true }).toBuffer({ resolveWithObject: true });
+await mkdir(path.dirname(path.join(root, files.drawing)), { recursive: true });
+await Promise.all([writeFile(path.join(root, files.drawing), phone.data), writeFile(path.join(root, files.die), faceOfDie)]);
+// verify.mjs reads here that the hero shows today's 3D phone, not an older one.
+const record = await readRecord();
+record.hero = { frameSha256: checksum(frame), drawing: checksum(phone.data), die: checksum(faceOfDie) };
+await writeRecord(record);
 if (process.argv.includes("--svg")) await writeFile(process.argv[process.argv.indexOf("--svg") + 1], svg);
-console.log(`${files.drawing}  ${info.width}x${info.height}  ${(info.size / 1024).toFixed(0)} KB, from ${(svg.length / 1024).toFixed(0)} KB of SVG`);
+console.log(`${files.drawing}  ${phone.info.width}x${phone.info.height}  ${(phone.data.length / 1024).toFixed(0)} KB, from ${(svg.length / 1024).toFixed(0)} KB of SVG and ${files.frame}`);
+console.log(`${files.die}  ${Math.round(DIE * SCALE)} px  ${(faceOfDie.length / 1024).toFixed(0)} KB`);

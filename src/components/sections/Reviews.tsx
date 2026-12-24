@@ -3,6 +3,7 @@
 import { type KeyboardEvent, type PointerEvent, useRef, useState } from "react";
 import { googleRating, reviews } from "@/content/reviews";
 import { links } from "@/content/site";
+import { capture, readIntent } from "@/lib/intent";
 import styles from "./Reviews.module.css";
 
 const COUNT = reviews.length;
@@ -24,6 +25,8 @@ export function Reviews() {
   const [top, setTop] = useState(0);
   const stack = useRef<HTMLUListElement>(null);
   const hand = useRef<{ x: number; at: number; time: number; pace: number } | null>(null);
+  /** A finger on the card that has not said yet whether it scrolls or throws. */
+  const asking = useRef<{ id: number; x: number; y: number } | null>(null);
 
   const card = (index: number) => stack.current!.children[index] as HTMLElement;
   const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -64,15 +67,27 @@ export function Reviews() {
     setTop(index);
   };
 
-  const onDown = (event: PointerEvent<HTMLUListElement>) => {
-    if (event.button || !card(top).contains(event.target as Node)) return;
-    event.currentTarget.setPointerCapture(event.pointerId);
+  const take = (event: PointerEvent<HTMLUListElement>) => {
+    capture(event.currentTarget, event.pointerId);
     hand.current = { x: event.clientX, at: 0, time: performance.now(), pace: 0 };
     card(top).dataset.held = "true";
   };
+  const onDown = (event: PointerEvent<HTMLUListElement>) => {
+    if (event.button || !event.isPrimary || !card(top).contains(event.target as Node)) return;
+    if (event.pointerType === "mouse") take(event);
+    else asking.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+  };
   const onMove = (event: PointerEvent<HTMLUListElement>) => {
+    const start = asking.current;
+    if (start?.id === event.pointerId) {
+      const intent = readIntent(event.clientX - start.x, event.clientY - start.y);
+      if (intent === "wait") return;
+      asking.current = null;
+      if (intent === "drag") take(event);
+      return;
+    }
     const now = hand.current;
-    if (!now) return;
+    if (!now || !event.isPrimary) return;
     const time = performance.now();
     const at = event.clientX - now.x;
     now.pace = now.pace * 0.6 + ((at - now.at) / Math.max(8, time - now.time)) * 1000 * 0.4;
@@ -81,20 +96,29 @@ export function Reviews() {
     card(top).style.transform = thrown(at);
     pull(at);
   };
-  const onUp = () => {
+  /** Lets go of the card, and says how it was moving. */
+  const release = () => {
     const now = hand.current;
+    asking.current = hand.current = null;
+    if (now) delete card(top).dataset.held;
+    return now;
+  };
+  const back = () => {
+    card(top).style.transform = "";
+    pull(0);
+  };
+  const onUp = () => {
+    const now = release();
     if (!now) return;
-    hand.current = null;
-    const element = card(top);
-    delete element.dataset.held;
     // A pause before letting go means "leave it here".
     const pace = performance.now() - now.time > 90 ? 0 : now.pace;
     const reach = now.at + pace * 0.18;
     if (Math.abs(reach) > FAR) next(reach > 0 ? 1 : -1, now.at, pace);
-    else {
-      element.style.transform = "";
-      pull(0);
-    }
+    else back();
+  };
+  /** The browser took the finger back, to scroll. That never throws a card. */
+  const onCancel = () => {
+    if (release()) back();
   };
   const onKey = (event: KeyboardEvent) => {
     if (event.key === "ArrowRight") next();
@@ -123,7 +147,7 @@ export function Reviews() {
       </div>
 
       <div className={styles.deck} role="group" aria-roledescription="carusel" aria-label="Recenzii Google" tabIndex={0} onKeyDown={onKey}>
-        <ul ref={stack} className={styles.stack} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
+        <ul ref={stack} className={styles.stack} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onCancel}>
           {reviews.map(({ author, stars, text }, i) => {
             const place = wrap(i - top);
             return (

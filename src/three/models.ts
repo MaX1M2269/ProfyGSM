@@ -5,12 +5,12 @@ import { synced } from "./models.generated.ts";
  * How each 3D model stands on the page. The files themselves come from raw_GSM:
  * drop a new .glb there, run `npm run sync-assets`, and models.generated.ts follows.
  * Nothing has to change here unless a new model should be shown larger or at another angle.
+ * The phone, the laptop and the console are rebuilt on the way, by scripts/models/*.py.
  *
  * What a model needs
  *   - Faces +Z, stands on Y = 0. Any scale: it is fitted to `size` here.
  *   - 150 to 650 KB is the target. `npm run verify` warns above 750 KB and fails above 1.2 MB.
- *   - A display whose mesh or material is named "screen" can be drawn on by the site. The
- *     payment terminal uses this to show the chosen service.
+ *   - A display whose mesh or material is named "screen" can be drawn on by the site.
  *
  * If a file is missing or broken the generated model stays, and the browser console says why.
  */
@@ -33,7 +33,6 @@ const poses: Record<ModelSlot, Pose> = {
   desktop: { fit: "height", size: 2.45, yaw: 52 },
   audio: { fit: "height", size: 2.2, yaw: 24 },
   "apple-tv": { fit: "width", size: 1.75, yaw: -20 },
-  "payment-terminal": { fit: "height", size: 3.3, yaw: -24 },
 };
 
 export type ModelEntry = Pose & { glb: string | null };

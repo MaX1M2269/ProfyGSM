@@ -16,7 +16,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import sharp from "sharp";
-import { CLIP_OUT, CLIP_RAW, clipBudget, clips, filmPoster } from "./assets.config.mjs";
+import { CLIP_OUT, CLIP_RAW, clipBudget, clips, filmPoster, smallClip, smallOutput } from "./assets.config.mjs";
 
 const run = promisify(execFile);
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -42,14 +42,14 @@ export async function findClips() {
  * The clips come tagged with the older SD colour matrix. Browsers guess differently about
  * that at this size, so the pixels are converted and the result is labelled as what it is.
  */
-const settings = ({ crop, quality }) => [
+const settings = ({ crop, quality }, share = 1) => [
   "-an", "-map_metadata", "-1",
   "-vf", [
     crop && `crop=${crop.width}:${crop.height}:${crop.left}:${crop.top}`,
-    "scale=in_color_matrix=smpte170m:out_color_matrix=bt709:in_range=tv:out_range=tv:flags=lanczos+accurate_rnd",
+    `scale=${share < 1 ? `iw*${share.toFixed(6)}:-2:` : ""}in_color_matrix=smpte170m:out_color_matrix=bt709:in_range=tv:out_range=tv:flags=lanczos+accurate_rnd`,
     "format=yuv420p",
   ].filter(Boolean).join(","),
-  "-c:v", "libx264", "-preset", "veryslow", "-tune", "film", "-profile:v", "high", "-crf", String(quality),
+  "-c:v", "libx264", "-preset", "veryslow", "-tune", "film", "-profile:v", "high", "-crf", String(share < 1 ? quality + smallClip.softer : quality),
   "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
   "-movflags", "+faststart",
 ];
@@ -79,6 +79,22 @@ export async function syncClips() {
   }
   await mkdir(at(CLIP_OUT), { recursive: true });
 
+  /** The phone's copy of a clip. Without ffmpeg there is none, and phones play the large one. */
+  const makeSmall = async (clip, source, sourceSha256, old) => {
+    const name = smallOutput(clip.output);
+    const target = at(CLIP_OUT, name);
+    const recipe = checksum(settings(clip, smallClip.share).join(" ")).slice(0, 12);
+    const kept = old?.small && old.sourceSha256 === sourceSha256 && (old.small.recipe === recipe || !ffmpeg) && existsSync(target) && checksum(await readFile(target)) === old.small.sha256;
+    if (kept) return old.small;
+    if (!ffmpeg) return null;
+    await run("ffmpeg", ["-hide_banner", "-loglevel", "error", "-nostdin", "-y", "-i", at(source), ...settings(clip, smallClip.share), target]);
+    const data = await readFile(target);
+    const { width, height } = await probe(target);
+    const kb = data.length / 1024;
+    console.log(`encoded ${source} -> ${name}  ${width}x${height}  ${kb.toFixed(0)} KB${kb > clipBudget.small ? `  WARN above ${clipBudget.small} KB` : ""}`);
+    return { url: `/${path.posix.join(...CLIP_OUT.split("/").slice(1), name)}?v=${checksum(data).slice(0, 10)}`, width, height, bytes: data.length, sha256: checksum(data), recipe };
+  };
+
   let fresh = false;
   const make = async (clip) => {
     const source = found[clip.id][0];
@@ -90,7 +106,7 @@ export async function syncClips() {
       old && old.sourceSha256 === sourceSha256 && (old.recipe === recipe || !ffmpeg) && existsSync(target) && checksum(await readFile(target)) === old.sha256;
     if (kept) {
       console.log(`same    ${source} -> ${clip.output}`);
-      return { ...old, source, focus: old.recipe === "copy" ? clip.focus.whole : clip.focus.web };
+      return { ...old, source, focus: old.recipe === "copy" ? clip.focus.whole : clip.focus.web, small: await makeSmall(clip, source, sourceSha256, old) };
     }
     fresh = true;
     if (ffmpeg) await run("ffmpeg", ["-hide_banner", "-loglevel", "error", "-nostdin", "-y", "-i", at(source), ...settings(clip), target]);
@@ -112,6 +128,7 @@ export async function syncClips() {
       source,
       sourceSha256,
       recipe: ffmpeg ? recipe : "copy",
+      small: await makeSmall(clip, source, sourceSha256, old),
     };
   };
   // Side by side: they are short, and none needs another.
@@ -148,7 +165,7 @@ export async function syncClips() {
   }
 
   // This folder only holds copies, so whatever is no longer listed leaves.
-  const listed = new Set(clips.map(({ output }) => output));
+  const listed = new Set(clips.flatMap(({ output }) => [output, smallOutput(output)]));
   for (const file of await readdir(at(CLIP_OUT))) if (!listed.has(file) && /\.(mp4|webm|mov|m4v)$/i.test(file)) await rm(at(CLIP_OUT, file));
 
   await writeFile(
@@ -156,7 +173,8 @@ export async function syncClips() {
     `/* Written by \`npm run sync-assets\` from the .mp4 files in ${CLIP_RAW}. Do not edit by hand. */\n\n` +
       `export type Clip = {\n  id: string;\n  /** The hash changes with the file, so a new clip is never hidden by a cached one. */\n  url: string;\n` +
       `  width: number;\n  height: number;\n  seconds: number;\n  /** Which part stays in view when the frame is wider or taller than the clip. */\n  focus: string;\n  bytes: number;\n  sha256: string;\n` +
-      `  source: string;\n  /** Of the original this copy was encoded from. The copy itself is never identical to it. */\n  sourceSha256: string;\n  recipe: string;\n};\n\n` +
+      `  source: string;\n  /** Of the original this copy was encoded from. The copy itself is never identical to it. */\n  sourceSha256: string;\n  recipe: string;\n` +
+      `  /** The same clip with 720 lines, for phones, from the same original. */\n  small: { url: string; width: number; height: number; bytes: number; sha256: string; recipe: string } | null;\n};\n\n` +
       `/** In the order they play. */\nexport const clips: Clip[] = ${JSON.stringify(entries, null, 2)};\n\n` +
       `/** The first frame of the first clip. */\nexport const poster = ${JSON.stringify(still, null, 2)};\n`,
   );

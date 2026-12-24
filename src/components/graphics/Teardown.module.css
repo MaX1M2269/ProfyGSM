@@ -15,7 +15,7 @@
   position: absolute;
   top: 50%;
   left: 50%;
-  background: linear-gradient(90deg, #717889, #b3b8c4 12%, #c5c9d3 40%, #adb2bf 70%, #8f95a5 92%, #717889);
+  background: linear-gradient(90deg, #0d0d0f 5%, #6a2b3a 7%, #4e1426 15%, #4d1325 82%, #451324);
 }
 
 /* Side button, camera control and antenna breaks, where the 3D phone has them. */
@@ -25,135 +25,106 @@
   left: 34%;
   width: 32%;
   border-radius: 99px;
-  box-shadow: 0 0 0 1px rgb(33 39 86 / 0.3);
+  box-shadow: 0 0 0 1px rgb(20 4 9 / 0.75);
   content: "";
 }
 
 .edge[data-main="true"]::before {
   top: 25.3%;
   height: 12.8%;
-  background: #a9afbc;
+  background: #5b2035;
 }
 
 .edge[data-main="true"]::after {
   top: 70.4%;
   height: 12.2%;
-  background: #6d7488;
+  background: #3c1220;
 }
 
-/* Flat navy, exactly as the intro leaves it, set into the steel ring of the picture. */
+/* Bare silicon with the logo etched into it, set into the steel ring of the picture. The intro ends on the same file. */
 .chip {
   --tile: calc(var(--phone-width) * var(--chip-size));
   position: absolute;
   top: calc(var(--chip-y) * 100%);
   left: calc(var(--chip-x) * 100%);
-  display: grid;
-  place-items: center;
   width: var(--tile);
   height: var(--tile);
   margin: calc(var(--tile) / -2) 0 0 calc(var(--tile) / -2);
   border-radius: 13%;
-  background: var(--navy);
-  box-shadow:
-    inset 0 0 0 calc(var(--tile) * 0.006) rgb(255 255 255 / 0.16),
-    0 0 0 calc(var(--tile) * 0.008) #0a0c18;
+  background: #70737a 0 0 / 100% 100% no-repeat;
 }
 
-.logo {
-  width: 74%;
-  height: 74%;
-}
-
-/* ---- Two steel keys in the bay under the processor. Everything is measured from the phone. */
-.calls {
+/* ---- The call line, cut into the dark plate under the processor. Everything is measured from the phone. */
+.call {
   --unit: calc(var(--phone) / 1000);
   position: absolute;
   display: grid;
-  grid-template-columns: 1.18fr 1fr;
-  gap: calc(var(--unit) * 3);
-  border-radius: calc(var(--unit) * 6);
-  background: #0b0c10;
-  box-shadow: 0 0 0 calc(var(--unit) * 2.4) #0b0c10;
-}
-
-.calls a {
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  gap: 0.42em;
-  align-items: center;
-  justify-content: center;
-  border-radius: calc(var(--unit) * 5);
-  background: linear-gradient(168deg, #f7f8fa, #d3d7dd 42%, #e6e8ec 58%, #bcc1ca);
-  box-shadow:
-    inset 0 calc(var(--unit) * 1) 0 rgb(255 255 255 / 0.95),
-    inset 0 calc(var(--unit) * -1.6) calc(var(--unit) * 1) rgb(33 39 86 / 0.24),
-    0 calc(var(--unit) * 1.4) calc(var(--unit) * 2) rgb(0 0 0 / 0.8);
-  color: var(--navy);
-  font-size: max(0.625rem, calc(var(--unit) * 18.5));
-  font-weight: 800;
-  letter-spacing: 0.035em;
+  place-items: center;
+  color: #bfc2ca;
+  font-size: max(0.625rem, calc(var(--unit) * 22));
+  font-weight: 700;
+  letter-spacing: 0.115em;
   line-height: 1;
   text-decoration: none;
   text-transform: uppercase;
   white-space: nowrap;
 }
 
+/* Held in the hand the phone is drawn smaller, so the line fills more of its plate. */
+@media (max-width: 640px) and (orientation: portrait) {
+  .call {
+    font-size: calc(var(--unit) * 26);
+  }
+}
+
+/* The upper edge of each cut lies in shadow, the lower one catches the light. */
+.call span {
+  position: relative;
+  /* The last letter carries its spacing too. */
+  margin-right: -0.115em;
+  text-shadow:
+    0 -0.06em 0.02em rgb(0 0 0 / 0.95),
+    0 0.055em 0 rgb(255 255 255 / 0.2);
+}
+
+/* The same words, lit from within. A layer of its own, so only its opacity ever changes. */
+.call span::after {
+  position: absolute;
+  inset: 0;
+  color: #fff;
+  text-shadow:
+    0 0 0.45em rgb(196 226 255 / 0.9),
+    0 0 1.3em rgb(0 160 225 / 0.85);
+  opacity: 0;
+  content: attr(data-glow);
+}
+
 /* A finger gets at least 44px, however small the phone is drawn. */
-.calls a::after {
+.call::after {
   position: absolute;
   inset: min(0px, (100% - 2.75rem) / 2) 0;
   content: "";
 }
 
-/* The highlight is a layer of its own under the words, so only its opacity ever changes. */
-.calls a::before {
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  border-radius: inherit;
-  background: linear-gradient(168deg, #fff, #eef0f3);
-  box-shadow: inset 0 0 0 max(1.5px, calc(var(--unit) * 2)) var(--blue);
-  opacity: 0;
-  content: "";
-}
-
-.calls svg {
-  width: 1.05em;
-  height: 1.05em;
-  fill: currentcolor;
-}
-
-.calls a:focus-visible {
-  z-index: 1;
-  outline: 3px solid var(--yellow);
-  outline-offset: 2px;
-}
-
-.calls a:focus-visible::before {
+.call:is(:focus-visible, :active) span::after {
   opacity: 1;
 }
 
-.calls a:active {
-  background: linear-gradient(168deg, #cfd3da, #dfe2e7);
+.call:focus-visible {
+  border-radius: calc(var(--unit) * 7);
+  outline: 2px solid #fff;
+  outline-offset: calc(var(--unit) * -5);
 }
 
 @media (hover: hover) {
-  .calls a:hover::before {
+  .call:hover span::after {
     opacity: 1;
   }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .calls a::before {
-    transition: opacity 160ms linear;
-  }
-}
-
-/* The handset leaves first where the keys are narrow. */
-@media (max-width: 640px) {
-  .calls svg {
-    display: none;
+  .call span::after {
+    transition: opacity 220ms linear;
   }
 }
 

@@ -1,11 +1,15 @@
 /**
  * Strict checks that need no browser. Run `npm run build` first for the JS report.
- *   - the original photos and clips are byte-for-byte unchanged
+ *   - every original in raw_GSM and raw_site, 3D models included, is byte-for-byte unchanged
  *   - every image on the site comes from raw_GSM or from profygsm.ro (no stock, nothing remote)
- *   - every .glb in raw_GSM is on the site, copied byte for byte, small enough and readable
+ *   - 3D models are copied byte for byte, or, for the phone, the laptop and the console, rebuilt
+ *     from today's original by today's script, at most 750 KB, standing on the ground
+ *   - exactly one 3D canvas on the whole page, in Reparăm
+ *   - the hero shows today's 3D phone, and its one call line dials the shop
  *   - video lives in Povestea magazinului alone: the three clips of the shop, each encoded from
- *     the original on record, muted, fetched late and paused off screen
- *   - Decodări, Software and Accesorii use no 3D
+ *     the original on record, once more in 720 lines for phones, muted, fetched late and paused
+ *     off screen
+ *   - no lines between sections; Mărci never stops; Status holds no buttons; Locație leads to Google Maps
  *   - no names of staff, no cedilla letters
  *   - external links are the verified ones; their live status is reported
  *   - JavaScript, split into the site's own, Three.js, motion and the framework
@@ -16,12 +20,12 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import { paymentServices } from "../src/content/services.ts";
-import { links, statusAppLive } from "../src/content/site.ts";
+import { links, sections, site, statusAppLive } from "../src/content/site.ts";
 import { synced } from "../src/three/models.generated.ts";
 import { clips as film, poster } from "../src/content/clips.generated.ts";
-import { CLIP_OUT, clipBudget, clips, filmPoster, hero, interimModels, logo, modelBudget, OUT_DIR, photos, RAW_DIRS } from "./assets.config.mjs";
+import { CLIP_OUT, clipBudget, clips, filmPoster, hero, interimModels, logo, modelBudget, OUT_DIR, photos, RAW_DIRS, rebuiltModels, smallOutput } from "./assets.config.mjs";
 import { findClips } from "./sync-clips.mjs";
-import { checksum, findModels, inspect, readHeader } from "./sync-models.mjs";
+import { checksum, findModels, inspect, readHeader, readRecord, recipeOf } from "./sync-models.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const at = (...p) => path.join(root, ...p);
@@ -38,7 +42,7 @@ const list = async (dir) =>
         .map((e) => path.relative(root, path.join(e.parentPath, e.name)))
     : [];
 
-// Every original photo and clip in both folders is recorded, and none may change
+// Every original in both folders is recorded, and none may change
 const recorded = (await readFile(at("scripts/originals.sha256"), "utf8"))
   .trim()
   .split("\n")
@@ -50,7 +54,7 @@ await Promise.all(
     if (!data || checksum(data) !== sum) changed.push(file);
   }),
 );
-check(changed.length === 0, `${recorded.length} original photos and clips unchanged`, changed.join(", "));
+check(changed.length === 0, `${recorded.length} originals unchanged: photos, clips and 3D models`, changed.join(", "));
 
 // Provenance. An original may stay unused, but nothing on the page may come from anywhere else.
 const [rawFiles, srcFiles, publicFiles] = await Promise.all([
@@ -60,9 +64,8 @@ const [rawFiles, srcFiles, publicFiles] = await Promise.all([
 ]);
 const MODEL = /\.(glb|gltf|bin)$/i;
 const known = new Set(recorded.map(([, file]) => file));
-// 3D files are expected to be replaced, so their checksums live in models.generated.ts instead.
-const unrecorded = rawFiles.filter((f) => !known.has(f) && !MODEL.test(f));
-check(unrecorded.length === 0, "every original photo and clip is recorded with a checksum", unrecorded.join(", "));
+const unrecorded = rawFiles.filter((f) => !known.has(f));
+check(unrecorded.length === 0, "every original is recorded with a checksum", unrecorded.length ? `${unrecorded.join(", ")}: new or replaced on purpose? Add it to scripts/originals.sha256` : "");
 const sources = [...photos.map((p) => p.source), logo.source];
 const missing = sources.filter((f) => !known.has(f));
 check(missing.length === 0, "every image traces to a recorded original", missing.join(", "));
@@ -74,6 +77,7 @@ check(untraced.length === 0, "every raw_site photo names its page on profygsm.ro
 const approved = new Set([
   ...photos.flatMap((p) => [p.output, p.soft].filter(Boolean).map((f) => path.join(OUT_DIR, f))),
   hero.drawing,
+  hero.die,
   hero.dropIn,
   filmPoster,
   "src/app/icon.svg",
@@ -99,6 +103,17 @@ check(cedilla.length === 0, "ș and ț everywhere, never ş or ţ", cedilla.join
 
 console.log(`NOTE  Hero picture: ${existsSync(at(hero.dropIn)) ? hero.dropIn : `${hero.drawing}, until ${hero.dropIn} exists`}`);
 check(existsSync(at(hero.dropIn)) || existsSync(at(hero.drawing)), "the hero has a picture", "npm run draw-hero");
+const record = await readRecord();
+const sumOf = async (file) => checksum(await readFile(at(file)).catch(() => Buffer.alloc(0)));
+const [frame, drawing, die] = await Promise.all([hero.frame, hero.drawing, hero.die].map(sumOf));
+check(
+  frame === record.smartphone?.frameSha256 && frame === record.hero?.frameSha256 && drawing === record.hero?.drawing && die === record.hero?.die,
+  "the hero's frame and lenses are those of today's 3D phone",
+  "npm run draw-hero",
+);
+const source = (file) => code.find(([f]) => f === file)?.[1] ?? "";
+const teardown = source("src/components/graphics/Teardown.tsx");
+check((teardown.match(/<a\b/g) ?? []).length === 1 && /data-call\b[^>]*href=\{site\.phone\.href\}/.test(teardown) && site.phone.href === "tel:+40746277555", "one engraved line in the hero, and it dials the shop", site.phone.href);
 
 const css = code.filter(([f]) => /^src\/(components\/sections|app)\/.*\.css$/.test(f));
 const KB = 1024;
@@ -109,9 +124,9 @@ const STORY = "src/components/sections/story/Film.tsx";
 const originals = new Map(recorded.map(([sum, file]) => [file, sum]));
 const VIDEO = /\.(mp4|webm|mov|m4v|ogv)$/i;
 const videoFiles = [...srcFiles, ...publicFiles].filter((f) => VIDEO.test(f));
-const expected = clips.map(({ output }) => path.join(CLIP_OUT, output));
+const expected = clips.flatMap(({ output }) => [output, smallOutput(output)]).map((file) => path.join(CLIP_OUT, file));
 const otherVideo = videoFiles.filter((f) => !expected.includes(f));
-check(otherVideo.length === 0, "no video files but the three clips of the story", otherVideo.join(", "));
+check(otherVideo.length === 0, "no video files but the three clips of the story, each in two sizes", otherVideo.join(", "));
 const clipFiles = await findClips();
 console.log("\nFilm");
 for (const [i, { id, output }] of clips.entries()) {
@@ -130,6 +145,20 @@ for (const [i, { id, output }] of clips.entries()) {
             ? `${(copy.length / KB).toFixed(0)} KB, over ${clipBudget.limit.toFixed(0)} KB`
             : "";
   check(!problem, `clip ${i + 1}, ${id}, comes from its recorded original`, problem ? `${problem}: npm run sync-assets` : `${entry.width}x${entry.height}, ${(copy.length / KB).toFixed(0)} KB`);
+  // The phone's copy: the same original, the same part of the picture, and really what was made
+  const [small, smallCopy] = [entry?.small, await readFile(at(CLIP_OUT, smallOutput(output))).catch(() => null)];
+  const wrong = !small || !smallCopy
+    ? "not synced"
+    : entry.sourceSha256 !== originals.get(source)
+      ? "made from another original than the one on record"
+      : checksum(smallCopy) !== small.sha256 || !small.url.endsWith(`${smallOutput(output)}?v=${small.sha256.slice(0, 10)}`)
+        ? "changed since it was made"
+        : Math.abs(small.width / small.height - entry.width / entry.height) > 0.004
+          ? "shows another part of the picture than the large one"
+          : smallCopy.length / KB > clipBudget.small
+            ? `${(smallCopy.length / KB).toFixed(0)} KB, over ${clipBudget.small} KB`
+            : "";
+  check(!wrong, `clip ${i + 1}, ${id}, has its copy for phones`, wrong ? `${wrong}: npm run sync-assets` : `${small.width}x${small.height}, ${(smallCopy.length / KB).toFixed(0)} KB`);
   if (entry?.recipe === "copy") console.log(`NOTE  ${output} is the original as it is, sound included: install ffmpeg and sync again.`);
 }
 const still = await readFile(at(filmPoster)).catch(() => null);
@@ -149,45 +178,62 @@ const presence = code.find(([f]) => f === "src/three/usePresence.ts")?.[1] ?? ""
 check((presence.match(/new IntersectionObserver/g) ?? []).length === 3, "usePresence still watches the screen for it");
 console.log("");
 
-// The two canvases, and what may not have one
+// The one canvas, and what may not have one
 const canvases = code.filter(([f, t]) => f.startsWith("src/components/") && /@\/three\/scenes\//.test(t) && /dynamic\(/.test(t)).map(([f]) => path.basename(f, ".tsx"));
-check(canvases.sort().join() === "Opening,Partner", "3D only in Reparăm and at QIWI", canvases.join(", "));
-const flatOnly = code.filter(([f, t]) => /^src\/components\/(graphics|intro|sections\/story)\//.test(f) && /from ["'](three|@react-three)|<canvas\b/.test(t)).map(([f]) => f);
-check(flatOnly.length === 0, "the hero's drawing and the story use no 3D", flatOnly.join(", "));
+const stages = code.flatMap(([f, t]) => (t.match(/<Stage\b/g) ?? []).map(() => f));
+const scenes = code.filter(([f]) => f.startsWith("src/three/scenes/")).map(([f]) => path.basename(f, ".tsx"));
+check(canvases.join() === "Opening" && stages.length === 1 && scenes.join() === "Showcase", "exactly one 3D canvas on the page, in Reparăm", [...canvases, ...stages].join(", "));
+const flatOnly = code
+  .filter(([f, t]) => f.startsWith("src/components/") && !f.endsWith("/Opening.tsx") && /from ["'](three|@react-three|@\/three\/(Stage|scenes|useStage))|<canvas\b/.test(t))
+  .map(([f]) => f);
+check(flatOnly.length === 0, "everything else is flat, the QIWI terminal and the map included", flatOnly.join(", "));
 const bakery = code.filter(([, t]) => /from ["']sharp["']|require\(["']sharp/.test(t)).map(([f]) => f);
 check(bakery.length === 0, "sharp is used by scripts only, never by the site", bakery.join(", "));
 const flat = code.filter(([f]) => f.startsWith("src/components/sections/specialties/"));
 const heavy = flat.filter(([, t]) => /from ["'](three|@react-three|@\/three)|<canvas\b/.test(t)).map(([f]) => f);
 check(flat.length > 0 && heavy.length === 0, "Decodări, Software and Accesorii are plain 2D", heavy.join(", "));
-const blurred = css.filter(([, t]) => /@keyframes[^}]*\{[^@]*?filter:/.test(t) || /transition[^;]*filter/.test(t)).map(([f]) => f);
+// Whole @keyframes blocks, each to its own closing brace: a still filter elsewhere in the file is fine
+const moves = (text) => text.match(/@keyframes\s+[\w-]+\s*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g) ?? [];
+const blurred = code.filter(([f, t]) => f.endsWith(".css") && (moves(t).some((block) => /filter:/.test(block)) || /transition[^;]*filter/.test(t))).map(([f]) => f);
 check(blurred.length === 0, "filter is never animated", blurred.join(", "));
 check(!/sessionStorage|localStorage/.test(all), "the intro remembers nothing, so it plays on every load");
 
-// 3D models: raw_GSM is the source, public/models the copy, models.generated.ts the record
+// 3D models: raw_GSM is the source, public/models the result, models.generated.ts and built.json the record
 const { found, unknown, loose } = await findModels();
 check(unknown.length + loose.length === 0, "every 3D file in raw_GSM belongs to a slot", [...unknown, ...loose].join(", "));
 const slots = Object.entries(synced);
 const stale = [];
 console.log("\n3D models");
 for (const [slot, entry] of slots) {
-  const source = found[slot]?.[0];
-  if (!source) {
+  const original = found[slot]?.[0];
+  if (!original) {
     console.log(`  ${slot.padEnd(17)} no file: the generated stand-in is shown`);
     if (entry) stale.push(slot);
     continue;
   }
-  const [raw, copy] = await Promise.all([readFile(at(source)), readFile(at("public/models", `${slot}.glb`)).catch(() => null)]);
-  if (!copy || !entry || entry.source !== source || checksum(raw) !== entry.sha256 || checksum(copy) !== entry.sha256) stale.push(slot);
-  const facts = inspect(raw);
-  const size = raw.length / KB;
-  const over = size > modelBudget.limit;
+  const remade = slot in rebuiltModels;
+  const [raw, result] = await Promise.all([readFile(at(original)), readFile(at("public/models", `${slot}.glb`)).catch(() => null)]);
+  if (!result || !entry || entry.source !== original || entry.rebuilt !== remade || checksum(result) !== entry.sha256) {
+    stale.push(slot);
+    if (!result) continue;
+  }
+  if (!remade && checksum(raw) !== checksum(result)) stale.push(slot);
+  if (remade) {
+    const made = record[slot];
+    const fresh = made?.sourceSha256 === checksum(raw) && made.recipe === (await recipeOf(slot)) && made.sha256 === checksum(result);
+    if (!fresh) stale.push(slot);
+  }
+  const facts = inspect(result);
+  const size = result.length / KB;
+  const limit = remade ? modelBudget.rebuilt : modelBudget.limit;
   const interim = interimModels.includes(slot);
-  const remark = over ? (interim ? "WARN  over 1.2 MB, noted as interim" : "over 1.2 MB") : size > modelBudget.warn ? `WARN  above ${modelBudget.warn} KB` : "";
+  const remark = size > limit ? `over ${limit.toFixed(0)} KB${interim ? ", noted as interim" : ""}` : size > modelBudget.warn ? `WARN  above ${modelBudget.warn} KB` : "";
   console.log(
-    `  ${slot.padEnd(17)} ${size.toFixed(0).padStart(5)} KB  ${facts.triangles.toLocaleString("en").padStart(7)} triangles  ` +
+    `  ${slot.padEnd(17)} ${size.toFixed(0).padStart(5)} KB  ${facts.triangles.toLocaleString("en").padStart(7)} triangles  ${remade ? "rebuilt" : "copied "}  ` +
       `${facts.needs.map((n) => n.replace(/^(EXT|KHR)_/, "")).join(", ")}${remark && `  ${remark}`}`,
   );
-  if (over && !interim) check(false, `${slot}.glb is at most 1.2 MB`, `${size.toFixed(0)} KB`);
+  if (size > limit && !interim) check(false, `${slot}.glb is at most ${limit.toFixed(0)} KB`, `${size.toFixed(0)} KB`);
+  if (Math.abs(facts.low) > facts.size[1] * 0.005) check(false, `${slot}.glb stands on Y = 0`, `it starts at ${facts.low}`);
   for (const [extension, folder] of [["KHR_draco_mesh_compression", "draco"], ["KHR_texture_basisu", "basis"]]) {
     if (facts.needs.includes(extension)) check(existsSync(at("public/decoders", folder)), `${slot}.glb has its ${folder} decoder`, "npm run sync-assets");
   }
@@ -204,14 +250,61 @@ if (found.tablet) {
 const triangles = slots.reduce((sum, [, entry]) => sum + (entry?.triangles ?? 0), 0);
 const weight = slots.reduce((sum, [, entry]) => sum + (entry?.bytes ?? 0), 0) / KB;
 console.log(`  ${"all together".padEnd(17)} ${weight.toFixed(0).padStart(5)} KB  ${triangles.toLocaleString("en").padStart(7)} triangles\n`);
-check(stale.length === 0, "public/models matches raw_GSM, byte for byte", stale.length ? `run npm run sync-assets: ${stale.join(", ")}` : "");
+check(stale.length === 0, "every model is today's original, copied or rebuilt by today's script", stale.length ? `run npm run sync-assets: ${[...new Set(stale)].join(", ")}` : "");
 const extra = publicFiles.filter((f) => MODEL.test(f) && !slots.some(([slot, entry]) => entry && f === `public/models/${slot}.glb`));
 check(extra.length === 0, "nothing else in public/models", extra.join(", "));
+
+// What the rebuilds are for
+const partsOf = async (slot) => {
+  const { nodes = [], meshes = [], materials = [] } = readHeader(await readFile(at("public/models", `${slot}.glb`)));
+  return nodes.flatMap(({ name, mesh }) => (meshes[mesh]?.primitives ?? []).map(({ attributes, material }) => ({ name, attributes, material: materials[material] ?? {} })));
+};
+const [phone, laptop, ps5] = await Promise.all(["smartphone", "laptop", "console"].map(partsOf));
+// Vertex colours are multiplied into the material, so an old silver one would dull the new finish.
+const NEW = /^(Burgundy|Antenna|Control|Chamfer|Aluminium|Border|Clutch|MatteWhite|DriveWhite)/;
+const tinted = [...phone, ...[...laptop, ...ps5].filter(({ material }) => NEW.test(material.name))].filter(({ attributes }) => "COLOR_0" in attributes);
+check(tinted.length === 0, "no old vertex colours under the new finishes", [...new Set(tinted.map(({ name }) => name))].join(", "));
+const coats = ["Main", "UltraWide", "Telephoto"].map((lens) => phone.find(({ material }) => material.name === `${lens}Front`)?.material.extensions?.KHR_materials_iridescence?.iridescenceThicknessMaximum);
+check(coats.every(Boolean) && new Set(coats).size === 3, "the phone has three different rear lenses", coats.join(", "));
+check([phone, laptop].every((parts) => parts.some(({ name, attributes }) => name === "Screen" && "TEXCOORD_0" in attributes)), "phone and laptop keep the picture on their display");
+console.log("");
+
+// Between the sections there is only air
+const globals = source("src/app/globals.css");
+const ruled = [
+  /\.chapter\)?::(before|after)/.test(globals) && "globals.css",
+  ...css.filter(([, t]) => /border-(block|top|bottom)[^;]*var\(--hair/.test(t.replace(/\.author \{[^}]*\}/, ""))).map(([f]) => f),
+].filter(Boolean);
+check(ruled.length === 0, "no divider lines between sections", ruled.join(", "));
+
+// The order of the page, and of the dial
+const page = source("src/app/page.tsx");
+const order = ["<StatusFlow", "<Location", "<Brands", "<Contact"].map((tag) => page.indexOf(tag));
+const ids = sections.map(({ id }) => id);
+check(order.every((at_, i) => at_ > (order[i - 1] ?? 0)) && ids.indexOf("locatie") === ids.indexOf("status") + 1 && ids.indexOf("marci") === ids.indexOf("locatie") + 1, "Locație stands between Status and Mărci, on the page and in the dial");
+
+const brands = `${source("src/components/sections/Brands.tsx")}${source("src/components/sections/Brands.module.css")}`;
+check(!/<button|play-state|:hover|onPointer|paused/i.test(brands) && /infinite/.test(brands), "Mărci glides without a stop or a button");
+const flow = source("src/components/sections/StatusFlow.tsx");
+const run = Number(flow.match(/const RUN = ([\d.]+)/)?.[1]);
+check(!/<button|<a\b|onClick|StatusAction|links\./.test(flow) && /createScrub/.test(flow) && run >= 1.6 && run <= 2, "Status is driven by the scroll alone", `held for ${run} screens`);
+const users = code.filter(([f, t]) => f !== "src/components/StatusAction.tsx" && /import .*StatusAction/.test(t)).map(([f]) => f);
+check(existsSync(at("src/components/StatusAction.tsx")) && users.length === 0, "StatusAction is kept for later and shown nowhere", users.join(", "));
+
+const plan = source("src/components/sections/location/Location.tsx");
+const pin = plan.match(/<a\b[^>]*styles\.pin[\s\S]*?>/)?.[0] ?? "";
+check(/href=\{links\.googleListing\}/.test(pin) && /target="_blank"/.test(pin) && /rel="noopener noreferrer"/.test(pin), "the pin opens the shop's place on Google Maps in a new tab");
+check(!/<iframe|maps\/embed|maps\.googleapis/.test(all), "no embedded map service");
+const kiosk = source("src/components/sections/Partner.tsx");
+check(paymentServices.filter((s) => s.enabled).length === 6 && /Înapoi la meniu/.test(kiosk), "six services on the terminal's screen, each with a way back");
+const leaked = code.filter(([f, t]) => f !== "src/content/services.ts" && /needsConfirmation/.test(t)).map(([f]) => f);
+check(leaked.length === 0, "notes about what is still to be confirmed never reach the page", leaked.join(", "));
 
 // Links
 const VERIFIED = {
   statusApp: "https://www.profygsm.ro/client/start.html",
   facebook: "https://www.facebook.com/profygsm/",
+  googleListing: "https://www.google.com/maps?cid=10145241194401000974",
 };
 for (const [key, url] of Object.entries(VERIFIED)) check(links[key] === url, `${key} link is the verified URL`);
 const strayLinks = code.filter(([f, t]) => f !== "src/content/site.ts" && /href=["'{`]+https?:/.test(t)).map(([f]) => f);
@@ -237,8 +330,8 @@ const appStatus = statuses.find(([key]) => key === "statusApp")[1];
 check(!(statusAppLive && appStatus !== 200), `statusAppLive is ${statusAppLive}, the app answers ${appStatus}`);
 if (!statusAppLive && appStatus === 200) console.log("NOTE  The status app is back: set statusAppLive to true.");
 
-const pending = paymentServices.filter((s) => s.enabled && s.needsConfirmation).map((s) => s.name);
-if (pending.length) console.log(`NOTE  Shown but still to confirm with the shop: ${pending.join(", ")}`);
+const pending = paymentServices.filter((s) => s.enabled && s.needsConfirmation);
+if (pending.length) console.log(`NOTE  To confirm with the shop:${pending.map((s) => `\n        ${s.name}: ${s.needsConfirmation}`).join("")}`);
 
 // JavaScript, measured from the build: what the page loads at once, and what waits for the 3D
 const html = await readFile(at(".next/server/app/index.html"), "utf8").catch(() => null);
@@ -251,7 +344,7 @@ if (html) {
     // Strings that survive minification and belong to one library or to this project.
     ["Three.js", /THREE\.WebGLRenderer|R3F:|WebGLRenderer: |EXT_meshopt|DRACOLoader|KTX2Loader|MeshoptDecoder/],
     ["motion", /framer-motion|motionValue|useMotionValue/],
-    ["own", /dial-list|status-notice|În lucru|data-jumping|jumpend/],
+    ["own", /dial-list|status-notice|Înapoi la meniu|data-jumping|jumpend/],
   ];
   const size = { first: {}, later: {} };
   for (const file of new Set([...first, ...chunks])) {

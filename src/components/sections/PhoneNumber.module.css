@@ -48,3 +48,33 @@
 .phone:focus-visible {
   outline-offset: -4px;
 }
+
+/*
+ * No pointer, no lights: solid navy digits, 13:1 on the page, and one tap that calls. Without the
+ * two blended layers the browser also has nothing left to composite here.
+ */
+@media (hover: none) {
+  .phone {
+    /* Only the digits call, so a thumb that scrolls beside them never does. */
+    width: fit-content;
+    max-width: 100%;
+    min-height: 2.75rem;
+    margin-inline: auto;
+    touch-action: manipulation;
+  }
+
+  .phone:active {
+    color: var(--sign);
+  }
+
+  .light {
+    display: none;
+  }
+}
+
+/* On a tablet on its side the last digit would reach the dial's column. */
+@media (min-width: 1025px) and (max-width: 1279px) {
+  .phone {
+    font-size: 13.2vw;
+  }
+}

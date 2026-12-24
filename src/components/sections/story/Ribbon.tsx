@@ -150,7 +150,7 @@ export function Ribbon() {
         ))}
         <ol className={styles.years}>
           {history.map(({ year, title, text }, i) => (
-            <li key={year} data-on={bands[bandOf[i]!]!.id} data-first={i === 0 || bandOf[i] !== bandOf[i - 1]}>
+            <li key={year} data-keep data-on={bands[bandOf[i]!]!.id} data-first={i === 0 || bandOf[i] !== bandOf[i - 1]}>
               <button type="button" className={styles.node} aria-label={`Adu în mijloc: ${year}, ${title}`} onClick={(event) => centre(event.currentTarget.closest("li")!)}>
                 <i />
               </button>

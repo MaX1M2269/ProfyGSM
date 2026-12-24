@@ -41,7 +41,7 @@ const RAD = Math.PI / 180;
  * Further down, the scroll position is the only state: choosing a device just scrolls to
  * its place, so names, text and model can never disagree.
  */
-export function Opening({ picture }: { picture: string }) {
+export function Opening({ picture, die }: { picture: string; die: string }) {
   const root = useRef<HTMLDivElement>(null);
   const track = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -51,11 +51,13 @@ export function Opening({ picture }: { picture: string }) {
   const shade = useRef<HTMLDivElement>(null);
   const words = useRef<HTMLDivElement>(null);
 
-  const { show, supported, running, life, onLost } = useStage(track);
+  const { show, supported, running, life, onLost } = useStage(track, true);
   const wake = useWake();
-  const [spin, drag] = useDrag(wake);
   const [index, setIndex] = useState(0);
   const [touched, setTouched] = useState(false);
+  const [spin, drag] = useDrag(wake, useCallback(() => setTouched(true), []));
+  /** The hero's phone has arrived once, so the devices beside it are worth loading. */
+  const [landed, setLanded] = useState(false);
   const [ready, setReady] = useState<ReadonlySet<number>>(new Set());
   const entry = useRef<Entry>({ turn: (AT_LOCK - TURN) * RAD, others: 0 });
   const phoneReady = useRef(false);
@@ -76,7 +78,7 @@ export function Opening({ picture }: { picture: string }) {
 
   useEffect(() => {
     const [box, pinned, place, phone] = [root.current!, track.current!, stage.current!, body.current!];
-    const calls = phone.querySelector<HTMLElement>("[data-calls]")!;
+    const call = phone.querySelector<HTMLElement>("[data-call]")!;
     const still = matchMedia("(prefers-reduced-motion: reduce)");
     const tilt = { x: 0, y: 0, toX: 0, toY: 0 };
     let screen = 1;
@@ -114,12 +116,12 @@ export function Opening({ picture }: { picture: string }) {
       view.current!.style.opacity = seen.toFixed(3);
       view.current!.style.visibility = seen < 0.004 ? "hidden" : "visible";
 
-      // Calling is for the phone at rest. Once it turns, neither a click nor the Tab key finds the keys.
+      // Calling is for the phone at rest. Once it turns, neither a click nor the Tab key finds the line.
       const callable = quiet ? outside < 0.5 : turned < 0.5;
-      if (calls.inert === callable) {
-        calls.inert = !callable;
-        calls.style.pointerEvents = callable ? "" : "none";
-        for (const link of calls.children as HTMLCollectionOf<HTMLElement>) link.tabIndex = callable ? 0 : -1;
+      if (call.inert === callable) {
+        call.inert = !callable;
+        call.style.pointerEvents = callable ? "" : "none";
+        call.tabIndex = callable ? 0 : -1;
       }
 
       // A little life under the pointer, gone as soon as the phone starts to leave.
@@ -142,6 +144,7 @@ export function Opening({ picture }: { picture: string }) {
       }
 
       const others = quiet ? 1 : span(rise, 0.5, 1);
+      if (rise >= 1 && !("jumping" in document.documentElement.dataset)) setLanded(true);
       const turn = quiet ? 0 : (Math.max(turned, AT_LOCK) - TURN) * RAD;
       if (turn !== entry.current.turn || others !== entry.current.others) {
         entry.current.turn = turn;
@@ -207,12 +210,12 @@ export function Opening({ picture }: { picture: string }) {
         </h1>
       </section>
 
-      {/* Over everything, untouchable but for its call keys, and gone once the 3D phone stands in its place. */}
+      {/* Over everything, untouchable but for its call line, and gone once the 3D phone stands in its place. */}
       <div className={styles.way}>
         <div ref={view} className={styles.view}>
           <div ref={shade} className={styles.shade} />
           <div ref={body} className={styles.body}>
-            <Teardown picture={picture} />
+            <Teardown picture={picture} die={die} />
           </div>
         </div>
       </div>
@@ -237,14 +240,34 @@ export function Opening({ picture }: { picture: string }) {
               ))}
             </div>
             <ul className={styles.names}>
-              {devices.map(({ id, short }, i) => (
+              {devices.map(({ id, short, tiny }, i) => (
                 <li key={id}>
                   <button type="button" aria-pressed={i === index} onClick={() => choose(i)}>
-                    {short}
+                    {tiny ? (
+                      <>
+                        <span className={styles.short}>{short}</span>
+                        <span className={styles.tiny}>{tiny}</span>
+                      </>
+                    ) : (
+                      short
+                    )}
                   </button>
                 </li>
               ))}
             </ul>
+            {/* For thumbs: shown only where there is no mouse. */}
+            <div className={styles.turns}>
+              <button type="button" aria-label="Aparatul dinainte" disabled={index === 0} onClick={() => choose(index - 1)}>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M14.5 6l-6 6 6 6" />
+                </svg>
+              </button>
+              <button type="button" aria-label="Aparatul următor" disabled={index === devices.length - 1} onClick={() => choose(index + 1)}>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="m9.5 6 6 6-6 6" />
+                </svg>
+              </button>
+            </div>
           </div>
           <div
             ref={stage}
@@ -253,12 +276,11 @@ export function Opening({ picture }: { picture: string }) {
             tabIndex={0}
             aria-label={`Model 3D: ${device.name}. Se rotește cu săgețile stânga și dreapta.`}
             onKeyDownCapture={() => setTouched(true)}
-            onPointerDownCapture={() => setTouched(true)}
             {...drag}
           >
             <div ref={canvas} className={styles.canvas}>
               {show && (
-                <Scene key={life} index={index} spin={spin} entry={entry} onReady={onReady} wake={wake} running={running} onLost={onLost} />
+                <Scene key={life} index={index} landed={landed} spin={spin} entry={entry} onReady={onReady} wake={wake} running={running} onLost={onLost} />
               )}
             </div>
             {!supported && index > 0 && <DeviceDrawing id={device.id} className={styles.drawing} />}

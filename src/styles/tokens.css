@@ -57,12 +57,27 @@
  * Breakpoints used across the site:
  *   phone             up to 640px
  *   portrait tablet   641px to 899px
- *   short landscape   height up to 500px (a phone on its side)
+ *   short landscape   height up to 500px and wider than tall (a phone on its side)
+ *   below desktop     up to 1279px: everything tuned for phones and tablets stays under it
  */
 @media (max-width: 640px) {
   :root {
     --display: 8.6vw;
     --heading: 6.4vw;
     --section: 5rem;
+  }
+}
+
+/* The open phone, as large as the two titles beside it allow. On its side a screen is short, so height decides. */
+@media (max-width: 640px) and (orientation: portrait) {
+  :root {
+    --phone: min(76svh, 132vw);
+  }
+}
+
+@media (max-height: 500px) and (orientation: landscape) and (max-width: 1279px) {
+  :root {
+    --phone: 86svh;
+    --section: 4rem;
   }
 }

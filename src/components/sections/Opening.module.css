@@ -90,22 +90,21 @@
   will-change: transform;
 }
 
-/* Everything here lets the pointer through to the page, but for the two call keys. */
-.body [data-calls] {
+/* Everything here lets the pointer through to the page, but for the call line. */
+.body [data-call] {
   pointer-events: auto;
 }
 
-/* Its shadow on the canvas. Drawn once; only its opacity changes. */
+/* Its shadow on the canvas: a soft patch, whole underneath too, so nothing light shows where the phone moves off it. Drawn once; only its opacity changes. */
 .shade {
   position: absolute;
-  top: calc(50svh - var(--phone) / 2);
-  left: calc(50% - var(--phone-width) / 2);
-  width: var(--phone-width);
-  height: var(--phone);
-  border-radius: calc(var(--phone) * 0.0825);
-  box-shadow:
-    0 calc(var(--phone) * 0.012) calc(var(--phone) * 0.03) rgb(33 39 86 / 0.16),
-    0 calc(var(--phone) * 0.055) calc(var(--phone) * 0.12) rgb(33 39 86 / 0.26);
+  top: calc(50svh - var(--phone) * 0.45);
+  left: calc(50% - var(--phone-width) * 0.47);
+  width: calc(var(--phone-width) * 0.94);
+  height: calc(var(--phone) * 0.98);
+  border-radius: calc(var(--phone) * 0.09);
+  background: rgb(33 39 86 / 0.4);
+  filter: blur(calc(var(--phone) * 0.036));
 }
 
 /* ---- Reparăm: pinned while the page passes six devices */
@@ -156,8 +155,10 @@
   grid-column: 1;
   width: 100%;
   cursor: grab;
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
   user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .stage:active {
@@ -267,23 +268,212 @@
   }
 }
 
+.tiny,
+.turns {
+  display: none;
+}
+
+/* ---- Phones and tablets */
+
+/* A thumb gets through six devices sooner than a wheel does. */
+@media (hover: none) and (max-width: 1279px) {
+  .opening {
+    --each: 0.34;
+  }
+}
+
+/* One step back, one step on, at both ends of the device's name. */
+@media (hover: none) {
+  .turns {
+    position: relative;
+    display: flex;
+    grid-row: 3;
+    grid-column: 1;
+    align-self: start;
+    justify-content: space-between;
+    width: min(100% - 2 * var(--margin), 34rem);
+    margin-top: clamp(0.75rem, 1.8svh, 1.25rem);
+  }
+
+  .turns button {
+    display: grid;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    border-radius: 50%;
+    background: var(--white);
+    box-shadow: 0 0 0 1px var(--hair-strong);
+  }
+
+  .turns button:disabled {
+    opacity: 0.35;
+  }
+
+  .turns svg {
+    width: 1.4rem;
+    fill: none;
+    stroke: currentcolor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 2;
+  }
+
+  .text {
+    grid-column: 1;
+  }
+
+  /* As tall as the arrows beside it, so the sentence starts clear of them. */
+  .text h3 {
+    line-height: 3rem;
+  }
+}
+
 /* Two even rows of three on portrait tablets and phones. */
 @media (max-width: 899px) {
   .names {
     display: grid;
     grid-template-columns: repeat(3, auto);
   }
+
+  .names button {
+    width: 100%;
+    text-align: center;
+  }
+
+  /* The neighbours wait far outside a narrow stage: only its very edge needs to be soft. */
+  .canvas {
+    mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent), linear-gradient(#000 88%, transparent 99%);
+  }
 }
 
 @media (max-width: 640px) {
   .names {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     width: calc(100% - 2 * var(--margin));
     margin-bottom: 4.5rem;
+  }
+
+  .names button {
+    padding-inline: 0.25rem;
+    font-size: 0.875rem;
+  }
+
+  .short {
+    display: none;
+  }
+
+  .tiny {
+    display: inline;
+  }
+}
+
+/*
+ * A phone on its side: the device keeps the middle, over the full height, where the hero's phone
+ * lands. What it is stands on its left, what else there is on its right, clear of the dial.
+ */
+@media (max-height: 500px) and (orientation: landscape) and (max-width: 1279px) {
+  .pin {
+    grid-template-rows: 1fr auto auto 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr);
+    min-height: 0;
+    padding-block: 0.5rem;
+  }
+
+  .stage {
+    grid-row: 1 / -1;
+    grid-column: 1 / -1;
+  }
+
+  .canvas {
+    mask-image: linear-gradient(90deg, transparent 21%, #000 31%, #000 69%, transparent 79%), linear-gradient(#000 90%, transparent);
+  }
+
+  .title,
+  .text,
+  .names,
+  .turns {
+    position: relative;
+    z-index: 1;
+  }
+
+  .title,
+  .text {
+    grid-column: 1;
+    justify-items: start;
+    justify-self: start;
+    padding-left: var(--margin);
+    text-align: left;
+    pointer-events: none;
+  }
+
+  .title {
+    grid-row: 1;
+    align-self: end;
+  }
+
+  .title h2 {
+    font-size: 1.75rem;
+  }
+
+  .text {
+    grid-row: 2;
+    margin-top: 0.75rem;
+    padding-right: 0;
+  }
+
+  .text > div {
+    justify-items: start;
+    align-content: start;
+    gap: 0.2rem;
+  }
+
+  .text h3 {
+    font-size: 1.25rem;
+    line-height: 1.2;
+  }
+
+  .text p {
+    font-size: 0.875rem;
+    line-height: 1.4;
+  }
+
+  .turns {
+    grid-row: 3;
+    grid-column: 1;
+    gap: 0.6rem;
+    justify-content: start;
+    width: auto;
+    margin: 0.6rem 0 0 var(--margin);
+    justify-self: start;
+  }
+
+  .turns button {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  .names {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-row: 1 / -1;
+    grid-column: 3;
+    align-self: center;
+    width: auto;
+    margin: 0 var(--margin) 0.75rem 0;
+    border-radius: 1.6rem;
   }
 
   .names button {
     width: 100%;
     padding-inline: 0.25rem;
     font-size: 0.8125rem;
+    text-align: center;
+  }
+
+  .short {
+    display: none;
+  }
+
+  .tiny {
+    display: inline;
   }
 }

@@ -2,10 +2,11 @@
 
 import { useFrame, useThree } from "@react-three/fiber";
 import { type RefObject, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { Group, MeshBasicMaterial } from "three";
+import type { Fog, Group, MeshBasicMaterial } from "three";
 import { type DeviceId, devices } from "@/content/services";
 import { glide } from "@/lib/spring";
-import { SHOWCASE, stepBack } from "../framing";
+import { isLean } from "../budget";
+import { PHONE, SHOWCASE, stepBack } from "../framing";
 import { Shadow } from "../Ground";
 import { models, type ModelSlot } from "../models";
 import { ModelViewer } from "../ModelViewer";
@@ -20,6 +21,11 @@ const RADIUS = 6.2;
 const CAMERA = { position: [0, SHOWCASE.height, SHOWCASE.distance] as [number, number, number], fov: SHOWCASE.fov };
 const IDLE = 9;
 const RAD = Math.PI / 180;
+/** How long a device must stay in front before a phone or tablet fetches it, and then the two beside it. */
+const SETTLED = { front: 160, beside: 650 };
+
+/** The narrowest stage each device fits on from up close. On a narrower one the camera steps back, just enough for it. */
+const room: Record<DeviceId, number> = { smartphone: PHONE.aspect, tablet: 1, laptop: 1.26, console: 1, desktop: 1.1, "audio-tv": SHOWCASE.aspect };
 
 /** What stands on each stop. The headphones share theirs with the Apple TV, which steps forward. */
 const stands: Record<DeviceId, { slot: ModelSlot; x?: number; z?: number }[]> = {
@@ -114,19 +120,53 @@ function Device({ index, load, bind, onReady }: { index: number; load: boolean; 
   );
 }
 
+/**
+ * Which devices may load. On a desktop: two at a time, nearest first, so the phone never waits
+ * behind the 1 MB computer. On a phone or tablet: the phone alone until it has landed, and from
+ * then on only the device in front and the two beside it, one after another. Devices the page
+ * merely flies past are not fetched, nothing is once the section has left the screen, and the
+ * computer never is before the page comes near it.
+ */
+function useQueue(index: number, landed: boolean, running: boolean, ready: ReadonlySet<number>) {
+  const [lean] = useState(isLean);
+  const [asked, setAsked] = useState<ReadonlySet<number>>(() => new Set([index]));
+  useEffect(() => {
+    if (!lean || !landed || !running) return;
+    const round = [index, (index + 1) % devices.length, (index + devices.length - 1) % devices.length];
+    const next = round.find((i) => !asked.has(i));
+    const busy = [...asked].some((i) => !ready.has(i));
+    // Only the device in front may overtake one that is still loading.
+    if (next === undefined || (busy && next !== index)) return;
+    const timer = setTimeout(() => setAsked((now) => new Set(now).add(next)), next === index ? SETTLED.front : SETTLED.beside);
+    return () => clearTimeout(timer);
+  }, [asked, index, landed, lean, ready, running]);
+
+  if (lean) return asked;
+  const waiting = devices
+    .map((_, i) => i)
+    .filter((i) => !ready.has(i))
+    .sort((a, b) => Math.abs(a - index) - Math.abs(b - index));
+  return new Set([...ready, ...waiting.slice(0, ready.size ? 2 : 1)]);
+}
+
 type CarouselProps = {
   index: number;
+  /** The hero's phone has arrived, so the other devices may load. */
+  landed: boolean;
+  /** Reparăm is on the screen. */
+  running: boolean;
   spin: RefObject<Spin>;
   entry: RefObject<Entry>;
   /** A device is ready to be seen, by its place in the row. */
   onReady: (index: number) => void;
 };
 
-function Carousel({ index, spin, entry, onReady }: CarouselProps) {
+function Carousel({ index, landed, running, spin, entry, onReady }: CarouselProps) {
   const camera = useThree((state) => state.camera);
   const size = useThree((state) => state.size);
   const table = useRef<Group>(null);
   const dial = useRef<Group>(null);
+  const haze = useRef<Fog>(null);
   const groups = useRef<(Group | null)[]>([]);
   const turn = useRef({ at: index * STEP, speed: 0 });
   const extra = useRef(devices.map(() => ({ at: 0, speed: 0 })));
@@ -144,20 +184,29 @@ function Carousel({ index, spin, entry, onReady }: CarouselProps) {
     [onReady],
   );
 
-  // Two at a time, nearest first: the phone never waits behind the 1 MB computer.
-  const waiting = devices
-    .map((_, i) => i)
-    .filter((i) => !ready.has(i))
-    .sort((a, b) => Math.abs(a - index) - Math.abs(b - index));
-  const allowed = new Set(ready.size ? waiting.slice(0, 2) : waiting.slice(0, 1));
+  const allowed = useQueue(index, landed, running, ready);
 
-  // The haze keeps its distance from the front device, which must always stay clear.
-  const back = stepBack(size.width, size.height);
-  const reach = CAMERA.position[2] * back;
-  useLayoutEffect(() => {
+  /** How far back the camera stands. It moves only on a narrow stage, from one device to a wider or slimmer one. */
+  const zoom = useRef({ at: 1, speed: 0 });
+  const place = useCallback(() => {
+    const back = zoom.current.at;
     camera.position.set(CAMERA.position[0], CAMERA.position[1] * back, CAMERA.position[2] * back);
     camera.lookAt(0, 0, 0);
-  }, [back, camera]);
+    // The haze keeps its distance from the front device, which must always stay clear.
+    const reach = CAMERA.position[2] * back;
+    haze.current!.near = reach + 1.6;
+    haze.current!.far = reach + 8;
+  }, [camera]);
+  const nearest = useRef(1);
+  const { width, height } = size;
+  useLayoutEffect(() => {
+    nearest.current = stepBack(width, height, room[devices[index]!.id]);
+  }, [height, index, width]);
+  // A new size is not a move: the camera is simply there.
+  useLayoutEffect(() => {
+    zoom.current = { at: nearest.current, speed: 0 };
+    place();
+  }, [height, place, width]);
 
   useFrame(({ invalidate }, delta) => {
     const dt = Math.min(delta, 0.05);
@@ -177,6 +226,10 @@ function Carousel({ index, spin, entry, onReady }: CarouselProps) {
     const goal = index * STEP + round * Math.round((turn.current.at - index * STEP) / round);
     let moving = glide(turn.current, goal, 5.2, dt);
     moving = coast(hand, dt) || moving;
+    if (zoom.current.at !== nearest.current) {
+      moving = glide(zoom.current, nearest.current, 5.2, dt) || moving;
+      place();
+    }
     if (hand.held) idle.current = IDLE;
     // A slow sway invites a drag, then settles so the page can rest. It waits for the phone to land.
     if (others >= 1) idle.current = Math.min(IDLE, idle.current + dt);
@@ -205,11 +258,11 @@ function Carousel({ index, spin, entry, onReady }: CarouselProps) {
 
   return (
     <>
-      <fog attach="fog" args={[BRAND.bench, reach + 1.6, reach + 8]} />
+      <fog ref={haze} attach="fog" args={[BRAND.bench, SHOWCASE.distance + 1.6, SHOWCASE.distance + 8]} />
       <group position={[0, SHOWCASE.floor, -RADIUS]}>
         <group ref={table}>
           {devices.map(({ id }, i) => (
-            <Device key={id} index={i} load={ready.has(i) || allowed.has(i)} bind={bind} onReady={arrive} />
+            <Device key={id} index={i} load={allowed.has(i)} bind={bind} onReady={arrive} />
           ))}
         </group>
         <group position={[0, 0, RADIUS]}>
@@ -220,13 +273,13 @@ function Carousel({ index, spin, entry, onReady }: CarouselProps) {
   );
 }
 
-type Props = CarouselProps & { wake: Wake; running: boolean; onLost: () => void };
+type Props = CarouselProps & { wake: Wake; onLost: () => void };
 
 export default function ShowcaseScene({ wake, running, onLost, ...carousel }: Props) {
   return (
     <Stage camera={CAMERA} running={running} wake={wake} onLost={onLost}>
       <directionalLight position={[3, 6, 6]} intensity={1.5} />
-      <Carousel {...carousel} />
+      <Carousel running={running} {...carousel} />
     </Stage>
   );
 }

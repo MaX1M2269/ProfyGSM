@@ -41,8 +41,9 @@
   --pull: 0;
   display: grid;
   width: 100%;
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
   user-select: none;
+  -webkit-user-select: none;
 }
 
 .stack li {
@@ -169,5 +170,51 @@
 
   .stack li > * {
     transition: opacity 220ms linear;
+  }
+}
+
+/* On a phone the score stands over the count, so the dot between them has nothing to part. */
+@media (max-width: 640px) {
+  .rating {
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .rating > span + span::before {
+    content: none;
+  }
+
+  .deck {
+    gap: 3.25rem;
+  }
+
+  .controls {
+    min-width: 10.75rem;
+  }
+}
+
+/* A phone on its side: the card, its buttons under it, and nothing taller than the screen. */
+@media (max-height: 500px) and (orientation: landscape) and (max-width: 1279px) {
+  .deck {
+    margin-top: 1.25rem;
+    gap: 2.5rem;
+  }
+
+  .stack li {
+    gap: 0.75rem;
+    min-height: 11rem;
+    padding: 1.1rem 1.5rem;
+  }
+
+  .stack li[data-place="1"] {
+    transform: translateY(calc((1 - var(--pull)) * 0.9rem)) scale(calc(0.95 + var(--pull) * 0.05));
+  }
+
+  .stack li[data-place="2"] {
+    transform: translateY(calc(1.8rem - var(--pull) * 0.9rem)) scale(calc(0.9 + var(--pull) * 0.05));
+  }
+
+  .author {
+    padding-top: 0.7rem;
   }
 }

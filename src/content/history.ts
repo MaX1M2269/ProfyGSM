@@ -1,3 +1,9 @@
+/** Written over the film. */
+export const story = {
+  title: "Reparăm în Iași din 1998",
+  text: "Povestea magazinului, de la primul banc de lucru până astăzi.",
+};
+
 /** The shop's own history, as told on profygsm.ro. It names the shop, never a person. */
 export const history = [
   {

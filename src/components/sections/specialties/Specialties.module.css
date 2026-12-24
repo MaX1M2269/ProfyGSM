@@ -408,21 +408,37 @@
   }
 }
 
+/* ---- Phones and tablets */
+@media (hover: none) and (max-width: 1279px) {
+  .track {
+    --run: 235svh;
+  }
+}
+
 @media (max-width: 899px) {
   .name {
     padding-inline: 0;
   }
 }
 
-@media (max-width: 640px) {
-  .shelf ul {
-    --phone-tall: min(100cqh - 11rem, 44cqw);
-    gap: 0.5rem;
+/*
+ * A phone: the laptop comes closer than the screen is wide and its lid is taller, so what is on it
+ * can be read. The perspective follows the lid's height, by the rule given at .mac.
+ */
+@media (max-width: 640px) and (orientation: portrait) {
+  .mac,
+  .floor {
+    --w: min(108cqw, 134cqh);
   }
 
-  .name {
-    font-size: 0.6875rem;
-    white-space: normal;
+  .mac {
+    top: calc(50% - var(--w) * 0.37);
+    height: calc(var(--w) * 0.73);
+    perspective: calc(var(--w) * 3.85);
+  }
+
+  .floor {
+    top: calc(50% + var(--w) * 0.345);
   }
 
   /* To the left, clear of the dial in the corner. */
@@ -432,6 +448,179 @@
   }
 
   .chapters button {
-    padding-inline: 0.8rem;
+    padding-inline: clamp(0.55rem, 2.6vw, 0.85rem);
+    font-size: 0.8125rem;
+  }
+
+  .note {
+    justify-self: start;
+    margin-left: 1.4rem;
+  }
+}
+
+/* The four finishes in one even row, each a swatch over its name. */
+@media (max-width: 640px), (max-height: 500px) and (orientation: landscape) and (max-width: 1279px) {
+  .tools {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.25rem;
+    justify-self: center;
+    width: min(100% - 2 * var(--margin), 26rem);
+    padding-bottom: 0;
+  }
+
+  .tools button {
+    display: grid;
+    gap: 0.3rem;
+    align-content: center;
+    justify-items: center;
+    min-height: 3.75rem;
+    padding: 0.4rem 0.2rem;
+    border-radius: 1rem;
+    font-size: 0.8125rem;
+  }
+}
+
+/*
+ * The cases on a phone. Every phone is drawn at its full size, and those not chosen are made
+ * smaller: Safari keeps a drawing as sharp as it was drawn, so nothing here is ever enlarged,
+ * and nothing is turned into a layer before it has to move.
+ */
+@media (max-width: 640px) and (orientation: portrait) {
+  .shelf {
+    --large: 1;
+    --rest: 0.55;
+  }
+
+  .shelf ul {
+    --phone-tall: min(100cqh - 8.25rem, 66cqw);
+    gap: 0;
+  }
+
+  .shelf li {
+    isolation: isolate;
+    width: 24cqw;
+    will-change: auto;
+  }
+
+  .shelf li button {
+    grid-template-columns: 100%;
+    width: 100%;
+    transform: translateX(calc(var(--aside) * 1cqw));
+  }
+
+  .shelf[data-live="true"] button[aria-pressed="true"] .phone,
+  .shelf[data-live="false"] li:first-child .phone {
+    transform: none;
+  }
+
+  .shelf[data-live="true"] button[aria-pressed="false"] .phone,
+  .shelf[data-live="false"] li:not(:first-child) .phone {
+    transform: scale(var(--rest));
+  }
+
+  .shelf[data-live="false"] li button {
+    transform: translateX(calc(var(--start) * 1cqw));
+  }
+
+  /* Two lines of room for every name, so all four stand on the same ground. */
+  .name {
+    width: 20cqw;
+    min-height: 2.5em;
+    padding: 0.3rem 0 0;
+    font-size: 0.75rem;
+    line-height: 1.2;
+    text-align: center;
+    white-space: normal;
+  }
+
+  .shelf[data-live="true"] button[aria-pressed="true"] .name {
+    width: 34cqw;
+    font-size: 0.875rem;
+  }
+}
+
+@media (max-width: 640px) and (orientation: portrait) and (prefers-reduced-motion: no-preference) {
+  .shelf li button {
+    transition: transform 480ms var(--ease-lock);
+  }
+}
+
+/* A phone on its side: the words and the chapters on the left, the scene on the right, the corner for the dial. */
+@media (max-height: 500px) and (orientation: landscape) and (max-width: 1279px) {
+  .pin {
+    grid-template-rows: 1fr auto auto 1fr;
+    grid-template-columns: minmax(0, 0.62fr) minmax(0, 1fr);
+    justify-items: start;
+    min-height: 0;
+    padding: 0.75rem calc(4rem + 2 * var(--margin)) 0.75rem var(--margin);
+    column-gap: 1.25rem;
+    text-align: left;
+  }
+
+  .words {
+    grid-row: 2;
+    grid-column: 1;
+    padding-inline: 0;
+  }
+
+  .words > div {
+    justify-items: start;
+    align-content: end;
+  }
+
+  .words h2 {
+    font-size: 1.75rem;
+  }
+
+  .words p {
+    font-size: 0.875rem;
+    line-height: 1.4;
+  }
+
+  .chapters {
+    grid-row: 3;
+    grid-column: 1;
+    margin-top: 0.9rem;
+  }
+
+  .chapters button {
+    padding-inline: 0.7rem;
+    font-size: 0.8125rem;
+  }
+
+  .note {
+    grid-row: 4;
+    grid-column: 1;
+    font-size: 0.75rem;
+  }
+
+  .stage {
+    grid-row: 1 / -1;
+    grid-column: 2;
+    margin-top: 0;
+  }
+
+  .mac,
+  .floor {
+    --w: min(102cqw, 134cqh);
+  }
+
+  .mac {
+    top: calc(50% - var(--w) * 0.345);
+    height: calc(var(--w) * 0.68);
+    perspective: calc(var(--w) * 3.59);
+  }
+
+  .floor {
+    top: calc(50% + var(--w) * 0.32);
+  }
+
+  .shelf ul {
+    --phone-tall: min(100cqh - 8.25rem, 44cqw);
+  }
+
+  .name {
+    font-size: 0.8125rem;
   }
 }

@@ -306,3 +306,122 @@
 .cover[data-typing="true"]::before {
   opacity: 1;
 }
+
+/*
+ * On a phone the laptop's screen is about 340px wide. Fewer things stand side by side there, and
+ * every word is half as large again or more. No tablet and no desktop shows it this small.
+ */
+@container (max-width: 430px) {
+  .decode,
+  .code {
+    font-size: 3.45cqw;
+    line-height: 1.3;
+  }
+
+  .bar {
+    gap: 2cqw;
+    padding: 5.2cqw 4cqw 2cqw;
+    font-size: 4.3cqw;
+  }
+
+  .logo {
+    width: 7.4cqw;
+    height: 7.4cqw;
+    padding: 1.2cqw;
+    border-radius: 2cqw;
+  }
+
+  .pill {
+    gap: 1.4cqw;
+    padding: 1cqw 2.6cqw;
+    font-size: 3.2cqw;
+  }
+
+  .pill i {
+    width: 1.8cqw;
+    height: 1.8cqw;
+  }
+
+  .panel {
+    grid-template-columns: 1fr;
+    gap: 2cqw;
+  }
+
+  .device,
+  .steps {
+    border-radius: 3cqw;
+  }
+
+  .device {
+    gap: 4cqw;
+    padding: 2.4cqw 3.6cqw;
+  }
+
+  .device svg {
+    width: 9.6cqw;
+  }
+
+  .device dl {
+    grid-template-columns: auto auto;
+    gap: 1.6cqw 5cqw;
+    justify-content: start;
+  }
+
+  .device dt {
+    font-size: 2.95cqw;
+  }
+
+  .steps {
+    grid-template-columns: 1fr 1fr;
+    gap: 2.2cqw 3cqw;
+    padding: 2.8cqw 3.6cqw;
+  }
+
+  .steps li {
+    gap: 1.8cqw;
+    white-space: nowrap;
+  }
+
+  .steps i {
+    width: 4.6cqw;
+    height: 4.6cqw;
+  }
+
+  .progress {
+    gap: 1.8cqw;
+    padding: 2cqw 4cqw 4cqw;
+  }
+
+  .labels {
+    font-size: 3.9cqw;
+  }
+
+  .rail {
+    height: 2cqw;
+  }
+
+  .tabs {
+    gap: 1.6cqw;
+    padding: 4.6cqw 4cqw 2cqw;
+  }
+
+  .tabs i {
+    width: 2.2cqw;
+    height: 2.2cqw;
+  }
+
+  .code ol {
+    padding: 1cqw 3.4cqw;
+    font-size: 3.3cqw;
+    line-height: 1.68;
+  }
+
+  .code li {
+    grid-template-columns: 6.6cqw 1fr;
+  }
+
+  .code em {
+    right: 0;
+    left: auto;
+  }
+}

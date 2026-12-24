@@ -3,7 +3,9 @@
 export type SyncedModel = {
   /** The hash changes with the file, so a new model is never hidden by a cached one. */
   url: string;
+  /** The original it was copied from, or rebuilt from by a script in scripts/models. */
   source: string;
+  rebuilt: boolean;
   bytes: number;
   triangles: number;
   /** Width, height and depth, in the model's own units. */
@@ -15,12 +17,13 @@ export type SyncedModel = {
   sha256: string;
 };
 
-export const synced: Record<"smartphone" | "tablet" | "laptop" | "console" | "desktop" | "audio" | "apple-tv" | "payment-terminal", SyncedModel | null> = {
+export const synced: Record<"smartphone" | "tablet" | "laptop" | "console" | "desktop" | "audio" | "apple-tv", SyncedModel | null> = {
   "smartphone": {
-    "url": "/models/smartphone.glb?v=4f8fa8ec68",
+    "url": "/models/smartphone.glb?v=5ba99ec63c",
     "source": "raw_GSM/smartphone.glb",
-    "bytes": 107536,
-    "triangles": 11296,
+    "rebuilt": true,
+    "bytes": 508388,
+    "triangles": 31736,
     "size": [
       0.0729,
       0.15,
@@ -28,18 +31,18 @@ export const synced: Record<"smartphone" | "tablet" | "laptop" | "console" | "de
     ],
     "needs": [
       "EXT_meshopt_compression",
-      "EXT_texture_webp",
-      "KHR_mesh_quantization"
+      "EXT_texture_webp"
     ],
     "textures": [
       "image/webp"
     ],
     "screen": true,
-    "sha256": "4f8fa8ec68b0706038fdfe455c4e9e3bb294ba402fe6922986a12f283891a816"
+    "sha256": "5ba99ec63cbed57f48377601a0caa09c22bf41249ecb31de853d6180e8d2d286"
   },
   "tablet": {
     "url": "/models/tablet.glb?v=c8e588fd83",
     "source": "raw_GSM/tablet.glb",
+    "rebuilt": false,
     "bytes": 91220,
     "triangles": 7272,
     "size": [
@@ -59,47 +62,51 @@ export const synced: Record<"smartphone" | "tablet" | "laptop" | "console" | "de
     "sha256": "c8e588fd83134da8d0e13242297ec6df83a3d6803b360596e7e87ce3ac49d17c"
   },
   "laptop": {
-    "url": "/models/laptop.glb?v=55d5d4638e",
+    "url": "/models/laptop.glb?v=7363465462",
     "source": "raw_GSM/laptop.glb",
-    "bytes": 222224,
-    "triangles": 13984,
+    "rebuilt": true,
+    "bytes": 449196,
+    "triangles": 14710,
     "size": [
       0.3128,
-      0.2191,
-      0.2942
+      0.2195,
+      0.2945
     ],
     "needs": [
       "EXT_meshopt_compression",
-      "EXT_texture_webp",
-      "KHR_mesh_quantization"
+      "EXT_texture_webp"
     ],
     "textures": [
       "image/webp"
     ],
     "screen": true,
-    "sha256": "55d5d4638efbd6597af14885d66bf3a554c2b63144893466620455f2661dbe6d"
+    "sha256": "73634654620cd1569bd62997713f65a7da8490a5798485126284319d203b7587"
   },
   "console": {
-    "url": "/models/console.glb?v=5a794fd4f5",
+    "url": "/models/console.glb?v=d1f0259c7f",
     "source": "raw_GSM/console.glb",
-    "bytes": 112044,
-    "triangles": 15376,
+    "rebuilt": true,
+    "bytes": 572432,
+    "triangles": 35376,
     "size": [
       0.154,
-      0.364,
-      0.216
+      0.3587,
+      0.2157
     ],
     "needs": [
       "EXT_meshopt_compression",
-      "KHR_mesh_quantization"
+      "EXT_texture_webp"
     ],
-    "textures": [],
+    "textures": [
+      "image/webp"
+    ],
     "screen": false,
-    "sha256": "5a794fd4f524fc35ed46f9ee3bd9e8a55975abedef584766566d59b01ae726c2"
+    "sha256": "d1f0259c7f36e227dcf46b856e0d519075663ef9ed14a8b4a4f98ebb8020706f"
   },
   "desktop": {
     "url": "/models/desktop.glb?v=1764d437ca",
     "source": "raw_GSM/desktop.glb",
+    "rebuilt": false,
     "bytes": 1040448,
     "triangles": 46440,
     "size": [
@@ -121,6 +128,7 @@ export const synced: Record<"smartphone" | "tablet" | "laptop" | "console" | "de
   "audio": {
     "url": "/models/audio.glb?v=8554b56d22",
     "source": "raw_GSM/audio.glb",
+    "rebuilt": false,
     "bytes": 135092,
     "triangles": 16968,
     "size": [
@@ -142,6 +150,7 @@ export const synced: Record<"smartphone" | "tablet" | "laptop" | "console" | "de
   "apple-tv": {
     "url": "/models/apple-tv.glb?v=346455902d",
     "source": "raw_GSM/apple-tv.glb",
+    "rebuilt": false,
     "bytes": 56448,
     "triangles": 7473,
     "size": [
@@ -156,26 +165,5 @@ export const synced: Record<"smartphone" | "tablet" | "laptop" | "console" | "de
     "textures": [],
     "screen": false,
     "sha256": "346455902d69c096e4a3f6d14975135745c7b66e043537e8967d59a418e17724"
-  },
-  "payment-terminal": {
-    "url": "/models/payment-terminal.glb?v=28d314b160",
-    "source": "raw_GSM/payment-terminal.glb",
-    "bytes": 179092,
-    "triangles": 9992,
-    "size": [
-      0.54,
-      1.48,
-      0.44
-    ],
-    "needs": [
-      "EXT_meshopt_compression",
-      "EXT_texture_webp",
-      "KHR_mesh_quantization"
-    ],
-    "textures": [
-      "image/webp"
-    ],
-    "screen": true,
-    "sha256": "28d314b160b004db8670c1cbc0a9677555d180189fd73f10f68ac8aed18b6d59"
   },
 };

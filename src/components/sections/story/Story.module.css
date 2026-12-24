@@ -1,19 +1,19 @@
+/* The film is the section's first inch, so nothing stands between it and Reparăm. */
 .story {
-  padding-bottom: calc(var(--section) * 0.8);
+  scroll-margin-top: 0;
+  padding-block: 0 calc(var(--section) * 0.8);
 }
 
-/* ---- The film, edge to edge. 16:9 is the shape of two of its clips, so nothing of them is lost. */
+/* ---- The film, edge to edge, a whole screen of it on anything wider than tall. */
 .film {
   width: 100%;
-  margin-top: clamp(2.5rem, 5vw, 5rem);
 }
 
 .frame {
   position: relative;
   z-index: 1;
-  aspect-ratio: 16 / 9;
   width: 100%;
-  max-height: 100svh;
+  height: min(100svh, 62.5vw);
   overflow: hidden;
   background: #46584f;
 }
@@ -42,9 +42,49 @@
   transition: opacity 600ms linear;
 }
 
-.pause {
+/*
+ * White words need 4.5:1 even on the brightest spark of solder. This much ink under them gives it,
+ * and it is gone where the work is.
+ */
+.shade {
   position: absolute;
   z-index: 3;
+  inset: 0;
+  background:
+    radial-gradient(62% 46% at 50% 78%, rgb(17 22 34 / 0.5), rgb(17 22 34 / 0.28) 55%, transparent),
+    linear-gradient(0deg, rgb(17 22 34 / 0.62), rgb(17 22 34 / 0.46) 32%, rgb(17 22 34 / 0.1) 62%, transparent 80%);
+}
+
+.title {
+  position: absolute;
+  z-index: 4;
+  right: var(--margin);
+  bottom: clamp(3.25rem, 11.5svh, 8rem);
+  left: var(--margin);
+  display: grid;
+  gap: clamp(0.75rem, 1.4vw, 1.5rem);
+  justify-items: center;
+  color: var(--white);
+  text-align: center;
+}
+
+.title h2 {
+  font-size: clamp(2.5rem, 6vw, 7rem);
+  letter-spacing: -0.05em;
+  line-height: 1;
+}
+
+.title p {
+  max-width: 40ch;
+  font-size: clamp(1.125rem, 1.5vw, 1.625rem);
+  font-weight: 500;
+  letter-spacing: -0.012em;
+  line-height: 1.4;
+}
+
+.pause {
+  position: absolute;
+  z-index: 5;
   bottom: clamp(1rem, 2.4vw, 2.25rem);
   left: var(--margin);
   display: grid;
@@ -333,24 +373,112 @@
   }
 }
 
-@media (max-width: 899px) {
+/* ---- Phones and tablets. The film: 16:9 on its side, 4:3 on an upright tablet, 4:5 on a phone. */
+@media (max-width: 1279px) and (orientation: landscape) {
   .frame {
-    aspect-ratio: 4 / 3;
+    height: min(100svh, 56.25vw);
   }
+}
 
+@media (max-width: 1279px) and (orientation: portrait) {
+  .frame {
+    height: min(88svh, 75vw);
+  }
+}
+
+@media (max-width: 899px) {
   .ribbon {
     --bend: clamp(22rem, 58vw, 32rem);
   }
 }
 
+/* A thumb moves less of the page at a time than a wheel: shorter ways between the years. */
+@media (hover: none) and (max-width: 1279px) {
+  .ribbon {
+    --bend: clamp(20rem, 33vw, 27rem);
+    --step: clamp(7rem, 17svh, 11rem);
+  }
+}
+
 @media (max-width: 640px) {
+  /* Two lines of title reach higher up, and so does the shade. */
+  .shade {
+    background: linear-gradient(0deg, rgb(17 22 34 / 0.68), rgb(17 22 34 / 0.6) 46%, rgb(17 22 34 / 0.24) 74%, rgb(17 22 34 / 0.06) 90%, transparent);
+  }
+
+  /* The pause button keeps the corner under the words. */
+  .title {
+    bottom: 4.75rem;
+  }
+
+  /* Slim enough to swing: left, right, left again, almost from edge to edge. */
+  .ribbon {
+    --band: min(74vw, 21rem);
+    --bend: 19rem;
+    --step: 6.5rem;
+    width: calc(100% - 1.5rem);
+  }
+
+  .years li {
+    padding-inline: 1.1rem;
+  }
+
+  .years li[data-on="blue"] {
+    margin-left: calc(100% - var(--band));
+  }
+
+  .years li[data-on="black"] {
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 640px) and (orientation: portrait) {
   .frame {
-    aspect-ratio: 4 / 5;
+    height: min(88svh, 125vw);
+  }
+}
+
+/* A phone on its side: one year, whole, on each screen. */
+@media (max-height: 500px) and (orientation: landscape) and (max-width: 1279px) {
+  .title {
+    bottom: clamp(2.5rem, 12svh, 4rem);
+    gap: 0.5rem;
+  }
+
+  .title h2 {
+    font-size: 2.5rem;
+  }
+
+  .title p {
+    font-size: 1rem;
   }
 
   .ribbon {
-    --band: calc(100vw - 2 * var(--margin) - 1.75rem);
-    --bend: 19rem;
-    --step: 8rem;
+    --bend: 14rem;
+    --step: 4rem;
+    --band: 21rem;
+  }
+
+  .years li {
+    padding-bottom: 0.75rem;
+  }
+
+  .node {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  .years h3 {
+    padding-top: 0.6rem;
+    font-size: 3.25rem;
+  }
+
+  .text {
+    gap: 0.3rem;
+    padding-top: 0.5rem;
+  }
+
+  .text p {
+    font-size: 1rem;
   }
 }

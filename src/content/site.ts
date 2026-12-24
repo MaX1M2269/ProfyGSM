@@ -4,8 +4,8 @@ import { paymentPartner } from "./services.ts";
 
 /**
  * The repair-tracking app on profygsm.ro answered 404 when checked on
- * 23 December 2026. Set this to `true` once the shop restores it: the button
- * under the service ticket then links straight to `links.statusApp`.
+ * 23 December 2026. Set this to `true` once the shop restores it: StatusAction,
+ * which no section shows for now, then links straight to `links.statusApp`.
  */
 export const statusAppLive: boolean = false;
 
@@ -16,6 +16,7 @@ export const links = {
   directions:
     "https://www.google.com/maps/dir/?api=1&destination=Profy%20GSM%2C%20Bulevardul%20Tudor%20Vladimirescu%2095%2C%20700312%20Ia%C8%99i",
   privacy: "https://www.profygsm.ro/politica-de-confidentialitate/",
+  mapCredit: "https://www.openstreetmap.org/copyright",
 } as const;
 
 export const site = {
@@ -48,6 +49,7 @@ export const sections = [
   { id: "premii", label: "Premii" },
   { id: "recenzii", label: "Recenzii" },
   { id: "status", label: "Status reparație" },
+  { id: "locatie", label: "Locație" },
   { id: "marci", label: "Mărci" },
   { id: "contact", label: "Contact" },
 ] as const;

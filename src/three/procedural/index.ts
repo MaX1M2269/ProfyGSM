@@ -6,7 +6,6 @@ import { audio } from "./audio";
 import { consoleModel } from "./console";
 import { desktop } from "./desktop";
 import { laptop } from "./laptop";
-import { paymentTerminal } from "./payment-terminal";
 import { smartphone } from "./smartphone";
 import { tablet } from "./tablet";
 
@@ -19,5 +18,4 @@ export const builders: Record<ModelSlot, (paint: Paint) => Group> = {
   desktop,
   audio,
   "apple-tv": appleTv,
-  "payment-terminal": paymentTerminal,
 };

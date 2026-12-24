@@ -6,10 +6,11 @@ import { Contact } from "@/components/sections/Contact";
 import { Opening } from "@/components/sections/Opening";
 import { Partner } from "@/components/sections/Partner";
 import { Reviews } from "@/components/sections/Reviews";
-import { ServicePass } from "@/components/sections/ServicePass";
+import { StatusFlow } from "@/components/sections/StatusFlow";
+import { Location } from "@/components/sections/location/Location";
 import { Specialties } from "@/components/sections/specialties/Specialties";
 import { Story } from "@/components/sections/story/Story";
-import { heroPicture } from "@/lib/heroPicture";
+import { diePicture, heroPicture } from "@/lib/heroPicture";
 
 export default function Page() {
   return (
@@ -19,13 +20,14 @@ export default function Page() {
       </a>
       <Anchors />
       <main>
-        <Opening picture={heroPicture()} />
+        <Opening picture={heroPicture()} die={diePicture()} />
         <Story />
         <Partner />
         <Specialties />
         <Awards />
         <Reviews />
-        <ServicePass />
+        <StatusFlow />
+        <Location />
         <Brands />
         <Contact />
       </main>

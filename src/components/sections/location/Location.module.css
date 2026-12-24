@@ -1,0 +1,395 @@
+.location {
+  padding-bottom: calc(var(--section) * 0.45);
+}
+
+/* A window onto a larger sheet. It fades out on all sides, so the plan has no border. */
+.view {
+  position: relative;
+  height: clamp(30rem, 86svh, 62rem);
+  margin-top: clamp(0.5rem, 1.6vw, 1.5rem);
+  overflow: clip;
+  mask-image:
+    linear-gradient(transparent, #000 13%, #000 87%, transparent),
+    linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);
+  mask-composite: intersect;
+}
+
+/*
+ * The sheet is 4 km wide. --side says how large it is drawn, and so how much of the city fits:
+ * always Podu Roș on the left and Iulius Mall on the right. --pen keeps lines equally strong.
+ */
+.sheet {
+  --side: max(114vw, 128svh);
+  --pen: 1;
+  position: absolute;
+  top: calc(50% - var(--side) * 0.52);
+  left: calc(50% - var(--side) * 0.515);
+  width: var(--side);
+  height: var(--side);
+}
+
+.sheet > svg {
+  width: 100%;
+  height: 100%;
+}
+
+.sheet > svg path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Solid colours, not see-through ones: the two sides of a boulevard then read as one line. */
+.sheet .river path {
+  stroke: #c3e5f5;
+  stroke-width: calc(21px * var(--pen));
+}
+
+.sheet .minor path {
+  stroke: #c6ccda;
+  stroke-width: calc(2.4px * var(--pen));
+}
+
+.sheet .major path {
+  stroke: #7e85a8;
+  stroke-width: calc(3.8px * var(--pen));
+}
+
+.sheet .artery path {
+  stroke: var(--navy);
+  stroke-width: calc(8px * var(--pen));
+}
+
+.sheet .boulevard path {
+  stroke: var(--blue);
+  stroke-width: calc(12px * var(--pen));
+}
+
+/* ---- Four quiet names, to know the city by */
+.names > span {
+  position: absolute;
+  color: var(--navy-soft);
+  font-size: clamp(0.875rem, 1.05vw, 1.125rem);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1;
+  white-space: nowrap;
+  text-shadow: 0 0 5px var(--bench), 0 0 5px var(--bench), 0 0 9px var(--bench), 0 0 9px var(--bench);
+  transform: translate(-50%, 0.85rem);
+}
+
+.names i {
+  position: absolute;
+  bottom: calc(100% + 0.5rem);
+  left: calc(50% - 0.35rem);
+  width: 0.7rem;
+  height: 0.7rem;
+  border: 2.5px solid var(--navy-soft);
+  border-radius: 50%;
+  background: var(--bench);
+}
+
+/* Written along the river, which falls to the left here */
+.names > span[data-name="bahlui"] {
+  color: #0a6f99;
+  font-style: italic;
+  transform: translate(-50%, 1rem) rotate(-17deg);
+}
+
+/* Above its ring and to the right, clear of the boulevard and of the river */
+.names > span[data-name="iulius"] {
+  transform: translate(-0.35rem, -1.85rem);
+}
+
+.names > span[data-name="iulius"] i {
+  top: calc(100% + 0.5rem);
+  bottom: auto;
+  left: 0;
+}
+
+/* Beside its ring, clear of the streets that meet there */
+@media (min-width: 1101px) {
+  .names > span[data-name="podu-ros"] {
+    transform: translate(calc(-100% - 1.9rem), -50%);
+  }
+
+  .names > span[data-name="podu-ros"] i {
+    bottom: calc(50% - 0.35rem);
+    left: calc(100% + 1.55rem);
+  }
+}
+
+/* ---- The pin. Everything in it hangs from one point: the door of number 95. */
+.pin {
+  position: absolute;
+  z-index: 1;
+  color: var(--navy);
+  text-decoration: none;
+}
+
+.marker {
+  position: absolute;
+  bottom: 0;
+  left: -1.875rem;
+  width: 3.75rem;
+  transform-origin: 50% 100%;
+}
+
+.marker > svg:first-child {
+  width: 100%;
+  fill: var(--navy);
+  filter: drop-shadow(0 8px 10px rgb(33 39 86 / 0.34));
+}
+
+.marker > svg:last-child {
+  position: absolute;
+  top: 0.55rem;
+  left: 0.75rem;
+  width: 2.25rem;
+}
+
+.pulse,
+.pulse::before {
+  position: absolute;
+  border-radius: 50%;
+}
+
+.pulse {
+  top: -0.45rem;
+  left: -0.45rem;
+  width: 0.9rem;
+  height: 0.9rem;
+  background: var(--yellow);
+  box-shadow: 0 0 0 3px var(--navy);
+}
+
+.pulse::before {
+  inset: -2.4rem;
+  background: rgb(0 160 225 / 0.42);
+  opacity: 0;
+  content: "";
+}
+
+.card {
+  position: absolute;
+  bottom: 0.4rem;
+  left: 2.75rem;
+  display: grid;
+  gap: 0.2rem;
+  width: max-content;
+  max-width: min(30rem, 100vw - 2 * var(--margin));
+  padding: 0.95rem 1.25rem 1.05rem;
+  border-radius: 1.15rem;
+  background: var(--white);
+  box-shadow: 0 0 0 1px var(--hair), var(--lift-high);
+  transform-origin: 0 80%;
+}
+
+.card strong {
+  font-size: clamp(1rem, 1.15vw, 1.1875rem);
+  letter-spacing: -0.022em;
+  line-height: 1.25;
+}
+
+.card span {
+  color: var(--navy-soft);
+  font-size: var(--small);
+  line-height: 1.35;
+}
+
+.pin:focus-visible {
+  outline: none;
+}
+
+.pin:focus-visible .card {
+  outline: 3px solid var(--sign);
+  outline-offset: 3px;
+}
+
+@media (hover: hover) {
+  .pin:hover .card strong {
+    text-decoration: underline;
+    text-decoration-color: var(--blue);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.25em;
+  }
+}
+
+/* The credit the map's licence asks for, as quiet as it may be. */
+.credit {
+  display: block;
+  width: max-content;
+  margin: 0 auto;
+  padding: 0.6rem 1rem;
+  color: var(--navy-soft);
+  font-size: 0.75rem;
+  text-decoration: none;
+}
+
+.credit:hover {
+  text-decoration: underline;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .marker {
+    transition: transform 620ms cubic-bezier(0.3, 1.45, 0.5, 1);
+  }
+
+  .card {
+    transition:
+      transform 520ms var(--ease-lock) 180ms,
+      opacity 220ms linear 180ms;
+  }
+
+  .names {
+    transition: opacity 400ms linear;
+  }
+
+  .pulse {
+    transition: transform 420ms var(--ease-lock);
+  }
+
+  .view[data-here="false"] .marker {
+    transform: translate3d(0, -2.5rem, 0) scale(0);
+  }
+
+  .view[data-here="false"] .card {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+
+  .view[data-here="false"] .pulse {
+    transform: scale(0);
+  }
+
+  .view[data-here="false"] .names {
+    opacity: 0;
+  }
+
+  .view[data-here="true"] .pulse::before {
+    animation: pulse 2.6s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+  }
+
+  @media (hover: hover) {
+    .pin:hover .marker {
+      transform: translate3d(0, -0.4rem, 0);
+    }
+  }
+}
+
+@keyframes pulse {
+  from {
+    opacity: 0.9;
+    transform: scale(0.2);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.15);
+  }
+}
+
+/* No room beside the pin any more: the card goes above it, and leans in from the edge. */
+@media (max-width: 1100px) {
+  .sheet {
+    --side: max(150vw, 80svh);
+    --pen: 1.15;
+  }
+
+  .card {
+    bottom: 5.4rem;
+    left: 0;
+    transform: translateX(-62%);
+    transform-origin: 62% 100%;
+  }
+
+  .view[data-here="false"] .card {
+    transform: translateX(-62%) scale(0.9);
+  }
+}
+
+@media (max-width: 640px) {
+  .sheet {
+    --side: 212vw;
+    --pen: 1.7;
+  }
+
+  .names > span {
+    font-size: 0.8125rem;
+  }
+
+  .view {
+    height: clamp(27rem, 72svh, 40rem);
+    mask-image: linear-gradient(transparent, #000 11%, #000 89%, transparent);
+  }
+
+  .marker {
+    left: -1.625rem;
+    width: 3.25rem;
+  }
+
+  .marker > svg:last-child {
+    top: 0.45rem;
+    left: 0.65rem;
+    width: 1.95rem;
+  }
+
+  .card {
+    bottom: 4.7rem;
+    width: min(21rem, 100vw - 2 * var(--margin));
+    transform: translateX(-72%);
+    transform-origin: 72% 100%;
+  }
+
+  .view[data-here="false"] .card {
+    transform: translateX(-72%) scale(0.9);
+  }
+}
+
+/* A phone on its side: the whole plan on one screen, from Podu Roș to Iulius Mall. */
+@media (max-height: 500px) and (orientation: landscape) and (max-width: 1279px) {
+  .sheet {
+    --side: max(112vw, 200svh);
+    --pen: 1.15;
+  }
+
+  /* A shorter fade above and below: the card and Podu Roș lie close to both. */
+  .view {
+    height: max(18rem, 94svh);
+    mask-image:
+      linear-gradient(transparent, #000 5%, #000 95%, transparent),
+      linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);
+  }
+
+  /* Too low for the card to stand above the pin, so it stands beside it, on the side with room. */
+  .card {
+    right: 2.4rem;
+    bottom: 0.4rem;
+    left: auto;
+    width: max-content;
+    transform: none;
+    transform-origin: 100% 80%;
+  }
+
+  .view[data-here="false"] .card {
+    transform: scale(0.9);
+  }
+}
+
+/* Over its ring rather than to the right of it: clear of the boulevard and of the edge of the screen. */
+@media (max-width: 640px) {
+  .names > span[data-name="iulius"] {
+    transform: translate(-30%, -1.85rem);
+  }
+
+  .names > span[data-name="iulius"] i {
+    left: calc(30% - 0.35rem);
+  }
+}
+
+@media (hover: none) {
+  .credit {
+    display: grid;
+    align-items: center;
+    min-height: 2.75rem;
+  }
+}

@@ -11,6 +11,7 @@ import {
   NeutralToneMapping,
   PlaneGeometry,
 } from "three";
+import { LEVELS, pixelRatio } from "./budget";
 import styles from "./Stage.module.css";
 import { createStudio } from "./studio";
 import type { Wake } from "./wake";
@@ -18,13 +19,12 @@ import type { Wake } from "./wake";
 // Only what the scenes write as JSX, so the rest of three can be left out of the bundle.
 extend({ DirectionalLight, Fog, Group, Mesh, MeshBasicMaterial, PlaneGeometry });
 
-/** Highest first. Steps down when frames run slow, never back up. */
-const RATIOS = [1.75, 1.35, 1];
 const SLOW = 1 / 42;
 
 /** Watches the pace of real motion and lowers the resolution before anyone notices. */
 function Pace() {
   const setDpr = useThree((state) => state.setDpr);
+  const { width, height } = useThree((state) => state.size);
   const run = useRef({ frames: 0, time: 0, level: 0 });
   useFrame((_, delta) => {
     const now = run.current;
@@ -36,12 +36,14 @@ function Pace() {
     now.frames++;
     now.time += delta;
     if (now.frames < 40) return;
-    if (now.time / now.frames > SLOW && now.level < RATIOS.length - 1) {
+    if (now.time / now.frames > SLOW && now.level < LEVELS - 1) {
       now.level++;
-      setDpr(Math.min(devicePixelRatio, RATIOS[now.level]!));
+      setDpr(pixelRatio(width, height, now.level));
     }
     now.frames = now.time = 0;
   });
+  // On a phone or tablet the budget depends on the size, which turning the device changes.
+  useEffect(() => setDpr(pixelRatio(width, height, run.current.level)), [height, setDpr, width]);
   return null;
 }
 
@@ -96,7 +98,7 @@ export function Stage({ children, running, camera, wake, onLost }: Props) {
     void current.configure({
       gl: { antialias: true, alpha: true, stencil: false },
       frameloop: "never",
-      dpr: Math.min(devicePixelRatio, RATIOS[0]!),
+      dpr: pixelRatio(element.clientWidth, element.clientHeight, 0),
       size: { width: element.clientWidth, height: element.clientHeight, top: 0, left: 0 },
       camera: { ...view.current, near: 0.1, far: 60 },
       onCreated: (created) => {

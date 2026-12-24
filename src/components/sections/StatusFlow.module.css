@@ -1,0 +1,404 @@
+/* Held for 1.6 screens of scrolling: --run is set by the component. */
+.track {
+  height: calc((1 + var(--run)) * 100svh);
+  /* A jump here lands with the first stop lit. */
+  scroll-margin-top: -5svh;
+}
+
+.pin {
+  position: sticky;
+  top: 0;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  height: 100svh;
+  min-height: 34rem;
+  padding-block: clamp(3rem, 10svh, 7rem) clamp(1.5rem, 5svh, 4rem);
+  overflow: clip;
+}
+
+.view {
+  display: grid;
+  align-items: center;
+  min-width: 0;
+}
+
+.sheet {
+  position: relative;
+  width: min(100%, 104rem, 178svh);
+  margin-inline: auto;
+}
+
+.sheet > svg {
+  width: 100%;
+  overflow: visible;
+}
+
+.rail,
+.line {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.rail {
+  stroke: #cfd6e2;
+  stroke-dasharray: 0.1 13;
+  stroke-width: 5;
+}
+
+.line {
+  stroke: var(--blue);
+  stroke-width: 7;
+}
+
+/* The one yellow mark: where the repair is now. */
+.head circle:first-child {
+  fill: var(--navy);
+}
+
+.head circle:last-child {
+  fill: var(--yellow);
+}
+
+.sheet:not([data-live]) .head {
+  display: none;
+}
+
+.sheet li {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.stop {
+  position: absolute;
+  top: calc(var(--dot) / -2);
+  left: calc(var(--dot) / -2);
+  display: grid;
+  place-items: center;
+  width: var(--dot);
+  height: var(--dot);
+  border-radius: 50%;
+  background: var(--blue);
+  color: var(--navy);
+}
+
+.sheet {
+  --dot: clamp(3.75rem, 5.4vw, 5.75rem);
+}
+
+.stop::before {
+  position: absolute;
+  inset: -0.55rem;
+  border: 3px solid var(--yellow);
+  border-radius: 50%;
+  opacity: 0;
+  content: "";
+}
+
+.stop svg {
+  width: 46%;
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}
+
+/* Under the lower stops, over the upper ones, always clear of the line. */
+.words {
+  position: absolute;
+  top: calc(var(--dot) / 2 + 1.25rem);
+  left: calc(var(--words) / -2);
+  display: grid;
+  gap: 0.3rem;
+  justify-items: center;
+  width: var(--words);
+  text-align: center;
+}
+
+.sheet {
+  --words: clamp(11.5rem, 18.5vw, 19rem);
+}
+
+li[data-up="true"] .words {
+  top: auto;
+  bottom: calc(var(--dot) / 2 + 1.25rem);
+}
+
+.words > span {
+  color: var(--navy-soft);
+  font-size: var(--small);
+}
+
+.words h3 {
+  font-size: clamp(1.25rem, 1.75vw, 1.875rem);
+  line-height: 1.1;
+}
+
+.words p {
+  max-width: 22ch;
+  color: var(--navy-soft);
+  font-size: clamp(0.9375rem, 1.05vw, 1.0625rem);
+  line-height: 1.4;
+}
+
+/* ---- Not reached yet, reached, and here */
+li[data-state="next"] .stop {
+  background: var(--white);
+  color: #7b81a0;
+}
+
+li[data-state="now"] .stop {
+  background: var(--navy);
+  color: var(--white);
+}
+
+li[data-state="now"] .stop::before {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .stop {
+    transition:
+      transform 460ms var(--ease-lock),
+      background-color 260ms linear,
+      color 200ms linear;
+  }
+
+  .stop::before {
+    transform: scale(0.8);
+    transition:
+      transform 520ms var(--ease-lock),
+      opacity 200ms linear;
+  }
+
+  li[data-state="now"] .stop::before {
+    transform: none;
+  }
+
+  li[data-state="next"] .stop {
+    transform: scale(0.72);
+  }
+
+  .words {
+    transition:
+      transform 560ms var(--ease-lock),
+      opacity 260ms linear;
+  }
+
+  li[data-state="next"] .words {
+    opacity: 0.5;
+    transform: translate3d(0, 0.6rem, 0);
+  }
+
+  li[data-state="next"][data-up="true"] .words {
+    transform: translate3d(0, -0.6rem, 0);
+  }
+}
+
+/* Five stops side by side need room. Below it the sheet is wider than the screen and slides. */
+@media (max-width: 1023px) {
+  .sheet {
+    --dot: 4.5rem;
+    --words: 15rem;
+    width: 205vw;
+    margin-inline: 0;
+  }
+
+  .words h3 {
+    font-size: 1.5rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .sheet {
+    --dot: 3.75rem;
+    --words: 12.5rem;
+    width: 300vw;
+  }
+
+  .words h3 {
+    font-size: 1.3125rem;
+  }
+}
+
+/*
+ * Where the sheet slides, only the stop the line has reached is written out: the words of the ones
+ * beside it would be cut by the edge of the screen. Their marks stay, so the way can still be seen.
+ */
+@media (max-width: 1023px) and (prefers-reduced-motion: no-preference) {
+  .sheet[data-live] li:not([data-state="now"]) .words {
+    opacity: 0;
+  }
+
+  .words p {
+    font-size: 1rem;
+  }
+}
+
+/* Two lines instead of three, and a little less air on top, so words and title never meet on a short phone. */
+@media (max-width: 640px) and (prefers-reduced-motion: no-preference) {
+  .pin {
+    padding-top: clamp(1.75rem, 6.5svh, 5rem);
+  }
+
+  .sheet {
+    --words: 14.5rem;
+  }
+
+  .words p {
+    max-width: 27ch;
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .sheet {
+    --words: clamp(10.75rem, 17vw, 13.5rem);
+  }
+}
+
+/*
+ * A phone on its side has no height to spare, so the words move into the bends of the line: under
+ * the dot on a hill, over it in a valley. The sheet is measured by the height of the screen.
+ */
+@media (max-height: 500px) and (orientation: landscape) and (max-width: 1279px) and (prefers-reduced-motion: no-preference) {
+  .pin {
+    grid-template-rows: auto minmax(0, 1fr);
+    min-height: 0;
+    padding-block: 1.1rem 0.75rem;
+  }
+
+  /* The sheet is taller than its row, but only its empty edges reach beyond it: centred, both alike. */
+  .view {
+    align-content: center;
+  }
+
+  .pin h2 {
+    font-size: 1.625rem;
+  }
+
+  .sheet {
+    --dot: 3rem;
+    --words: 13.5rem;
+    width: 450svh;
+    margin-inline: 0;
+  }
+
+  .words {
+    top: auto;
+    bottom: calc(var(--dot) / 2 + 0.8rem);
+    gap: 0.15rem;
+  }
+
+  li[data-up="true"] .words {
+    top: calc(var(--dot) / 2 + 0.8rem);
+    bottom: auto;
+  }
+
+  .words h3 {
+    font-size: 1.1875rem;
+  }
+
+  .words p {
+    max-width: 24ch;
+    font-size: 0.9375rem;
+    line-height: 1.3;
+  }
+}
+
+/* One line where there is room for it: wider than the page's own column. */
+.pin > :first-child {
+  width: min(100% - 2 * var(--margin), 90rem);
+}
+
+/* Nothing to scrub: no long track, and everything in view at once, lit. */
+@media (prefers-reduced-motion: reduce) {
+  .track {
+    height: auto;
+    scroll-margin-top: 0;
+  }
+
+  .pin {
+    position: static;
+    height: auto;
+    min-height: 0;
+  }
+
+  .view {
+    padding-block: 11rem 9rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) and (max-width: 1023px) {
+  .sheet {
+    --dot: 3.5rem;
+    --words: 18.5vw;
+    width: 100%;
+  }
+
+  .words h3 {
+    font-size: 1.0625rem;
+  }
+
+  .words p {
+    font-size: 0.875rem;
+  }
+}
+
+/* On a phone the five stops simply stand under each other. */
+@media (prefers-reduced-motion: reduce) and (max-width: 640px) {
+  .view {
+    padding-block: 2.5rem 1rem;
+  }
+
+  .sheet {
+    width: calc(100% - 2 * var(--margin));
+    margin-inline: auto;
+  }
+
+  .sheet > svg {
+    display: none;
+  }
+
+  .sheet ol {
+    display: grid;
+    gap: 1.75rem;
+  }
+
+  .sheet li,
+  .stop,
+  .words,
+  li[data-up="true"] .words {
+    position: static;
+  }
+
+  .sheet li {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 1.25rem;
+    align-items: center;
+    width: auto;
+    height: auto;
+  }
+
+  .stop {
+    position: relative;
+    inset: auto;
+  }
+
+  .words {
+    justify-items: start;
+    width: auto;
+    text-align: left;
+  }
+
+  .words h3 {
+    font-size: 1.25rem;
+  }
+
+  .words p {
+    max-width: none;
+    font-size: 1rem;
+  }
+}

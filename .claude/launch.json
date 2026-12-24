@@ -2,6 +2,7 @@
   "version": "0.0.1",
   "configurations": [
     { "name": "profygsm-dev", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev"], "port": 3000 },
-    { "name": "profygsm-prod", "runtimeExecutable": "npm", "runtimeArgs": ["run", "start", "--", "-p", "3100"], "port": 3100 }
+    { "name": "profygsm-prod", "runtimeExecutable": "npm", "runtimeArgs": ["run", "start", "--", "-p", "3100"], "port": 3100 },
+    { "name": "profygsm-v32", "runtimeExecutable": "npm", "runtimeArgs": ["run", "start", "--", "-p", "3132"], "port": 3132 }
   ]
 }

@@ -13,6 +13,12 @@ const STOPS = [0.255, 0.535, 0.97];
 /** The chapter changes just as its picture starts to. */
 const TURNS = [0.29, 0.6];
 
+/**
+ * On a phone the chosen case stands large in the row and the other three step aside for it. How far
+ * number `i` moves from its even place while `chosen` is the large one, in hundredths of the stage.
+ */
+const aside = (i: number, chosen: number) => (i < chosen ? -2 : i === chosen ? 6 : 14) - 4 * i;
+
 const all = (root: HTMLElement, name: string) => [...root.querySelectorAll<HTMLElement>(`[data-${name}]`)];
 
 /**
@@ -42,6 +48,10 @@ export function Specialties() {
     const still = matchMedia("(prefers-reduced-motion: reduce)");
     let length = 1;
     let wide = 1;
+    /** On a phone the laptop is drawn larger than the screen, to be read; closed, it steps back until all of it fits. */
+    let whole = 1;
+    /** How much larger the first phone stands while it is alone. On a phone screen it is drawn large to begin with. */
+    let alone = 1.13;
 
     const draw = (px: number) => {
       const raw = px / length;
@@ -81,7 +91,7 @@ export function Specialties() {
       lid.style.visibility = shut > 0.995 ? "hidden" : "visible";
       dim.style.opacity = (shut * 0.75).toFixed(3);
       edge.style.opacity = span(shut, 0.93, 1).toFixed(3);
-      mac.style.transform = `translate3d(0, ${((1 - come) * 12 + sink * 22).toFixed(2)}%, 0) scale(${(mix(0.94, 1, come) - sink * 0.16).toFixed(4)})`;
+      mac.style.transform = `translate3d(0, ${((1 - come) * 12 + sink * 22).toFixed(2)}%, 0) scale(${((mix(0.94, 1, come) - sink * 0.16) * mix(1, whole, shut)).toFixed(4)})`;
       mac.style.opacity = Math.min(span(come, 0, 0.6), 1 - span(sink, 0.35, 1)).toFixed(3);
       mac.style.visibility = sink > 0.995 ? "hidden" : "visible";
       floor.style.opacity = (span(come, 0.4, 1) * (1 - sink)).toFixed(3);
@@ -93,7 +103,7 @@ export function Specialties() {
       shelf.style.visibility = enter > 0 ? "visible" : "hidden";
       stands.forEach(({ element, away }, i) => {
         if (i === 0) {
-          const grown = mix(1.13, 1, spread);
+          const grown = mix(alone, 1, spread);
           // The moment the case clicks on.
           const click = Math.sin(Math.PI * span(snap, 0.8, 1)) * 0.028;
           element.style.transform = `translate3d(${(mix(-wide * 0.42, 0, enter) + away * (1 - spread)).toFixed(1)}px, 0, 0) scale(${(grown + click).toFixed(4)})`;
@@ -118,7 +128,13 @@ export function Specialties() {
       measure: () => {
         length = track.current!.offsetHeight - track.current!.firstElementChild!.clientHeight;
         wide = box.clientWidth;
+        const share = (wide * 0.93) / mac.offsetWidth;
+        whole = share < 0.985 ? share : 1;
+        // Specialties.module.css says whether this is the phone's row, where the first one already stands aside.
+        const large = getComputedStyle(shelf).getPropertyValue("--large").trim() === "1";
+        alone = large ? 1 : 1.13;
         for (const stand of stands) stand.away = wide / 2 - (stand.element.offsetLeft + stand.element.offsetWidth / 2);
+        if (large) stands[0]!.away -= (aside(0, 0) / 100) * wide;
       },
     });
     addEventListener("jumpend", scrub.refresh);
@@ -173,7 +189,7 @@ export function Specialties() {
               {phones.map((phone, i) => {
                 const { finish, turn } = worn[i]!;
                 return (
-                  <li key={phone.id} data-phone style={{ "--ratio": phone.width / phone.height, "--tall": phone.height / 162.8 } as React.CSSProperties}>
+                  <li key={phone.id} data-phone style={{ "--ratio": phone.width / phone.height, "--tall": phone.height / 162.8, "--aside": aside(i, chosen), "--start": aside(i, 0) } as React.CSSProperties}>
                     <button
                       type="button"
                       aria-pressed={i === chosen}

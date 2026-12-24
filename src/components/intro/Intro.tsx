@@ -1,3 +1,5 @@
+import type { CSSProperties } from "react";
+import { preload } from "react-dom";
 import { LOGO_COLORS, LOGO_VIEWBOX, logoPaths } from "@/components/brand/logo-paths";
 import { chipPlace } from "@/components/graphics/Teardown";
 import { InlineScript } from "./InlineScript";
@@ -47,11 +49,16 @@ function Piece({ className, children }: { className?: string; children: React.Re
   );
 }
 
-export function Intro() {
+/** `die` is the hero's processor, which the navy field and the coloured logo turn into on the way down. */
+export function Intro({ die }: { die: string }) {
+  // Used as a CSS background here and in the hero, by this very address, so it is fetched once. Not at
+  // high priority: it first shows 1.4 s into the intro, and would hold up the fonts and the phone.
+  preload(die, { as: "image" });
   return (
     <>
-      <div className={styles.intro} style={chipPlace} aria-hidden="true">
+      <div className={styles.intro} style={{ ...chipPlace, "--die": `url(${die})` } as CSSProperties} aria-hidden="true">
         <div className={styles.field} />
+        <div className={styles.die} />
         <div id="intro-end" className={styles.logo}>
           <Piece className={styles.yellow}>
             <path fill={yellow} d={logoPaths.ringYellow} />

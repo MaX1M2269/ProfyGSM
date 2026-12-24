@@ -3,8 +3,8 @@ import { disc, Kit, slab } from "./kit";
 import type { ModelSlot } from "./models";
 
 /**
- * Corrections to files we show but may not edit. The copy in public/models stays byte for byte
- * the shop's own, and the change is made here, after loading and before the first frame.
+ * Corrections made after loading and before the first frame, to a file whose copy in public/models
+ * stays byte for byte the shop's own. Larger rebuilds are done ahead of time, by scripts/models.
  *
  * There is one: raw_GSM/tablet.glb has a single, too large lens where an iPad Pro has two.
  */

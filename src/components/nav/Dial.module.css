@@ -146,3 +146,31 @@
     --size: 4rem;
   }
 }
+
+/* Never under a notch, a rounded corner or the home indicator, and never taller than what the browser's own bars leave. */
+@media (hover: none), (max-width: 1279px) {
+  .menu ul {
+    max-height: calc(100dvh - var(--size) - 2 * var(--edge) - 0.75rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    touch-action: pan-y;
+  }
+}
+
+/* A phone on its side: beside the dial instead of above it, in two columns, so all eleven rows fit. Should they not, with large text say, the list still scrolls. */
+@media (max-height: 500px) and (orientation: landscape) and (max-width: 1279px) {
+  .menu {
+    right: 100%;
+    bottom: 0;
+    padding: 0 0.75rem 0 0;
+    transform-origin: 100% calc(100% - var(--size) / 2);
+  }
+
+  .menu ul {
+    display: grid;
+    grid-template-rows: repeat(6, auto);
+    grid-auto-columns: 13.5rem;
+    grid-auto-flow: column;
+    width: max-content;
+    max-width: calc(100vw - var(--size) - 4 * var(--edge) - env(safe-area-inset-left) - env(safe-area-inset-right));
+    max-height: calc(100dvh - 2 * var(--edge) - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  }
+}

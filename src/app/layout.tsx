@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import { Intro } from "@/components/intro/Intro";
+import { diePicture } from "@/lib/heroPicture";
 import "./globals.css";
 
 const sans = Plus_Jakarta_Sans({
@@ -28,7 +29,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="ro" className={`${sans.variable} ${mono.variable}`} suppressHydrationWarning>
       <body>
-        <Intro />
+        <Intro die={diePicture()} />
         {children}
       </body>
     </html>

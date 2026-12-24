@@ -136,6 +136,15 @@ section:focus {
   line-height: 1.5;
 }
 
+/* A line of text is no target for a thumb: the link reaches 44px without moving the words. */
+@media (hover: none) {
+  .intro > p a {
+    display: inline-block;
+    margin-block: -0.7rem;
+    padding-block: 0.7rem;
+  }
+}
+
 /* Years, numbers and live readouts. */
 .mono {
   font-family: var(--font-mono), ui-monospace, monospace;
@@ -143,23 +152,13 @@ section:focus {
   letter-spacing: -0.01em;
 }
 
-/* A chapter of the page: same canvas, set apart by air and one hairline. */
-.chapter {
+/* A chapter of the page: same canvas, set apart by air alone. No lines between them.
+   :where() weighs nothing, so a section's own styles always win, whichever file loads first. */
+:where(.chapter) {
   position: relative;
   padding-block: var(--section);
   /* A jump lands past half of the air above the heading. */
   scroll-margin-top: calc(var(--section) * -0.5);
-}
-
-.chapter::before {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  width: min(100% - 2 * var(--margin), var(--wrap));
-  height: 1px;
-  background: var(--hair);
-  transform: translateX(-50%);
-  content: "";
 }
 
 .hidden {
