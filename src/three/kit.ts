@@ -1,7 +1,6 @@
 import {
   BufferAttribute,
-  BufferGeometry,
-  CatmullRomCurve3,
+  type BufferGeometry,
   CylinderGeometry,
   Euler,
   ExtrudeGeometry,
@@ -13,7 +12,6 @@ import {
   Quaternion,
   Shape,
   ShapeGeometry,
-  TubeGeometry,
   Vector3,
 } from "three";
 import { mergeGeometries, toCreasedNormals } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -124,39 +122,3 @@ export function face(w: number, h: number, r = 0) {
 /** A disc or rod whose flat face looks at +Z. */
 export const disc = (radius: number, depth: number, sides = 40, top = radius) =>
   new CylinderGeometry(top, radius, depth, sides).rotateX(Math.PI / 2);
-
-export const tube = (points: Triple[], radius: number, steps = 40, sides = 10) =>
-  new TubeGeometry(new CatmullRomCurve3(points.map((p) => new Vector3(...p))), steps, radius, sides);
-
-/** A closed skin through a stack of loops that all have the same number of points. */
-export function loft(loops: Triple[][]) {
-  const count = loops[0]!.length;
-  const position: number[] = [];
-  const uv: number[] = [];
-  const triangle = (...corners: Triple[]) => {
-    for (const corner of corners) {
-      position.push(...corner);
-      uv.push(0, 0);
-    }
-  };
-  for (let i = 0; i < loops.length - 1; i++) {
-    const [low, high] = [loops[i]!, loops[i + 1]!];
-    for (let j = 0; j < count; j++) {
-      const k = (j + 1) % count;
-      triangle(low[j]!, low[k]!, high[k]!);
-      triangle(low[j]!, high[k]!, high[j]!);
-    }
-  }
-  for (const [loop, top] of [[loops[0]!, false], [loops[loops.length - 1]!, true]] as const) {
-    const middle = loop.reduce<Triple>((sum, p) => [sum[0] + p[0] / count, sum[1] + p[1] / count, sum[2] + p[2] / count], [0, 0, 0]);
-    for (let j = 0; j < count; j++) {
-      const k = (j + 1) % count;
-      if (top) triangle(loop[j]!, loop[k]!, middle);
-      else triangle(loop[k]!, loop[j]!, middle);
-    }
-  }
-  const geometry = new BufferGeometry();
-  geometry.setAttribute("position", new BufferAttribute(new Float32Array(position), 3));
-  geometry.setAttribute("uv", new BufferAttribute(new Float32Array(uv), 2));
-  return toCreasedNormals(geometry, 0.9);
-}

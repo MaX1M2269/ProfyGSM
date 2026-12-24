@@ -127,7 +127,7 @@ export const writeRecord = (record) => writeFile(at(MODEL_RECORD), `${JSON.strin
 export const recipeOf = async (slot) =>
   checksum(Buffer.concat(await Promise.all([MODEL_KIT, rebuiltModels[slot], ...(modelParts[slot] ?? [])].map((file) => readFile(at(file)))))).slice(0, 12);
 
-async function findBlender() {
+export async function findBlender() {
   for (const program of [process.env.BLENDER, "/Applications/Blender.app/Contents/MacOS/Blender", "blender"].filter(Boolean)) {
     const works = await run(program, ["--version"]).then(() => true, () => false);
     if (works) return program;

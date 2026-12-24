@@ -6,17 +6,11 @@
     "sha256": "5ba99ec63cbed57f48377601a0caa09c22bf41249ecb31de853d6180e8d2d286",
     "frameSha256": "eee4ca053586b0885176e4793afff51f906b5a5a49d9e7cc75291b64e9f9ccde"
   },
-  "console": {
-    "source": "raw_GSM/console.glb",
-    "sourceSha256": "5a794fd4f524fc35ed46f9ee3bd9e8a55975abedef584766566d59b01ae726c2",
-    "recipe": "c101d4ec405b",
-    "sha256": "d1f0259c7f36e227dcf46b856e0d519075663ef9ed14a8b4a4f98ebb8020706f"
-  },
   "payment-terminal": {
     "source": "raw_GSM/payment-terminal.glb",
     "sourceSha256": "28d314b160b004db8670c1cbc0a9677555d180189fd73f10f68ac8aed18b6d59",
-    "recipe": "eb9c28697486",
-    "sha256": "d7f9fcc1664ccac33f5c856ba6a294cc423f0764d4ad8509a5891d4fe62b24bc"
+    "recipe": "796309911d3d",
+    "sha256": "866e477a2a1734d01daf16ea325ab69d79dfdc5f75c9fa48e90519a1891d3239"
   },
   "case": {
     "source": "raw_GSM/smartphone.glb",

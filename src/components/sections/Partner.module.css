@@ -142,9 +142,10 @@
   overflow: visible;
 }
 
-/* ---- The body: an upright steel cabinet with a lit sign, a large display and a panel for cash, card and receipt */
+/* ---- The body: an upright cabinet in signal yellow between navy sides, with a lit sign, a large display and a panel for cash, card and receipt */
 .kiosk {
-  --metal: #171a24;
+  --coat: #e9b91c;
+  --orange: #ff8c00;
   --wall: clamp(0.75rem, 2.6vw, 2.5rem);
   position: relative;
   width: min(100% - 2 * var(--margin), 100rem, 132svh);
@@ -153,9 +154,9 @@
   border-radius: clamp(1.25rem, 2.6vw, 2.5rem) clamp(1.25rem, 2.6vw, 2.5rem) 0.5rem 0.5rem;
   /* Folded at both sides: the outer strips turn away from the light */
   background:
-    linear-gradient(90deg, #363b4a, #20242f 0.7rem, transparent 0.75rem, transparent calc(100% - 0.75rem), #12141b calc(100% - 0.7rem), #0b0c11),
-    linear-gradient(180deg, #2e3340, var(--metal) 9%, var(--metal) 74%, #232734 78%, #14161e 97%, #0a0b0f);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28);
+    linear-gradient(90deg, #2b3268, var(--navy) 0.7rem, transparent 0.75rem, transparent calc(100% - 0.75rem), #1a1f45 calc(100% - 0.7rem), #141838),
+    linear-gradient(180deg, #f4cb45, var(--coat) 9%, var(--coat) 74%, #f0c332 78%, #cf9f0c 97%, #a87f05);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5);
   transform-origin: 50% 100%;
 }
 
@@ -166,9 +167,9 @@
   height: clamp(2.75rem, 6svh, 4rem);
   margin-bottom: clamp(0.6rem, 1.3vw, 1.2rem);
   border-radius: clamp(0.6rem, 1.4vw, 1.35rem);
-  background: linear-gradient(180deg, #1a63d6, var(--sign) 60%, #003c98);
-  box-shadow: 0 0 0 3px #0c0e14, 0 0 34px rgb(0 100 225 / 0.38), inset 0 1px 0 rgb(255 255 255 / 0.4);
-  color: var(--white);
+  background: linear-gradient(180deg, #ffa22e, var(--orange) 60%);
+  box-shadow: 0 0 0 3px #0c0e14, inset 0 1px 0 rgb(255 255 255 / 0.4);
+  color: var(--navy-deep);
   font-size: clamp(1.0625rem, 1.7vw, 1.625rem);
   font-weight: 700;
   letter-spacing: -0.025em;
@@ -194,8 +195,8 @@
   min-height: clamp(2.75rem, 5.2cqi, 3.75rem);
   padding-inline: clamp(1rem, 2.4cqi, 2rem);
   border-radius: 0.75rem 0.75rem 0 0;
-  background: var(--navy);
-  color: var(--white);
+  background: var(--orange);
+  color: var(--navy-deep);
   font-size: var(--small);
 }
 
@@ -205,14 +206,21 @@
   letter-spacing: -0.03em;
 }
 
-.bar span {
-  color: rgb(255 255 255 / 0.76);
+.bar strong {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
 }
 
-.bar svg {
+.bar strong svg {
+  width: 1.75rem;
+  fill: currentcolor;
+}
+
+.bar > svg {
   width: 2.75rem;
   fill: none;
-  stroke: rgb(255 255 255 / 0.76);
+  stroke: currentcolor;
   stroke-linecap: round;
   stroke-width: 2;
 }
@@ -303,7 +311,7 @@
 }
 
 .menu button:active {
-  background: #d9f1fb;
+  background: #ffe9cd;
 }
 
 .screen :focus-visible {
@@ -350,7 +358,7 @@
   justify-items: start;
   padding: clamp(1.1rem, 2.6cqi, 2.25rem);
   border-radius: clamp(0.9rem, 1.5cqi, 1.35rem);
-  background: var(--blue);
+  background: var(--orange);
 }
 
 .about svg {
@@ -365,7 +373,7 @@
   line-height: 1.02;
 }
 
-/* Navy on this blue is 4.7:1 */
+/* Navy on this orange is 6:1 */
 .about p {
   margin-top: 0.4rem;
   font-size: clamp(1rem, 1.55cqi, 1.25rem);
@@ -433,12 +441,9 @@
   content: counter(step);
 }
 
-.how ol li[data-now="true"] {
-  color: var(--sign);
-}
-
 .how ol li[data-now="true"]::before {
-  background: var(--sign);
+  background: var(--orange);
+  color: var(--navy-deep);
 }
 
 .show {
@@ -463,7 +468,7 @@
   opacity: 0;
 }
 
-/* ---- The panel under the display: three modules, each let into the steel */
+/* ---- The panel under the display: three modules, each let into the door */
 .deck {
   display: grid;
   grid-template-columns: 1.25fr 0.95fr 1fr;
@@ -520,7 +525,7 @@
 .deck svg {
   width: clamp(1.75rem, 2.6vw, 2.5rem);
   fill: none;
-  stroke: #4cc3f3;
+  stroke: #ffc98a;
   stroke-linecap: round;
   stroke-width: 1.9;
 }
@@ -561,7 +566,7 @@
 
 @media (hover: hover) {
   .menu button:hover {
-    box-shadow: inset 0 0 0 2px var(--blue), 0 16px 30px -14px rgb(33 39 86 / 0.42);
+    box-shadow: inset 0 0 0 2px var(--orange), 0 16px 30px -14px rgb(33 39 86 / 0.42);
   }
 
   .back:hover {
@@ -634,7 +639,7 @@
     padding-inline: 0.9rem;
   }
 
-  .bar svg {
+  .bar > svg {
     display: none;
   }
 

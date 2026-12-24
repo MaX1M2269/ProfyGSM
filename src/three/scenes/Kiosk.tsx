@@ -93,7 +93,7 @@ function furnish(root: Object3D, terminal: Terminal) {
   dress("Sign", new MeshBasicMaterial({ map: sign, toneMapped: false }), sign);
   for (const [name, words] of [["LabelCash", terminalWords.notes], ["LabelCard", terminalWords.card], ["LabelReceipt", terminalWords.receipt]] as const) {
     const picture = labelPicture(words);
-    dress(name, new MeshBasicMaterial({ map: picture, transparent: true, opacity: 0.84, toneMapped: false }), picture);
+    dress(name, new MeshBasicMaterial({ map: picture, transparent: true, opacity: 0.92, toneMapped: false }), picture);
   }
   const screen = find("Screen");
   screen.material.dispose();

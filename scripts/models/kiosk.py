@@ -2,8 +2,10 @@
 
 Kept: its footprint, its height, the tilted display over a shelf, and what it has: a slot for notes,
 a contactless pad, a receipt slot, a service door, a lock and vents at the back.
-New: everything one sees. A cabinet folded from navy steel between two ribbons of brushed metal
-that follow its whole side, one sheet of dark glass for the display, and hardware with real depth.
+New: everything one sees. A face folded from steel in warm signal yellow, between two deep navy sides
+with a ribbon of brushed metal at each seam, one sheet of dark glass for the display, and hardware with
+real depth. It carries one name only, QIWI's, in its own orange on a navy plate: src/components/brand/
+qiwi-paths.ts, the same lines the page draws.
 
 Parts the page works with keep a name of their own: Screen, Sign, LabelCash, LabelCard and
 LabelReceipt take a picture; BillGlow, Nfc1 to Nfc3, CardGlow, ReceiptGlow and ShelfGlow are lights.
@@ -12,12 +14,13 @@ LabelReceipt take a picture; BillGlow, Nfc1 to Nfc3, CardGlow, ReceiptGlow and S
 """
 import math
 import os
+import re
 import sys
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *  # noqa: E402, F403
-from logo import brushed, inlay, tinted  # noqa: E402
+from logo import MIDDLE, brushed, flatten, raised, tinted  # noqa: E402
 
 given = arguments()
 parts = open_original(given["from"])
@@ -31,7 +34,9 @@ POWDER = grain_pictures("Powder", 22, streak=0.0, size=512)
 STEEL = brushed("Brushed", seed=12)
 # Brand navy, #212756: the numbers are darker and duller than that, and give it under src/three/studio.ts.
 NAVY = material("Navy", "#1D2142", 0.5, 0.1, specular=0.9, grain=(*POWDER, 0.16))
-DOOR = material("Door", "#1A1E3D", 0.48, 0.1, specular=0.9, grain=(*POWDER, 0.16))
+# Powder coat, not plastic: a yellow with some ochre in it, that takes the light softly and mirrors nothing.
+YELLOW = material("Yellow", "#DDB000", 0.6, 0.0, specular=0.46, grain=(*POWDER, 0.2))
+DOOR = material("Door", "#D9AB00", 0.58, 0.0, specular=0.46, grain=(*POWDER, 0.2))
 REAR = material("Rear", "#1A1E3D", 0.5, 0.1, specular=0.9, grain=(*POWDER, 0.16))
 METAL = tinted(material("Brushed", "#A9ADB6", 0.32, 0.95, grain=(STEEL[1], STEEL[2], 0.55)), STEEL[0], linear("#C6C9D0"))
 CHROME = material("Polished", "#D9DCE2", 0.16, 1.0)
@@ -40,14 +45,14 @@ SATIN = material("Satin", "#12141B", 0.42, 0.2)
 RUBBER = material("Rubber", "#0C0D12", 0.8)
 VOID = material("Void", "#020204", 0.9)
 SCREEN = material("Screen", "#0E1A3A", 0.12)
-SIGN = material("Sign", "#0E55C8", 0.2)
-LABELS = {name: material(name, "#C9CEDA", 0.5) for name in ("LabelCash", "LabelCard", "LabelReceipt")}
+SIGN = material("Sign", "#FF8C00", 0.2)
+LABELS = {name: material(name, "#1D2142", 0.5) for name in ("LabelCash", "LabelCard", "LabelReceipt")}
 lamp = lambda name, colour, power=1.0: material(name, "#0A0D16", 0.3, glow=(colour, power))
-BILL, SHELF, CARD, PAPER = lamp("BillGlow", "#3BE6A0"), lamp("ShelfGlow", "#39B8F2"), lamp("CardGlow", "#39B8F2"), lamp("ReceiptGlow", "#39B8F2")
-WAVES = [lamp(f"Nfc{i}", "#8FD8FF") for i in (1, 2, 3)]
-FACE = tinted(material("LogoFace", "#8B8E95", 0.42, 0.62, grain=(STEEL[1], STEEL[2], 0.35)), STEEL[0], linear("#A4A7AE"))
-EDGE = material("LogoEdge", "#E4E6EA", 0.2, 0.9)
-GAP = material("LogoGap", "#0B0C10", 0.6)
+BILL, SHELF, CARD, PAPER = lamp("BillGlow", "#3BE6A0"), lamp("ShelfGlow", "#FF9A2E"), lamp("CardGlow", "#FFA53D"), lamp("ReceiptGlow", "#FFA53D")
+WAVES = [lamp(f"Nfc{i}", "#FFE2BD") for i in (1, 2, 3)]
+#: QIWI's orange, #FF8C00, as it comes out under src/three/studio.ts. Enamel, so a little smoother than the coat.
+ORANGE = material("QiwiFace", "#FF7400", 0.52, 0.0, specular=0.4)
+RIM = material("QiwiEdge", "#D96400", 0.34, 0.0, specular=0.9)
 
 # ------------------------------------------------------------------ the cabinet, from its side
 
@@ -99,13 +104,14 @@ def slab(name, outline, left, right, made, edge):
 
 
 CORE, RIBBON, CHEEK = 243.0, 251.0, 262.0
-cabinet = [slab("Core", soft(inset(SIDE, 3.2)), -CORE, CORE, NAVY, 0)]
+cabinet = [slab("Core", soft(inset(SIDE, 3.2)), -CORE, CORE, YELLOW, 0)]
 ribbons, cheeks = [], []
 for side in (-1, 1):
     a, b, c = sorted((side * CORE, side * RIBBON)), sorted((side * RIBBON, side * CHEEK)), None
     ribbons.append(slab("Ribbon", soft(SIDE, 12), *a, METAL, 1.1))
     cheeks.append(slab("Cheek", soft(inset(SIDE, 5.5)), *b, NAVY, 4.5))
-box_uv(join("Cabinet", cabinet + cheeks), 46)
+box_uv(join("Cabinet", cabinet), 46)
+box_uv(join("Sides", cheeks), 46)
 box_uv(join("Ribbons", ribbons), 60)
 
 # ------------------------------------------------------------------ things on its faces
@@ -244,15 +250,32 @@ join("Lock", [
     front.plate("LockKey", 2.4, 9, 1.1, KEY, ON, ON + 5.7, VOID, edge=0.2, steps=3),
 ])
 
-# The logo, inlaid in the door as it is in the cases. It is made to look along +Y, so it is turned round and leaned with the door.
-WIDE = 150.0
-mark = inlay(WIDE, (0, 0), 0, FACE, EDGE, GAP, height=1.6, chamfer=0.85, letters=0.28, groove=1.5, tile=90.0)
-place = front.at(0, DOOR_AT[1] - DOOR_TALL / 2 + 176, ON + 0.1)
+# QIWI's mark: enamel on a navy plate, let into the door. It is made to look along +Y, so it is turned round and leaned with the door.
+PLATE_AT = (0, DOOR_AT[1] - DOOR_TALL / 2 + 184)
+front.plate("BadgeGap", 291, 219, 24, PLATE_AT, ON - 1, ON + 0.35, VOID, edge=0.2, steps=9)
+box_uv(front.plate("Badge", 286, 214, 21.5, PLATE_AT, ON, ON + 4.2, NAVY, edge=1.8, steps=9), 46)
+text = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../src/components/brand/qiwi-paths.ts"), encoding="utf8").read()
+# Its own 1000 units, carried over into the ones logo.py works in.
+unit = MIDDLE * 2 / 1000
+lines = {name: [[(x * unit, y * unit) for x, y in line] for line in flatten(d, 5.0)] for name, d in re.findall(r'(\w+):\s*"(M[^"]+)"', text)}
+mark = [
+    raised("Ring", lines["ring"] + lines["tail"], 176, (0, 0), 0, 2.2, 0.5),
+    raised("Letters", [line for name in ("q", "i1", "w", "i2") for line in lines[name]], 176, (0, 0), 0, 2.2, 0.28),
+]
+for item in mark:
+    item.data.materials.clear()
+    item.data.materials.append(ORANGE)
+    item.data.materials.append(RIM)
+    for one in item.data.polygons:
+        one.material_index = 0 if one.normal.y > 0.98 else 1
+        one.use_smooth = False
+place = front.at(PLATE_AT[0], PLATE_AT[1], ON + 4.15)
 lean = math.atan2(front.up.x, front.up.y)
 turn = Matrix.Translation(Vector(place) * MM) @ Matrix.Rotation(-lean, 4, "X") @ Matrix.Rotation(math.pi, 4, "Z")
 for item in mark:
     item.data.transform(turn)
     item.data.update()
+join("Qiwi", mark)
 
 # ------------------------------------------------------------------ what it stands on, and its back
 
@@ -324,7 +347,7 @@ world.light_settings.distance = 0.16
 # Words are printed on the door: they throw no shade.
 for name in LABELS:
     bpy.data.objects[name].hide_render = True
-occlude("Cabinet", NAVY, 1024)
+occlude("Cabinet", YELLOW, 1024)
 occlude("Door", DOOR, 768)
 
 export(given["to"], quality=82)

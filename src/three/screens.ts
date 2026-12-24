@@ -56,27 +56,3 @@ export const phoneScreen = () =>
     round(pen, w / 2 - 92, h - 34, 184, 9, 5);
     pen.fill();
   });
-
-export const tabletScreen = () =>
-  drawn(820, 1160, (pen, w, h) => {
-    wallpaper(pen, w, h);
-    logo(pen, w / 2, h * 0.5, 430);
-    pen.fillStyle = "#ffffff2e";
-    round(pen, w / 2 - 250, h - 132, 500, 100, 34);
-    pen.fill();
-    [BRAND.yellow, BRAND.blue, "#ffffff", "#7c8cff", "#38d0a8"].forEach((color, i) => {
-      pen.fillStyle = color;
-      round(pen, w / 2 - 226 + i * 94, h - 118, 72, 72, 18);
-      pen.fill();
-    });
-  });
-
-export const tvBox = () =>
-  drawn(256, 256, (pen, w, h) => {
-    pen.fillStyle = "#0e1017";
-    pen.fillRect(0, 0, w, h);
-    pen.fillStyle = "#3a3f52";
-    pen.textAlign = "center";
-    pen.font = font(64, 700);
-    pen.fillText("4K", w / 2, h / 2 + 22);
-  });

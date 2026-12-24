@@ -162,7 +162,7 @@ export type HeroPhone = {
 const nextFrame = () => new Promise((done) => requestAnimationFrame(done));
 
 /**
- * Makes the phone of Reparăm play the hero's part: `phone` is what ModelViewer has fitted. Every
+ * Makes the phone play the hero's part: `phone` is what ModelViewer has fitted. Every
  * picture and every shader is handed to the graphics chip here, long before the page needs it.
  */
 export async function createHeroPhone(phone: Group, gl: WebGLRenderer): Promise<HeroPhone> {
@@ -180,11 +180,11 @@ export async function createHeroPhone(phone: Group, gl: WebGLRenderer): Promise<
 
   return {
     step(pose, dt) {
-      displays.set(pose.live ? pose.on : 0, pose.open, pose.tests, pose.clock);
+      displays.set(pose.on, pose.open, pose.tests, pose.clock);
       const [drawer] = tray;
-      for (const part of tray) part.visible = pose.live && pose.on > 0;
+      for (const part of tray) part.visible = pose.on > 0;
       if (drawer) drawer.position.x = -6.4 * MM * pose.tray;
-      return wardrobe?.step(pose.live ? pose.wear : -1, pose.loose, pose.still, dt) ?? false;
+      return wardrobe?.step(pose.wear, pose.loose, pose.still, dt) ?? false;
     },
     knock: () => wardrobe?.knock() ?? 0,
     async dress(file, renderer, camera, scene) {

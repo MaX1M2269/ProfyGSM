@@ -4,7 +4,6 @@ import { createRoot, extend, type RootState, useFrame, useThree } from "@react-t
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import {
   DirectionalLight,
-  Fog,
   Group,
   Mesh,
   MeshBasicMaterial,
@@ -17,7 +16,7 @@ import { createStudio } from "./studio";
 import type { Wake } from "./wake";
 
 // Only what the scenes write as JSX, so the rest of three can be left out of the bundle.
-extend({ DirectionalLight, Fog, Group, Mesh, MeshBasicMaterial, PlaneGeometry });
+extend({ DirectionalLight, Group, Mesh, MeshBasicMaterial, PlaneGeometry });
 
 const SLOW = 1 / 42;
 

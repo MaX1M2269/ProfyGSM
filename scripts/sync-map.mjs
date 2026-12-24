@@ -1,190 +1,282 @@
 /**
- * npm run sync-map            scripts/map/iasi.json -> src/content/iasi.generated.ts
- * npm run sync-map -- --fetch  asks OpenStreetMap for the streets again first
+ * npm run sync-map             scripts/map/iasi.json -> public/map/iasi.bin and src/content/iasi.generated.ts
+ * npm run sync-map -- --fetch  asks OpenStreetMap for the city again first
  *
- * The map in Locație is drawn from real street geometry: the arteries and the Bahlui between
- * Podu Roș, Palas, Iulius Mall and the shop. The answer is kept in the project, so neither the
- * build nor the page ever needs the network. The data is OpenStreetMap's, under the ODbL, which
- * asks for the small credit in the map's corner.
+ * The map in Locație is drawn from real geometry: every building, street, park and tram line between
+ * Podu Roș, Târgu Cucu, Iulius Mall and the shop. The answer is kept in the project, so neither the
+ * build nor the page ever asks a map service for anything. The page fetches one file, iasi.bin, and only
+ * when Locație comes near. The data is OpenStreetMap's, under the ODbL, which asks for the small credit
+ * under the map.
  */
+import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { gzipSync } from "node:zlib";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const at = (...p) => path.join(root, ...p);
 const STORE = "scripts/map/iasi.json";
 const OUT = "src/content/iasi.generated.ts";
+export const MAP_FILE = "public/map/iasi.bin";
 
-/** Degrees: south, west, north, east. A little more than the sheet, so no street ends inside it. */
-const AREA = [47.138, 27.566, 47.176, 27.628];
-/** The sheet: 4 km by 4 km around this point, drawn on 2000 by 2000 units. */
-const CENTRE = { lat: 47.1563, lon: 27.5962 };
-const SIDE = 4000;
-const UNITS = 2000;
+/** Degrees: south, west, north, east. */
+const AREA = "47.1455,27.5665,47.1705,27.6295";
+/** The middle of the map. Places are metres from here, to the right and down. */
+const CENTRE = { lat: 47.1584, lon: 27.5985 };
+/** Every place is kept to the nearest half metre. */
+const UNIT = 0.5;
+const SHOP = { street: "Bulevardul Tudor Vladimirescu", number: "95" };
 
-const query = `[out:json][timeout:50];(
-way["highway"~"^(trunk|primary|secondary|tertiary)$"](${AREA});
-way["waterway"="river"]["name"="Bahlui"](${AREA});
-way["addr:street"="Bulevardul Tudor Vladimirescu"]["addr:housenumber"="95"](${AREA});
-node["highway"="bus_stop"]["name"="Bucșinescu"](${AREA});
-way["name"="Iulius Mall"]["shop"="mall"](${AREA});
-way["name"="Palas Mall"]["shop"="mall"](${AREA});
-);out geom;`;
+const queries = {
+  streets: `way["highway"~"^(trunk|primary|secondary|tertiary|trunk_link|primary_link|secondary_link|tertiary_link|residential|unclassified|living_street|pedestrian|service)$"]["service"!="parking_aisle"](${AREA});`,
+  paths: `way["highway"~"^(footway|path|steps)$"](around:420,47.15857,27.60165);`,
+  nature: `(way["leisure"~"^(park|garden|pitch|playground|stadium)$"](${AREA});way["landuse"~"^(forest|cemetery|recreation_ground|grass|meadow)$"](${AREA});way["natural"~"^(water|wood|scrub)$"](${AREA});relation["leisure"="park"](${AREA});relation["natural"="water"](${AREA});way["waterway"="river"]["name"="Bahlui"](${AREA}););`,
+  campus: `(relation["name"="Complexul Studențesc Tudor Vladimirescu"](${AREA});way["shop"="mall"]["name"~"^(Iulius Mall|Palas Mall)$"](${AREA}););`,
+  rails: `way["railway"~"^(tram|rail)$"](${AREA});`,
+  stops: `(node["highway"="bus_stop"]["name"="Bucșinescu"](${AREA});node["highway"="bus_stop"]["name"="Târgu Cucu"](${AREA}););`,
+  buildingsWest: `way["building"](47.1455,27.5665,47.1705,27.5905);`,
+  buildingsMiddle: `way["building"](47.1455,27.5905,47.1705,27.6080);`,
+  buildingsEast: `way["building"](47.1455,27.6080,47.1705,27.6295);`,
+  blocks: `relation["building"](${AREA});`,
+};
 
-async function fetchStreets() {
-  const response = await fetch("https://overpass-api.de/api/interpreter", {
-    method: "POST",
-    headers: { "user-agent": "map-geometry-sync/1.0", "content-type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ data: query }),
-    signal: AbortSignal.timeout(90_000),
-  });
-  if (!response.ok) throw new Error(`OpenStreetMap answered ${response.status}. Try again in a minute; the stored map stays in use.`);
-  const { elements, osm3s } = await response.json();
-  const round = (value) => Number(value.toFixed(6));
-  const kept = elements.map(({ type, id, tags = {}, geometry, lat, lon }) => ({
-    type, id,
-    kind: tags.waterway ? "river" : tags.highway === "bus_stop" ? "stop" : (tags.highway ?? "building"),
-    name: tags.name ?? "",
-    points: (geometry ?? [{ lat, lon }]).map((point) => [round(point.lat), round(point.lon)]),
-  }));
-  await mkdir(path.dirname(at(STORE)), { recursive: true });
-  const lines = kept.map((one) => JSON.stringify(one)).join(",\n");
-  await writeFile(at(STORE), `{"source":"OpenStreetMap contributors, ODbL 1.0","asOf":${JSON.stringify(osm3s.timestamp_osm_base)},"elements":[\n${lines}\n]}\n`);
-  console.log(`fetched ${kept.length} pieces of Iași, as of ${osm3s.timestamp_osm_base}`);
+const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+/** The public server is often full. One question at a time, and twice the pause after every refusal. */
+async function ask(query) {
+  for (let pause = 6000, turn = 0; ; pause *= 2, turn++) {
+    const response = await fetch("https://overpass-api.de/api/interpreter", {
+      method: "POST",
+      headers: { "user-agent": "map-geometry-sync/1.0", "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ data: `[out:json][timeout:60];${query}out geom qt;` }),
+      signal: AbortSignal.timeout(90_000),
+    }).catch((error) => ({ ok: false, status: error.name }));
+    if (response.ok) return response.json();
+    if (turn === 6) throw new Error(`OpenStreetMap answered ${response.status}. Try again later; the stored map stays in use.`);
+    console.log(`  the server is busy (${response.status}), trying again in ${pause / 1000}s`);
+    await wait(pause);
+  }
 }
 
-if (process.argv.includes("--fetch")) await fetchStreets();
+const KEEP = ["name", "highway", "leisure", "landuse", "natural", "waterway", "railway", "building", "building:levels", "shop", "bridge", "addr:street", "addr:housenumber"];
+async function fetchCity() {
+  const elements = [];
+  let asOf = "";
+  for (const [part, query] of Object.entries(queries)) {
+    const answer = await ask(query);
+    asOf = answer.osm3s.timestamp_osm_base;
+    const round = ({ lat, lon }) => [Number(lat.toFixed(6)), Number(lon.toFixed(6))];
+    for (const { type, id, tags = {}, geometry, members, lat, lon } of answer.elements) {
+      const kept = Object.fromEntries(KEEP.filter((key) => tags[key]).map((key) => [key, tags[key]]));
+      const rings = members ? members.filter(({ role, geometry: line }) => line && role !== "inner").map(({ geometry: line }) => line.map(round)) : [(geometry ?? [{ lat, lon }]).map(round)];
+      elements.push({ part: part.replace(/(West|Middle|East)$/, ""), id: `${type[0]}${id}`, tags: kept, rings });
+    }
+    console.log(`fetched ${part}: ${answer.elements.length}`);
+    await wait(1500);
+  }
+  const seen = new Set();
+  const once = elements.filter(({ part, id }) => !seen.has(`${part}${id}`) && seen.add(`${part}${id}`));
+  await mkdir(path.dirname(at(STORE)), { recursive: true });
+  await writeFile(at(STORE), `{"source":"OpenStreetMap contributors, ODbL 1.0","asOf":${JSON.stringify(asOf)},"elements":[\n${once.map((one) => JSON.stringify(one)).join(",\n")}\n]}\n`);
+}
+
+if (process.argv.includes("--fetch")) await fetchCity();
 const { elements, asOf } = JSON.parse(await readFile(at(STORE), "utf8"));
 
-// ------------------------------------------------------------------ from degrees to the sheet
+// ------------------------------------------------------------------ from degrees to metres
 
 const metre = { lat: 111_190, lon: 111_320 * Math.cos((CENTRE.lat * Math.PI) / 180) };
-const place = ([lat, lon]) => [((lon - CENTRE.lon) * metre.lon * UNITS) / SIDE + UNITS / 2, ((CENTRE.lat - lat) * metre.lat * UNITS) / SIDE + UNITS / 2];
+const place = ([lat, lon]) => [(lon - CENTRE.lon) * metre.lon, (CENTRE.lat - lat) * metre.lat];
+const distance = ([a, b], [c, d]) => Math.hypot(a - c, b - d);
 const middle = (points) => {
   const [xs, ys] = [points.map(([x]) => x), points.map(([, y]) => y)];
   return [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
 };
-const distance = ([a, b], [c, d]) => Math.hypot(a - c, b - d);
-
-/** Joins pieces that end where another begins, straightest first, so a street is drawn in one stroke. */
-function chain(pieces) {
-  const lines = pieces.map((piece) => [...piece]);
-  const key = ([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`;
-  const heading = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]);
-  for (let again = true; again; ) {
-    again = false;
-    let best = null;
-    for (let i = 0; i < lines.length; i++) {
-      for (let j = 0; j < lines.length; j++) {
-        if (i === j) continue;
-        for (const flip of [false, true]) {
-          const next = flip ? [...lines[j]].reverse() : lines[j];
-          if (key(lines[i].at(-1)) !== key(next[0])) continue;
-          const turn = Math.abs(Math.atan2(Math.sin(heading(next[0], next[1]) - heading(lines[i].at(-2), lines[i].at(-1))), Math.cos(heading(next[0], next[1]) - heading(lines[i].at(-2), lines[i].at(-1)))));
-          if (turn < 0.9 && (!best || turn < best.turn)) best = { i, j, next, turn };
-        }
-      }
-    }
-    if (best) {
-      lines[best.i] = [...lines[best.i], ...best.next.slice(1)];
-      lines.splice(best.j, 1);
-      again = true;
-    }
-  }
-  return lines;
-}
 
 /** Leaves out points that lie on the line anyway (Douglas and Peucker). */
 function simplify(points, tolerance) {
   if (points.length < 3) return points;
   const [a, b] = [points[0], points.at(-1)];
   const length = distance(a, b);
-  let [far, at] = [0, 0];
+  let [far, where] = [0, 0];
   for (let i = 1; i < points.length - 1; i++) {
     const p = points[i];
     const off = length < 1e-6 ? distance(p, a) : Math.abs((b[0] - a[0]) * (a[1] - p[1]) - (a[0] - p[0]) * (b[1] - a[1])) / length;
-    if (off > far) [far, at] = [off, i];
+    if (off > far) [far, where] = [off, i];
   }
   if (far <= tolerance) return [a, b];
-  return [...simplify(points.slice(0, at + 1), tolerance).slice(0, -1), ...simplify(points.slice(at), tolerance)];
+  return [...simplify(points.slice(0, where + 1), tolerance).slice(0, -1), ...simplify(points.slice(where), tolerance)];
 }
 
-/** Cuts off what lies outside the sheet, with a margin that hides the cut. */
-function clip(line, margin = 40) {
-  const inside = ([x, y]) => x > -margin && y > -margin && x < UNITS + margin && y < UNITS + margin;
-  const runs = [];
-  let run = null;
-  line.forEach((point, i) => {
-    const near = inside(point) || (line[i - 1] && inside(line[i - 1])) || (line[i + 1] && inside(line[i + 1]));
-    if (near) {
-      run ??= [];
-      run.push(point);
-    } else if (run) {
-      runs.push(run);
-      run = null;
-    }
-  });
-  if (run) runs.push(run);
-  return runs.filter((one) => one.length > 1);
+/** Joins pieces of a street that end where another begins, the straightest first. */
+function chain(pieces) {
+  const lines = pieces.map((piece) => [...piece]);
+  const key = ([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`;
+  const heading = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]);
+  const turnOf = (one, next) => Math.abs(Math.atan2(Math.sin(heading(next[0], next[1]) - heading(one.at(-2), one.at(-1))), Math.cos(heading(next[0], next[1]) - heading(one.at(-2), one.at(-1)))));
+  for (;;) {
+    let best = null;
+    lines.forEach((one, i) =>
+      lines.forEach((two, j) => {
+        if (i === j) return;
+        for (const next of [two, [...two].reverse()]) {
+          if (key(one.at(-1)) !== key(next[0])) continue;
+          const turn = turnOf(one, next);
+          if (turn < 0.9 && (!best || turn < best.turn)) best = { i, j, next, turn };
+        }
+      }),
+    );
+    if (!best) return lines;
+    lines[best.i] = [...lines[best.i], ...best.next.slice(1)];
+    lines.splice(best.j, 1);
+  }
 }
 
-/** Through the middles of the segments, so bends are round like asphalt and not like a ruler's. */
-function path_(points) {
-  const n = ([x, y]) => `${Number(x.toFixed(1))} ${Number(y.toFixed(1))}`;
-  if (points.length < 3) return `M${points.map(n).join("L")}`;
-  const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-  let d = `M${n(points[0])}L${n(mid(points[0], points[1]))}`;
-  for (let i = 1; i < points.length - 1; i++) d += `Q${n(points[i])} ${n(mid(points[i], points[i + 1]))}`;
-  return `${d}L${n(points.at(-1))}`;
-}
+// ------------------------------------------------------------------ what is drawn
 
-// ------------------------------------------------------------------ the layers
+const all = elements.map((one) => ({ ...one, rings: one.rings.map((ring) => ring.map(place)) }));
+const of = (part, test = () => true) => all.filter((one) => one.part === part && test(one.tags));
+const rings = (list, tolerance) => list.flatMap((one) => one.rings).filter((ring) => ring.length > 1).map((ring) => simplify(ring, tolerance));
+const closed = (list, tolerance) => rings(list, tolerance).filter((ring) => ring.length > 3);
 
-const of = (test) => elements.filter(test).map(({ points }) => points.map(place));
-const length = (line) => line.slice(1).reduce((sum, point, i) => sum + distance(point, line[i]), 0);
-const MAIN = "Bulevardul Tudor Vladimirescu";
-const shop = middle(of(({ kind }) => kind === "building")[0]);
-const roads = (kinds, tolerance, shortest) => {
-  const chosen = elements.filter(({ kind, name }) => kinds.includes(kind) && name !== MAIN);
-  const names = [...new Set(chosen.map(({ name }) => name))];
-  // Street by street first, then whatever still meets end to end
-  const streets = names.flatMap((name) => chain(chosen.filter((one) => one.name === name).map(({ points }) => points.map(place))));
-  return chain(streets).flatMap((line) => clip(line)).map((line) => simplify(line, tolerance)).filter((line) => length(line) > shortest);
-};
-/** Nearest to the shop first, and each one drawn away from it: the city opens up around the pin. */
-const outward = (lines) =>
-  lines
-    .map((line) => (distance(line[0], shop) > distance(line.at(-1), shop) ? [...line].reverse() : line))
-    .map((line) => ({ line, near: Math.min(...line.map((point) => distance(point, shop))) }))
-    .sort((a, b) => a.near - b.near)
-    .map(({ line, near }) => ({ d: path_(line), wait: Number(Math.min(1, near / 1100).toFixed(2)) }));
+const shopBuilding = all.find(({ tags }) => tags["addr:street"] === SHOP.street && tags["addr:housenumber"] === SHOP.number && tags.building);
+if (!shopBuilding) throw new Error(`${SHOP.street} ${SHOP.number} is not on the map any more.`);
+const shop = middle(shopBuilding.rings[0]);
 
+const LEVELS = [
+  ["path", /^(footway|path|steps)$/],
+  ["service", /^(service|pedestrian)$/],
+  ["street", /^(residential|unclassified|living_street)$/],
+  ["minor", /^tertiary/],
+  ["major", /^secondary/],
+  ["artery", /^(trunk|primary)/],
+];
+const boulevard = ({ name, highway }) => name === SHOP.street && Boolean(highway);
+const buildings = [...of("buildings"), ...of("blocks")].filter(({ id }) => id !== shopBuilding.id);
+/** Blocks of flats stand out, as they do in the city. Storeys where the map knows them. */
+const tall = ({ tags }) => Number.parseInt(tags["building:levels"], 10) >= 5 || (!tags["building:levels"] && tags.building === "apartments");
 const layers = {
-  river: outward(chain(of(({ kind }) => kind === "river")).flatMap((line) => clip(line)).map((line) => simplify(line, 1.6))),
-  minor: outward(roads(["tertiary"], 1.2, 40)),
-  major: outward(roads(["secondary"], 1.1, 40)),
-  artery: outward(roads(["trunk", "primary"], 1.1, 30)),
-  boulevard: outward(chain(elements.filter(({ name, kind }) => name === MAIN && kind !== "building").map(({ points }) => points.map(place))).flatMap((line) => clip(line)).map((line) => simplify(line, 0.9))),
+  green: closed(of("nature", ({ leisure, landuse, natural }) => /^(park|garden)$/.test(leisure) || /^(forest|cemetery|recreation_ground|grass|meadow)$/.test(landuse) || /^(wood|scrub)$/.test(natural)), 0.8),
+  pitch: closed(of("nature", ({ leisure }) => /^(pitch|playground|stadium)$/.test(leisure)), 0.5),
+  campus: closed(of("campus", ({ shop: kind }) => !kind), 0.8),
+  water: closed(of("nature", ({ natural }) => natural === "water"), 0.6),
+  river: rings(of("nature", ({ waterway }) => waterway === "river"), 0.8),
+  rail: rings(of("rails", ({ railway }) => railway === "rail"), 0.5),
+  ...Object.fromEntries(LEVELS.map(([name, test]) => [name, rings([...of("streets"), ...of("paths")].filter(({ tags }) => test.test(tags.highway) && !boulevard(tags)), 0.5)])),
+  boulevard: rings(of("streets", boulevard), 0.4),
+  tram: rings(of("rails", ({ railway }) => railway === "tram"), 0.4),
+  low: closed(buildings.filter((one) => !tall(one)), 0.35),
+  tall: closed(buildings.filter(tall), 0.3),
+  shop: [shopBuilding.rings[0]],
 };
-const share = ([x, y]) => ({ x: Number((x / UNITS).toFixed(4)), y: Number((y / UNITS).toFixed(4)) });
-const mall = (name) => middle(of((one) => one.name === name).flat());
-const spots = {
-  shop: share(shop),
-  stop: share(of(({ kind }) => kind === "stop").map(([point]) => point).sort((a, b) => distance(a, shop) - distance(b, shop))[0]),
-  palas: share(mall("Palas Mall")),
-  iulius: share(mall("Iulius Mall")),
-  poduRos: share(place([47.15125, 27.58745])),
+
+/** Where a street's name can stand: on its straightest stretches, the longer the better, and not twice close by. */
+const SHORT = [[/^Bulevardul /, "Bd. "], [/^Strada /, "Str. "], [/^Stradela /, "Strd. "], [/^Șoseaua /, "Șos. "], [/^Aleea /, "Al. "], [/^Fundacul /, "Fdc. "], [/^Trecătoarea /, "Trec. "]];
+const names = [];
+const named = Map.groupBy(of("streets", ({ name, highway }) => name && !/^(service|pedestrian)$/.test(highway)), ({ tags }) => tags.name);
+for (const [name, pieces] of named) {
+  const level = Math.max(...pieces.map(({ tags }) => LEVELS.findIndex(([, test]) => test.test(tags.highway))));
+  const label = SHORT.reduce((text, [long, short]) => text.replace(long, short), name);
+  const spots = [];
+  for (const line of chain(pieces.flatMap((piece) => piece.rings))) {
+    const thin = simplify(line, 6);
+    for (let i = 1; i < thin.length; i++) {
+      const [a, b] = [thin[i - 1], thin[i]];
+      const long = distance(a, b);
+      if (long < 45) continue;
+      const parts = Math.max(1, Math.round(long / 420));
+      for (let k = 0; k < parts; k++) {
+        const t = (k + 0.5) / parts;
+        spots.push({ x: a[0] + (b[0] - a[0]) * t, y: a[1] + (b[1] - a[1]) * t, turn: Math.atan2(b[1] - a[1], b[0] - a[0]), long: long / parts });
+      }
+    }
+  }
+  const kept = [];
+  for (const spot of spots.sort((a, b) => b.long - a.long)) {
+    if (kept.some((other) => distance([other.x, other.y], [spot.x, spot.y]) < 300)) continue;
+    kept.push(spot);
+  }
+  for (const { x, y, turn, long } of kept.slice(0, level > 3 ? 6 : 2)) {
+    // Read from left to right, whichever way the street was drawn.
+    const upright = Math.cos(turn) < 0 ? turn + Math.PI : turn;
+    names.push([label, Math.round(x), Math.round(y), Number(Math.atan2(Math.sin(upright), Math.cos(upright)).toFixed(3)), Math.round(long), level]);
+  }
+}
+names.sort((a, b) => b[5] - a[5] || b[4] - a[4]);
+
+// ------------------------------------------------------------------ one small file
+
+const bytes = [];
+const number = (value) => {
+  // Small numbers take one byte, whichever their sign.
+  let rest = value < 0 ? -value * 2 - 1 : value * 2;
+  while (rest > 127) {
+    bytes.push((rest & 127) | 128);
+    rest = Math.floor(rest / 128);
+  }
+  bytes.push(rest);
 };
+for (const shapes of Object.values(layers)) {
+  for (const shape of shapes) {
+    number(shape.length);
+    let [x, y] = [0, 0];
+    for (const point of shape) {
+      const [nx, ny] = point.map((value) => Math.round(value / UNIT));
+      number(nx - x);
+      number(ny - y);
+      [x, y] = [nx, ny];
+    }
+  }
+}
+const header = Buffer.from(JSON.stringify({ unit: UNIT, layers: Object.entries(layers).map(([name, shapes]) => [name, shapes.length]), names }));
+const size = Buffer.alloc(4);
+size.writeUInt32LE(header.length);
+const file = Buffer.concat([size, header, Buffer.from(bytes)]);
+await mkdir(path.dirname(at(MAP_FILE)), { recursive: true });
+await writeFile(at(MAP_FILE), file);
+
+// ------------------------------------------------------------------ the places everybody knows
+
+const crossing = () => {
+  const cut = ([a, b], [c, d]) => {
+    const [r, s] = [[b[0] - a[0], b[1] - a[1]], [d[0] - c[0], d[1] - c[1]]];
+    const k = r[0] * s[1] - r[1] * s[0];
+    if (Math.abs(k) < 1e-9) return null;
+    const [t, u] = [((c[0] - a[0]) * s[1] - (c[1] - a[1]) * s[0]) / k, ((c[0] - a[0]) * r[1] - (c[1] - a[1]) * r[0]) / k];
+    return t >= 0 && t <= 1 && u >= 0 && u <= 1 ? [a[0] + t * r[0], a[1] + t * r[1]] : null;
+  };
+  const pairs = (line) => line.slice(1).map((point, i) => [line[i], point]);
+  const found = layers.boulevard.flatMap(pairs).flatMap((one) => layers.river.flatMap(pairs).map((two) => cut(one, two))).filter(Boolean);
+  if (!found.length) throw new Error("The boulevard no longer crosses the Bahlui on this map.");
+  return middle(found);
+};
+const nearest = (name) => of("stops", (tags) => tags.name === name).map(({ rings: [[point]] }) => point).sort((a, b) => distance(a, shop) - distance(b, shop))[0];
+const mall = (name) => middle(of("campus", (tags) => tags.name === name).flatMap((one) => one.rings.flat()));
+const places = {
+  shop,
+  bucsinescu: nearest("Bucșinescu"),
+  /** The map has no name for this bridge. It stands where the boulevard really crosses the river. */
+  podulTudor: crossing(),
+  campus: middle(layers.campus.flat()),
+  tgCucu: nearest("Târgu Cucu"),
+  iulius: mall("Iulius Mall"),
+  palas: mall("Palas Mall"),
+  poduRos: place([47.15125, 27.58745]),
+};
+const entries = Object.fromEntries(
+  Object.entries(places).map(([key, [x, y]]) => [key, { x: Math.round(x), y: Math.round(y), away: Math.round(distance([x, y], shop) / 10) * 10 }]),
+);
+const spot = shopBuilding.rings[0].map(([x, y]) => [CENTRE.lat - y / metre.lat, CENTRE.lon + x / metre.lon]);
+const [lat, lon] = middle(spot);
+const hash = createHash("sha256").update(file).digest("hex");
 
 await writeFile(
   at(OUT),
   `/* Written by \`npm run sync-map\` from ${STORE}. Do not edit by hand.\n * Map data © OpenStreetMap contributors, ODbL 1.0, as of ${asOf}. */\n\n` +
-    `export type Street = {\n  d: string;\n  /** 0 to 1: how far from the shop it begins, and so how long it waits before it is drawn. */\n  wait: number;\n};\n\n` +
-    `/** The sheet is a square of this many units, 4 km wide. */\nexport const SHEET = ${UNITS};\n\n` +
-    `/** Places on the sheet, as shares of its width and height. */\nexport const spots = ${JSON.stringify(spots, null, 2)} as const;\n\n` +
-    `export const streets: Record<${Object.keys(layers).map((key) => JSON.stringify(key)).join(" | ")}, Street[]> = ${JSON.stringify(layers, null, 1)};\n`,
+    `export const map = ${JSON.stringify({ url: `/map/iasi.bin?v=${hash.slice(0, 10)}`, sha256: hash, bytes: file.length, buildings: layers.low.length + layers.tall.length + 1 }, null, 2)} as const;\n\n` +
+    `/** The door of number 95, for the services that show the way. */\nexport const position = { lat: ${lat.toFixed(6)}, lon: ${lon.toFixed(6)} } as const;\n\n` +
+    `/** Metres to the right of and below the middle of the map, and from the shop as the crow flies. */\nexport const places = ${JSON.stringify(entries, null, 2)} as const;\n`,
 );
-const total = Object.values(layers).flat();
-console.log(Object.entries(layers).map(([key, list]) => `${key} ${list.length}`).join(", "), `| ${(total.reduce((sum, { d }) => sum + d.length, 0) / 1024).toFixed(1)} KB of paths`);
-console.log(spots, `shop to stop: ${Math.round((distance([spots.shop.x, spots.shop.y], [spots.stop.x, spots.stop.y]) * SIDE))} m`);
+console.log(Object.entries(layers).map(([key, list]) => `${key} ${list.length}`).join(", "));
+console.log(`${names.length} street names | ${(file.length / 1024).toFixed(0)} KB, ${(gzipSync(file).length / 1024).toFixed(0)} KB gzipped`);
+console.log(entries, { lat, lon });

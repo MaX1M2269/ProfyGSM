@@ -5,13 +5,14 @@
   "type": "module",
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "next build && node scripts/csp.mjs",
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "sync-assets": "node scripts/prepare-assets.mjs",
     "draw-hero": "node scripts/draw-teardown.mjs",
     "sync-map": "node scripts/sync-map.mjs",
+    "sync-scenes": "node scripts/sync-scenes.mjs",
     "verify": "node scripts/verify.mjs"
   },
   "dependencies": {

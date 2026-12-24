@@ -7,6 +7,8 @@ import styles from "./Dial.module.css";
 
 const RADIUS = 40;
 const LENGTH = 2 * Math.PI * RADIUS;
+/** Where the page is dark, the dial gets a rim of light, or it would sink into it. */
+const DARK = new Set(["servicii", "contact"]);
 const numbered = sections.filter(({ within }) => !within).map(({ id }) => id);
 
 /**
@@ -81,6 +83,7 @@ export function Dial() {
       ref={nav}
       className={styles.dial}
       data-open={open}
+      data-dark={DARK.has(active)}
       aria-label="Secțiuni"
       onKeyDown={onKeyDown}
       onPointerEnter={(event) => {

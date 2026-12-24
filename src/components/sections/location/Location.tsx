@@ -1,74 +1,97 @@
-import type { CSSProperties } from "react";
 import { Logo } from "@/components/brand/Logo";
-import { SHEET, spots, type Street, streets } from "@/content/iasi.generated";
+import { places } from "@/content/iasi.generated";
 import { links, site } from "@/content/site";
-import { Plan } from "./Plan";
+import { CityMap } from "./CityMap";
 import styles from "./Location.module.css";
 
-/** When each layer starts, what its farthest street waits for, and how long one stroke takes: shares of the scroll. */
-const pace: Record<keyof typeof streets, [start: number, wait: number, stroke: number]> = {
-  river: [0, 0, 0.5],
-  artery: [0.04, 0.34, 0.4],
-  major: [0.12, 0.4, 0.34],
-  minor: [0.2, 0.46, 0.3],
-  boulevard: [0.34, 0.1, 0.42],
-};
-const place = ({ x, y }: { x: number; y: number }): CSSProperties => ({ left: `${(x * 100).toFixed(2)}%`, top: `${(y * 100).toFixed(2)}%` });
-
-const Layer = ({ name, lines }: { name: keyof typeof streets; lines: Street[] }) => {
-  const [start, wait, stroke] = pace[name];
-  return (
-    <g className={styles[name]}>
-      {lines.map(({ d, wait: far }) => (
-        <path key={d.slice(0, 24)} d={d} pathLength={1} data-from={(start + wait * far).toFixed(3)} data-for={stroke} />
-      ))}
-    </g>
-  );
-};
+/** What people in Iași steer by. `side` is where the name stands, clear of its neighbours. */
+const landmarks: { id: Exclude<keyof typeof places, "shop" | "bucsinescu">; name: string; side: "up" | "down" | "left" | "right" }[] = [
+  { id: "tgCucu", name: "Tg. Cucu", side: "right" },
+  { id: "palas", name: "Palas", side: "up" },
+  { id: "poduRos", name: "Podu Roș", side: "right" },
+  { id: "podulTudor", name: "Podul Tudor", side: "left" },
+  { id: "iulius", name: "Iulius Mall", side: "right" },
+  { id: "campus", name: "Campusul Tudor Vladimirescu", side: "up" },
+];
+const near = ["iulius", "campus", "palas", "tgCucu", "poduRos"] as const;
+const nameOf = (id: string) => landmarks.find((one) => one.id === id)!.name;
+const far = (metres: number) => (metres < 1000 ? `${metres} m` : `${(metres / 1000).toFixed(1).replace(".", ",")} km`);
+const ways = [
+  { name: "Google Maps", href: links.directions },
+  { name: "Waze", href: links.waze },
+  { name: "Apple Maps", href: links.appleMaps },
+];
 
 /**
- * Iași around the shop, from real street geometry (scripts/sync-map.mjs) and nothing else: no
- * map service, no tiles, no script of anyone's. The streets draw themselves outwards from the shop
- * as the page scrolls. The pin is a link to the shop's own place on Google Maps.
+ * Iași around the shop, from real geometry (scripts/sync-map.mjs). The address, the way there and what is
+ * nearby are plain text, there before the map is and without it. The pin is a link to the shop's own place
+ * on Google Maps.
  */
 export function Location() {
-  const [street, landmark] = [site.address.street.replace("Bulevardul", "Bd."), site.address.landmark.replace(/\.$/, "")];
+  const { address, name } = site;
   return (
-    <section id="locatie" className={`chapter ${styles.location}`} aria-label="Locație">
-      <div className="wrap intro">
-        <h2>Unde ne găsești</h2>
-      </div>
-      <Plan className={styles.view!}>
-        <div className={styles.sheet}>
-          <svg viewBox={`0 0 ${SHEET} ${SHEET}`} aria-hidden="true">
-            {(["river", "minor", "major", "artery", "boulevard"] as const).map((name) => (
-              <Layer key={name} name={name} lines={streets[name]} />
+    <section id="locatie" className={styles.location} aria-label="Locație">
+      <CityMap>
+        <div data-card className={styles.card}>
+          <h2>Unde ne găsești</h2>
+          <address>
+            <strong>{address.street}</strong>
+            <br />
+            {address.detail}, {address.city}
+          </address>
+          <p className={styles.across}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 4.5h12A1.5 1.5 0 0 1 19.5 6v11H4.5V6A1.5 1.5 0 0 1 6 4.5ZM4.5 11.5h15M7 17v2.5M17 17v2.5M7.5 14.3h.01M16.5 14.3h.01" />
+            </svg>
+            {address.landmark}
+          </p>
+          <ul className={styles.ways} aria-label="Direcții">
+            {ways.map(({ name: app, href }) => (
+              <li key={app}>
+                <a href={href} target="_blank" rel="noopener noreferrer" aria-label={`Direcții în ${app}, într-o filă nouă`}>
+                  {app}
+                </a>
+              </li>
             ))}
-          </svg>
-          <div className={styles.names} aria-hidden="true">
-            <span data-name="bahlui" style={place({ x: 0.505, y: 0.6035 })}>
-              Bahlui
-            </span>
-            <span data-name="palas" style={place(spots.palas)}>
+          </ul>
+          <dl className={styles.near}>
+            {near.map((id) => (
+              <div key={id}>
+                <dt>{nameOf(id)}</dt>
+                <dd className="mono">{far(places[id].away)}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className={styles.note}>
+            Distanțe în linie dreaptă.{" "}
+            <a href={links.mapCredit} target="_blank" rel="noopener noreferrer">
+              © OpenStreetMap
+            </a>
+          </p>
+        </div>
+
+        <div className={styles.marks}>
+          {landmarks.map(({ id, name: place, side }) => (
+            <span key={id} data-place={id} data-side={side} className={styles.mark} aria-hidden="true">
               <i />
-              Palas
+              <span data-words>{place}</span>
             </span>
-            <span data-name="podu-ros" style={place(spots.poduRos)}>
-              <i />
-              Podu Roș
-            </span>
-            <span data-name="iulius" style={place(spots.iulius)}>
-              <i />
-              Iulius Mall
-            </span>
-          </div>
+          ))}
+          <span data-place="bucsinescu" className={styles.stop} aria-hidden="true">
+            <i>
+              <svg viewBox="0 0 24 24">
+                <path d="M6 4.5h12A1.5 1.5 0 0 1 19.5 6v11H4.5V6A1.5 1.5 0 0 1 6 4.5ZM4.5 11.5h15M7 17v2.5M17 17v2.5" />
+              </svg>
+            </i>
+            <span data-words>Stația Bucșinescu</span>
+          </span>
           <a
-            className={styles.pin}
-            style={place(spots.shop)}
+            data-place="shop"
+            className={styles.shop}
             href={links.googleListing}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label={`${site.name} · ${street}, ${landmark.toLowerCase().replace("bucșinescu", "Bucșinescu")}. Deschide în Google Maps, într-o filă nouă.`}
+            aria-label={`${name}, ${address.street}, vizavi de stația Bucșinescu. Deschide în Google Maps, într-o filă nouă.`}
           >
             <span className={styles.pulse} />
             <span className={styles.marker}>
@@ -77,18 +100,13 @@ export function Location() {
               </svg>
               <Logo wordmark={false} />
             </span>
-            <span className={styles.card}>
-              <strong>
-                {site.name} · {street}
-              </strong>
-              <span>{landmark}</span>
+            <span data-words className={styles.sign}>
+              <strong>{name}</strong>
+              <span>nr. 95, scara B</span>
             </span>
           </a>
         </div>
-      </Plan>
-      <a className={styles.credit} href={links.mapCredit} target="_blank" rel="noopener noreferrer">
-        © OpenStreetMap
-      </a>
+      </CityMap>
     </section>
   );
 }

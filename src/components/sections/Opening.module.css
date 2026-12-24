@@ -1,23 +1,22 @@
 /*
- * One movement in two sections. The hero is held for --run beats and then lets go over one more
- * screen, in which the phone lands on its dial. timeline.ts says what happens at which beat.
+ * The hero is held for --run beats, and for one screen more, in which Reparăm rises over it: the two
+ * overlap by exactly that screen, so between them there is never an empty page. timeline.ts says
+ * what happens at which beat.
  */
 .opening {
   --run: 4.2; /* RUN in timeline.ts */
   --beat: 1; /* screens to a beat */
-  --landing: 0.15;
-  --each: 0.4;
-  --stops: 5; /* devices in Reparăm */
   /* The phone after the first act: a little smaller, so the rail and the words have air. */
   --act-scale: 0.94;
   --act-middle: 0.485;
   --act-stacked: 0;
   position: relative;
+  isolation: isolate;
 }
 
 .hero {
   position: relative;
-  height: calc((var(--run) * var(--beat) + 1) * 100svh);
+  height: calc((var(--run) * var(--beat) + 2) * 100svh);
 }
 
 .scene {
@@ -71,7 +70,7 @@
   cursor: grabbing;
 }
 
-/* ---- The phone, over both sections and untouchable but for its call line */
+/* ---- The phone, over the words and untouchable but for its call line */
 .way {
   position: absolute;
   z-index: 2;
@@ -120,186 +119,29 @@
   will-change: transform, opacity;
 }
 
-/* As large as the screen: the hero's phone needs all of it. In Reparăm only the stage may show, by the four numbers below. */
+/* As large as the screen. The camera inside it is set up for .stage alone. */
 .canvas {
   position: absolute;
   inset: 0;
   opacity: 0;
 }
 
-/* The neighbours fade towards the edges of the screen. A mask, so the canvas colour itself is never touched. */
-.canvas[data-stage="true"] {
-  mask-image:
-    linear-gradient(90deg, transparent 1%, #000 25%, #000 75%, transparent 99%),
-    linear-gradient(transparent var(--stage-top), #000 var(--stage-top), #000 calc(var(--stage-top) + var(--stage-tall) * 0.88), transparent calc(var(--stage-top) + var(--stage-tall) * 0.99));
-  mask-composite: intersect;
-}
-
-/* ---- Reparăm: pinned while the page passes the devices */
-.track {
-  height: calc((1 + var(--landing) + var(--stops) * var(--each)) * 100svh);
-  /* A jump here lands once the phone has settled. */
-  scroll-margin-top: calc((var(--landing) + 0.02) * -100svh);
-}
-
-.pin {
-  position: sticky;
-  top: 0;
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto auto;
-  justify-items: center;
-  height: 100svh;
-  min-height: 34rem;
-  padding-block: clamp(1.75rem, 5svh, 3.5rem) clamp(1rem, 2.6svh, 2rem);
-  overflow: clip;
-  text-align: center;
-}
-
-/* The words come first in the document and share the grid with the stage between them. */
-.words {
-  display: contents;
-}
-
-.title {
-  display: grid;
-  grid-row: 1;
-  gap: 0.35rem;
-}
-
-.title p {
-  color: var(--navy-soft);
-  font-size: var(--small);
-  transition: opacity 300ms linear;
-}
-
-.title p[data-hidden="true"] {
-  opacity: 0;
-}
-
-/* Swipes up and down belong to the page; only left and right turn the device. */
+/* The part of the screen the camera looks at. Its size decides the perspective, on the picture and in 3D alike. */
 .stage {
-  position: relative;
-  grid-row: 2;
-  grid-column: 1;
-  width: 100%;
-  cursor: grab;
-  touch-action: pan-y pinch-zoom;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
-}
-
-.stage:active {
-  cursor: grabbing;
-}
-
-.stage:focus-visible {
-  outline-offset: -6px;
-}
-
-.drawing {
   position: absolute;
-  inset: 0;
-  height: 100%;
-  margin-inline: auto;
-}
-
-/* All the texts share one cell, so changing device never moves the page. */
-.text {
-  display: grid;
-  grid-row: 3;
-  margin-top: clamp(0.75rem, 1.8svh, 1.25rem);
-  padding-inline: var(--margin);
-}
-
-.text > div {
-  display: grid;
-  grid-area: 1 / 1;
-  gap: 0.4rem;
-  justify-items: center;
-  opacity: 0;
-}
-
-.text > div[data-on="true"] {
-  opacity: 1;
-}
-
-.text p {
-  max-width: 62ch;
-  color: var(--navy-soft);
-  font-size: var(--body);
-  line-height: 1.45;
-}
-
-.names {
-  display: flex;
-  flex-wrap: wrap;
-  grid-row: 4;
-  gap: 0.25rem;
-  justify-content: center;
-  margin-top: clamp(0.75rem, 2svh, 1.5rem);
-  padding: 0.3rem;
-  border-radius: 1.75rem;
-  background: var(--white);
-  box-shadow: 0 0 0 1px var(--hair);
-}
-
-.names button {
-  min-height: 2.75rem;
-  padding: 0.5rem 1.15rem;
-  border-radius: 99rem;
-  color: var(--navy-soft);
-  font-size: var(--small);
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  white-space: nowrap;
-}
-
-.names button[aria-pressed="true"] {
-  background: var(--navy);
-  color: var(--white);
-}
-
-@media (hover: hover) {
-  .names button:not([aria-pressed="true"]):hover {
-    color: var(--navy);
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .text > div {
-    transform: translateY(0.75rem);
-    transition:
-      opacity 130ms linear,
-      transform 0s linear 130ms;
-  }
-
-  .text > div[data-on="true"] {
-    transform: none;
-    transition:
-      opacity 280ms linear 160ms,
-      transform 520ms var(--ease-lock) 160ms;
-  }
-
-  .names button {
-    transition:
-      background-color 220ms linear,
-      color 160ms linear;
-  }
-}
-
-.tiny,
-.turns {
-  display: none;
+  top: calc(15svh - 5px);
+  right: 0;
+  left: 0;
+  height: calc(70.5svh - 63px);
+  visibility: hidden;
 }
 
 /* ---- Phones and tablets */
 
-/* A thumb gets through the hero and the devices sooner than a wheel does. */
+/* A thumb gets through the hero sooner than a wheel does. */
 @media (hover: none) and (max-width: 1279px) {
   .opening {
     --beat: 0.76;
-    --each: 0.34;
   }
 }
 
@@ -312,224 +154,24 @@
   }
 }
 
-/* One step back, one step on, at both ends of the device's name. */
-@media (hover: none) {
-  .turns {
-    position: relative;
-    display: flex;
-    grid-row: 3;
-    grid-column: 1;
-    align-self: start;
-    justify-content: space-between;
-    width: min(100% - 2 * var(--margin), 34rem);
-    margin-top: clamp(0.75rem, 1.8svh, 1.25rem);
-  }
-
-  .turns button {
-    display: grid;
-    place-items: center;
-    width: 3rem;
-    height: 3rem;
-    border-radius: 50%;
-    background: var(--white);
-    box-shadow: 0 0 0 1px var(--hair-strong);
-  }
-
-  .turns button:disabled {
-    opacity: 0.35;
-  }
-
-  .turns svg {
-    width: 1.4rem;
-    fill: none;
-    stroke: currentcolor;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    stroke-width: 2;
-  }
-
-  .text {
-    grid-column: 1;
-  }
-
-  /* As tall as the arrows beside it, so the sentence starts clear of them. */
-  .text h3 {
-    line-height: 3rem;
-  }
-}
-
-/* Three and two, both as wide as the row, on portrait tablets and phones. */
-@media (max-width: 899px) {
-  .names {
-    display: grid;
-    grid-template-columns: repeat(6, auto);
-  }
-
-  .names li {
-    grid-column: span 2;
-  }
-
-  .names li:nth-child(n + 4) {
-    grid-column: span 3;
-  }
-
-  .names button {
-    width: 100%;
-    text-align: center;
-  }
-
-  /* The neighbours wait far outside a narrow stage: only its very edge needs to be soft. */
-  .canvas[data-stage="true"] {
-    mask-image:
-      linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent),
-      linear-gradient(transparent var(--stage-top), #000 var(--stage-top), #000 calc(var(--stage-top) + var(--stage-tall) * 0.88), transparent calc(var(--stage-top) + var(--stage-tall) * 0.99));
+/* The same frame as ever, measured where the words around the phone leave it another shape. */
+@media (max-width: 899px) and (orientation: portrait) {
+  .stage {
+    top: 10.1svh;
+    height: 66.4svh;
   }
 }
 
 @media (max-width: 640px) {
-  .names {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    width: calc(100% - 2 * var(--margin));
-    margin-bottom: 4.5rem;
-  }
-
-  .names button {
-    padding-inline: 0.25rem;
-    font-size: 0.875rem;
-  }
-
-  /* One text has three lines. It takes the third from the air around it, so no device has to be smaller for it. */
-  .text > div[data-long="true"] p {
-    margin-block: -0.55rem -0.5rem;
-    font-size: 0.9375rem;
-    line-height: 1.36;
-  }
-
-  .short {
-    display: none;
-  }
-
-  .tiny {
-    display: inline;
+  .stage {
+    top: 12.4svh;
+    height: 48.7svh;
   }
 }
 
-/*
- * A phone on its side: the device keeps the middle, over the full height, where the hero's phone
- * lands. What it is stands on its left, what else there is on its right, clear of the dial.
- */
 @media (max-height: 500px) and (orientation: landscape) and (max-width: 1279px) {
-  .pin {
-    grid-template-rows: 1fr auto auto 1fr;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr);
-    min-height: 0;
-    padding-block: 0.5rem;
-  }
-
   .stage {
-    grid-row: 1 / -1;
-    grid-column: 1 / -1;
-  }
-
-  .canvas[data-stage="true"] {
-    mask-image: linear-gradient(90deg, transparent 21%, #000 31%, #000 69%, transparent 79%), linear-gradient(#000 90%, transparent);
-  }
-
-  .title,
-  .text,
-  .names,
-  .turns {
-    position: relative;
-    z-index: 1;
-  }
-
-  .title,
-  .text {
-    grid-column: 1;
-    justify-items: start;
-    justify-self: start;
-    padding-left: var(--margin);
-    text-align: left;
-    pointer-events: none;
-  }
-
-  .title {
-    grid-row: 1;
-    align-self: end;
-  }
-
-  .title h2 {
-    font-size: 1.75rem;
-  }
-
-  .text {
-    grid-row: 2;
-    margin-top: 0.75rem;
-    padding-right: 0;
-  }
-
-  .text > div {
-    justify-items: start;
-    align-content: start;
-    gap: 0.2rem;
-  }
-
-  .text h3 {
-    font-size: 1.25rem;
-    line-height: 1.2;
-  }
-
-  .text p {
-    font-size: 0.875rem;
-    line-height: 1.4;
-  }
-
-  .turns {
-    grid-row: 3;
-    grid-column: 1;
-    gap: 0.6rem;
-    justify-content: start;
-    width: auto;
-    margin: 0.6rem 0 0 var(--margin);
-    justify-self: start;
-  }
-
-  .turns button {
-    width: 2.75rem;
-    height: 2.75rem;
-  }
-
-  .names li,
-  .names li:nth-child(n + 4) {
-    grid-column: auto;
-  }
-
-  .names li:last-child {
-    grid-column: 1 / -1;
-  }
-
-  .names {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-row: 1 / -1;
-    grid-column: 3;
-    align-self: center;
-    width: auto;
-    margin: 0 var(--margin) 0.75rem 0;
-    border-radius: 1.6rem;
-  }
-
-  .names button {
-    width: 100%;
-    padding-inline: 0.25rem;
-    font-size: 0.8125rem;
-    text-align: center;
-  }
-
-  .short {
-    display: none;
-  }
-
-  .tiny {
-    display: inline;
+    top: 2svh;
+    height: 95.9svh;
   }
 }

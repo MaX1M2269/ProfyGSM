@@ -1,138 +1,161 @@
 "use client";
 
-import { type CSSProperties, useEffect, useRef } from "react";
-import { journey } from "@/content/services";
+import { type CSSProperties, useCallback, useEffect, useRef, useState } from "react";
+import { Logo } from "@/components/brand/Logo";
+import { journey, sample } from "@/content/services";
+import { site } from "@/content/site";
+import { jumpTo } from "@/lib/jump";
 import { createScrub, smooth, span } from "@/lib/scrub";
 import styles from "./StatusFlow.module.css";
 
-/** The line, on a sheet of 1200 by 390 units: level at every stop, at 45 degrees between two. */
-const SHEET = { width: 1200, height: 390 };
-const [LOW, HIGH] = [265, 125];
-const stops = journey.map((stop, i) => ({ ...stop, x: 120 + i * 240, y: i % 2 ? HIGH : LOW, up: i % 2 === 1 }));
-/** Rounded where it turns. It comes in from beyond the left edge and ends at the last stop. */
-const LINE = stops.slice(1).reduce((d, { x, y }, i) => {
-  const from = stops[i]!;
-  const [a, b] = [from.x + 50, x - 50];
-  const step = y > from.y ? 1 : -1;
-  return `${d}H${a - 18}Q${a} ${from.y} ${a + 13} ${from.y + 13 * step}L${b - 13} ${y - 13 * step}Q${b} ${y} ${b + 18} ${y}`;
-}, `M-900 ${LOW}`) + `H${stops.at(-1)!.x}`;
-
-const icons: Record<(typeof journey)[number]["id"], string> = {
-  predare: "M8.5 3.5h7A1.5 1.5 0 0 1 17 5v8.5M7 13.5V5a1.5 1.5 0 0 1 1.5-1.5M4 17.5h16M12 8.5v5M9.8 11.5 12 13.7l2.2-2.2",
-  diagnostic: "M10.5 4.5a6 6 0 1 1 0 12 6 6 0 0 1 0-12ZM15 15l5 5M7.7 10.7h1.6l1.2-2.4 1.3 4 .9-1.6h.8",
-  lucru: "M14.7 6.3a4 4 0 0 0-5.2 5.2L4 17v3h3l5.5-5.5a4 4 0 0 0 5.2-5.2L15 12l-3-3Z",
-  verificare: "M12 3.5 19 6v5.5c0 4.3-2.9 7.4-7 9-4.1-1.6-7-4.7-7-9V6ZM8.8 11.8l2.3 2.3 4.2-4.5",
-  gata: "M6 8.5h12l1 11.5H5ZM9 8.5V7a3 3 0 0 1 6 0v1.5M9.5 14l1.8 1.8 3.3-3.5",
-};
-
-/** How far the page scrolls while the line runs, in screens. The same number is in the CSS. */
-const RUN = 1.6;
-/** Part of the way between two stops, after which the line rests at the next one. */
-const MOVE = 0.78;
+/** How far the page scrolls while the ticket is printed, in screens. The same number is in the CSS. */
+const RUN = 2.4;
+/** Part of a stage's time in which its lines are printed. Then they can be read. */
+const PRINT = 0.42;
+/** The ticket starts printing a little before the section is in place, and is whole a little before it lets go. */
+const [FROM, TO] = [-0.3, 0.9];
+const LAST = journey.length - 1;
 
 /**
- * The way of a repair, from the counter and back. The only control is the scroll: the line runs
- * from left to right through five stops, and each lights up as it is reached. Where five stops
- * do not fit side by side, the sheet slides along under the line's head.
+ * A repair, as the ticket that comes with it. A small printer stands at the foot of the screen, and the
+ * paper rises out of it stage by stage, a line at a time, the way such a printer feeds. After the last
+ * one it is torn off and stamped. The scroll prints it; a press on a stage scrolls there.
  *
- * Without JavaScript, and with less motion preferred, the whole way is lit from the start.
+ * It is an example, and is marked as one: nothing here looks up a real repair.
  */
 export function StatusFlow() {
   const track = useRef<HTMLElement>(null);
   const pin = useRef<HTMLDivElement>(null);
-  const sheet = useRef<HTMLDivElement>(null);
+  const paper = useRef<HTMLDivElement>(null);
+  const [stage, setStage] = useState(-1);
+  const [done, setDone] = useState(false);
 
   useEffect(() => {
-    const root = sheet.current!;
-    const line = root.querySelector<SVGPathElement>("[data-line]")!;
-    const head = root.querySelector<SVGGElement>("[data-head]")!;
-    const items = [...root.querySelectorAll<HTMLElement>("li")];
+    const [box, held, sheet] = [track.current!, pin.current!, paper.current!];
+    const rows = [...sheet.querySelectorAll<HTMLElement>("[data-row]")];
     const still = matchMedia("(prefers-reduced-motion: reduce)");
-    const total = line.getTotalLength();
-    // The line only ever moves to the right, so halving finds how long it is at each stop.
-    const reach = stops.map(({ x }) => {
-      let [a, b] = [0, total];
-      for (let i = 0; i < 24; i++) {
-        const half = (a + b) / 2;
-        if (line.getPointAtLength(half).x < x) a = half;
-        else b = half;
-      }
-      return b;
-    });
-    /** Where the line comes into view: on a wide screen that is left of the sheet itself. */
-    let enter = 0;
-    let screen = 1;
-    let run = 1;
-    let wide = 1;
-    let view = 1;
-    root.dataset.live = "";
+    let [screen, run, tall, line] = [1, 1, 1, 1];
+    /** How much paper is out once each stage has been printed. */
+    let ends: number[] = [];
 
     const measure = () => {
-      screen = innerHeight;
-      run = Math.max(1, track.current!.offsetHeight - pin.current!.offsetHeight);
-      view = pin.current!.clientWidth;
-      wide = root.offsetWidth;
-      const margin = Math.max(0, (view - wide) / 2) * (SHEET.width / wide);
-      enter = Math.max(0, 900 - margin - 40);
+      screen = held.offsetHeight;
+      run = Math.max(1, box.offsetHeight - screen);
+      tall = sheet.offsetHeight;
+      ends = rows.map((row) => row.offsetTop + row.offsetHeight);
+      // Every feed of the printer moves the paper by a fifth of a row.
+      line = Math.max(4, rows[0]!.offsetHeight / 5);
     };
     const draw = (px: number) => {
-      const quiet = still.matches;
-      // The first stop is reached just as the section locks into place, the last a little before it lets go.
-      const arrive = span(px, screen * -0.42, screen * 0.04);
-      const along = span(px, screen * 0.04, run * 0.95) * (stops.length - 1);
-      const from = Math.min(stops.length - 2, Math.floor(along));
-      const between = smooth(Math.min(1, (along - from) / MOVE));
-      const length = quiet ? total : along > 0 ? reach[from]! + (reach[from + 1]! - reach[from]!) * between : enter + (reach[0]! - enter) * smooth(arrive);
-      const point = line.getPointAtLength(length);
-      line.style.strokeDasharray = `${length.toFixed(1)} ${total.toFixed(1)}`;
-      head.style.transform = `translate(${point.x.toFixed(1)}px, ${point.y.toFixed(1)}px)`;
-      const lit = reach.filter((at) => at <= length + 0.5).length;
-      items.forEach((item, i) => {
-        const state = quiet || i < lit - 1 ? "done" : i === lit - 1 ? "now" : "next";
-        if (item.dataset.state !== state) item.dataset.state = state;
-      });
-      if (wide > view) {
-        const goal = quiet ? 0 : (point.x / SHEET.width) * wide - view * 0.46;
-        root.style.transform = `translate3d(${(-Math.min(wide - view, Math.max(0, goal))).toFixed(1)}px, 0, 0)`;
-      } else root.style.transform = "";
+      const along = span(px, FROM * screen, run * TO) * journey.length;
+      const at = Math.min(LAST, Math.floor(along));
+      const part = Math.min(1, (along - at) / PRINT);
+      const from = at ? ends[at - 1]! : 0;
+      const last = at === LAST;
+      const goal = last ? tall : ends[at]!;
+      const out = from + (goal - from) * part;
+      const feeds = out / line;
+      const jerky = still.matches || part >= 1 ? out : Math.min(goal, (Math.floor(feeds) + smooth(span(feeds % 1, 0.2, 0.85))) * line);
+      sheet.style.transform = `translate3d(0, ${(tall - jerky).toFixed(1)}px, 0)`;
+      setStage(along > 0.02 ? (part > 0.55 ? at : at - 1) : -1);
+      setDone(last && part >= 1);
     };
-    return createScrub(track.current!, draw, { measure, watch: [pin.current!] }).destroy;
+    return createScrub(box, draw, { measure, watch: [sheet, held] }).destroy;
   }, []);
 
+  const go = useCallback((index: number) => {
+    jumpTo(() => {
+      const [box, screen] = [track.current!, pin.current!.offsetHeight];
+      const [from, to] = [FROM * screen, (box.offsetHeight - screen) * TO];
+      // Where its lines have just been printed.
+      return box.getBoundingClientRect().top + scrollY + from + ((index + 0.78) / journey.length) * (to - from);
+    });
+  }, []);
+
+  const now = Math.max(0, stage);
   return (
-    <section id="status" ref={track} className={styles.track} style={{ "--run": RUN } as CSSProperties} aria-label="Statusul reparației">
+    <section id="status" ref={track} data-held className={styles.track} style={{ "--run": RUN } as CSSProperties} aria-label="Statusul reparației">
       <div ref={pin} className={styles.pin}>
-        <div className="wrap intro">
+        <div className={styles.side}>
           <h2>Poți verifica statusul reparației în timp real</h2>
-        </div>
-        <div className={styles.view}>
-          <div ref={sheet} className={styles.sheet}>
-            <svg viewBox={`0 0 ${SHEET.width} ${SHEET.height}`} aria-hidden="true">
-              <path className={styles.rail} d={LINE} />
-              <path data-line className={styles.line} d={LINE} />
-              <g data-head className={styles.head}>
-                <circle r="13" />
-                <circle r="6" />
-              </g>
-            </svg>
-            <ol>
-              {stops.map(({ id, name, text, x, y, up }, i) => (
-                <li key={id} data-up={up} style={{ left: `${(x / SHEET.width) * 100}%`, top: `${(y / SHEET.height) * 100}%` }}>
-                  <span className={styles.stop} aria-hidden="true">
+          <ol className={styles.stages}>
+            {journey.map(({ id, name, text }, i) => (
+              <li key={id} data-state={i < stage || done ? "done" : i === stage ? "now" : "next"}>
+                <button type="button" aria-current={i === stage ? "step" : undefined} onClick={() => go(i)}>
+                  <i aria-hidden="true">
                     <svg viewBox="0 0 24 24">
-                      <path d={icons[id]} />
+                      <path d="m7 12.5 3.4 3.4L17.2 8.8" />
                     </svg>
+                  </i>
+                  <span>
+                    <strong>{name}</strong>
+                    <span>{text}</span>
                   </span>
-                  <div className={styles.words}>
-                    <span className="mono" aria-hidden="true">
-                      {i + 1}/{stops.length}
-                    </span>
-                    <h3>{name}</h3>
-                    <p>{text}</p>
+                </button>
+              </li>
+            ))}
+          </ol>
+          <p className={styles.note}>
+            {sample.note[0]} <a href={site.phone.href}>{site.phone.display}</a> {sample.note[1]}
+          </p>
+        </div>
+
+        {/* A picture of what the list says, so a screen reader is not told everything twice. */}
+        <div className={styles.desk} data-done={done} aria-hidden="true">
+          <div className={styles.mouth}>
+            <div ref={paper} className={styles.paper}>
+              <div className={styles.head}>
+                <Logo wordmark={false} />
+                <div>
+                  <strong>{site.name}</strong>
+                  <span>{sample.kind}</span>
+                </div>
+                <b>{sample.mark}</b>
+              </div>
+              <div className={styles.device}>
+                <span>Aparat</span>
+                <strong>{sample.device}</strong>
+              </div>
+              <div className={styles.rows}>
+                {journey.map(({ id, name, print, stamp }, i) => (
+                  <div key={id} data-row data-on={i <= stage}>
+                    <span>{stamp}</span>
+                    <strong>{name}</strong>
+                    <span>{print}</span>
+                    <svg viewBox="0 0 24 24">
+                      <path d="m5.5 12.7 4.2 4.2L18.6 7.6" />
+                    </svg>
                   </div>
-                </li>
-              ))}
-            </ol>
+                ))}
+              </div>
+              <div className={styles.foot}>
+                <i />
+                <span>
+                  {site.address.street.replace("Bulevardul", "Bd.")}, {site.address.city.replace(/^\d+ /, "")}
+                </span>
+                <span>Exemplu, fără valoare</span>
+              </div>
+              <div className={styles.stamp}>
+                <span>{sample.done}</span>
+              </div>
+            </div>
+          </div>
+          <div className={styles.printer} data-busy={stage >= 0 && !done}>
+            <div className={styles.slot} />
+            <div className={styles.panel}>
+              <div className={styles.screen}>
+                <span>
+                  {now + 1}/{journey.length}
+                </span>
+                <span>{journey[now]!.name}</span>
+              </div>
+              <div className={styles.lamps}>
+                {journey.map(({ id }, i) => (
+                  <i key={id} data-on={i <= stage} data-now={i === stage && !done} />
+                ))}
+              </div>
+              <div className={styles.key} />
+            </div>
           </div>
         </div>
       </div>

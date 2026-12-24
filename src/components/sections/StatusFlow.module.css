@@ -1,404 +1,609 @@
-/* Held for 1.6 screens of scrolling: --run is set by the component. */
+/* Held while the ticket is printed: --run is set by the component. */
 .track {
   height: calc((1 + var(--run)) * 100svh);
-  /* A jump here lands with the first stop lit. */
-  scroll-margin-top: -5svh;
 }
 
 .pin {
   position: sticky;
   top: 0;
   display: grid;
-  grid-template-rows: auto 1fr;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: clamp(2rem, 5vw, 7rem);
+  width: min(100% - 2 * var(--margin), 88rem);
   height: 100svh;
-  min-height: 34rem;
-  padding-block: clamp(3rem, 10svh, 7rem) clamp(1.5rem, 5svh, 4rem);
-  overflow: clip;
-}
-
-.view {
-  display: grid;
-  align-items: center;
-  min-width: 0;
-}
-
-.sheet {
-  position: relative;
-  width: min(100%, 104rem, 178svh);
+  min-height: 36rem;
   margin-inline: auto;
 }
 
-.sheet > svg {
-  width: 100%;
-  overflow: visible;
-}
-
-.rail,
-.line {
-  fill: none;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.rail {
-  stroke: #cfd6e2;
-  stroke-dasharray: 0.1 13;
-  stroke-width: 5;
-}
-
-.line {
-  stroke: var(--blue);
-  stroke-width: 7;
-}
-
-/* The one yellow mark: where the repair is now. */
-.head circle:first-child {
-  fill: var(--navy);
-}
-
-.head circle:last-child {
-  fill: var(--yellow);
-}
-
-.sheet:not([data-live]) .head {
-  display: none;
-}
-
-.sheet li {
-  position: absolute;
-  width: 0;
-  height: 0;
-}
-
-.stop {
-  position: absolute;
-  top: calc(var(--dot) / -2);
-  left: calc(var(--dot) / -2);
+.side {
   display: grid;
-  place-items: center;
-  width: var(--dot);
-  height: var(--dot);
-  border-radius: 50%;
-  background: var(--blue);
-  color: var(--navy);
+  gap: clamp(1.5rem, 4svh, 2.75rem);
+  align-content: center;
+  padding-block: 2rem;
 }
 
-.sheet {
-  --dot: clamp(3.75rem, 5.4vw, 5.75rem);
+.side h2 {
+  max-width: 13ch;
+  font-size: clamp(2.25rem, min(4.3vw, 8.4svh), 5rem);
+  line-height: 1.02;
 }
 
-.stop::before {
+/* ---- The five stages. The one that is being printed says what happens in it. */
+.stages {
+  display: grid;
+  max-width: 34rem;
+}
+
+.stages button {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 1.1rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding-block: clamp(0.4rem, 1svh, 0.7rem);
+}
+
+.stages li {
+  position: relative;
+}
+
+/* The line from each lamp to the next. */
+.stages li:not(:last-child)::after {
   position: absolute;
-  inset: -0.55rem;
-  border: 3px solid var(--yellow);
-  border-radius: 50%;
-  opacity: 0;
+  top: 2.55rem;
+  bottom: -0.35rem;
+  left: 0.875rem;
+  width: 2px;
+  background: var(--hair-strong);
   content: "";
 }
 
-.stop svg {
-  width: 46%;
+.stages li[data-state="done"]::after {
+  background: var(--navy);
+}
+
+.stages i {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 1.875rem;
+  height: 1.875rem;
+  border-radius: 50%;
+  background: var(--bench);
+  box-shadow: inset 0 0 0 2px var(--hair-strong);
+}
+
+.stages i svg {
+  width: 1.25rem;
   fill: none;
-  stroke: currentcolor;
+  stroke: var(--white);
   stroke-linecap: round;
   stroke-linejoin: round;
-  stroke-width: 1.7;
+  stroke-width: 2.6;
+  opacity: 0;
 }
 
-/* Under the lower stops, over the upper ones, always clear of the line. */
-.words {
-  position: absolute;
-  top: calc(var(--dot) / 2 + 1.25rem);
-  left: calc(var(--words) / -2);
-  display: grid;
-  gap: 0.3rem;
-  justify-items: center;
-  width: var(--words);
-  text-align: center;
-}
-
-.sheet {
-  --words: clamp(11.5rem, 18.5vw, 19rem);
-}
-
-li[data-up="true"] .words {
-  top: auto;
-  bottom: calc(var(--dot) / 2 + 1.25rem);
-}
-
-.words > span {
-  color: var(--navy-soft);
-  font-size: var(--small);
-}
-
-.words h3 {
-  font-size: clamp(1.25rem, 1.75vw, 1.875rem);
-  line-height: 1.1;
-}
-
-.words p {
-  max-width: 22ch;
-  color: var(--navy-soft);
-  font-size: clamp(0.9375rem, 1.05vw, 1.0625rem);
-  line-height: 1.4;
-}
-
-/* ---- Not reached yet, reached, and here */
-li[data-state="next"] .stop {
-  background: var(--white);
-  color: #7b81a0;
-}
-
-li[data-state="now"] .stop {
+.stages li[data-state="done"] i {
   background: var(--navy);
-  color: var(--white);
+  box-shadow: none;
 }
 
-li[data-state="now"] .stop::before {
+.stages li[data-state="done"] svg {
   opacity: 1;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .stop {
-    transition:
-      transform 460ms var(--ease-lock),
-      background-color 260ms linear,
-      color 200ms linear;
-  }
+.stages li[data-state="now"] i {
+  background: var(--yellow);
+  box-shadow: inset 0 0 0 2px var(--navy);
+}
 
-  .stop::before {
-    transform: scale(0.8);
+.stages button > span {
+  display: grid;
+  align-content: center;
+  min-height: 1.875rem;
+}
+
+.stages strong {
+  color: var(--navy-soft);
+  font-size: var(--title);
+  font-weight: 600;
+  letter-spacing: -0.026em;
+  line-height: 1.25;
+}
+
+.stages li:is([data-state="done"], [data-state="now"]) strong {
+  color: var(--navy);
+}
+
+.stages li[data-state="now"] strong {
+  font-weight: 700;
+}
+
+/* Grows open without moving the list by a jump. */
+.stages strong + span {
+  display: grid;
+  max-height: 0;
+  overflow: hidden;
+  color: var(--navy-soft);
+  line-height: 1.45;
+  opacity: 0;
+}
+
+.stages li[data-state="now"] strong + span {
+  max-height: 3.4rem;
+  opacity: 1;
+}
+
+.note {
+  max-width: 33rem;
+  color: var(--navy-soft);
+  font-size: var(--small);
+  text-wrap: pretty;
+}
+
+.note a {
+  color: var(--navy);
+  font-weight: 700;
+  white-space: nowrap;
+  text-decoration-color: var(--hair-strong);
+  text-underline-offset: 0.3em;
+}
+
+/* ---- The printer, at the foot of the screen, and the paper that rises out of it */
+.desk {
+  /* Everything on the desk is measured from the height it has. */
+  --u: calc(min(100svh, 62rem) / 100);
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  justify-items: center;
+  /* Clear of the dial in the corner. */
+  padding-right: clamp(0rem, 5.5vw, 6rem);
+  padding-bottom: calc(var(--u) * 3.5);
+}
+
+.mouth {
+  position: relative;
+  width: calc(var(--u) * 50);
+  /* The paper ends in the slot. Its shadow may fall to both sides. */
+  clip-path: inset(-10rem -10rem 0);
+}
+
+.paper {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  margin-inline: auto;
+  width: calc(var(--u) * 44);
+  padding: calc(var(--u) * 3.6) calc(var(--u) * 3.2) calc(var(--u) * 3);
+  background:
+    linear-gradient(90deg, rgb(33 39 86 / 0.055), transparent 7%, transparent 93%, rgb(33 39 86 / 0.05)),
+    #fffefb;
+  color: #1b1f3d;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: calc(var(--u) * 1.62);
+  letter-spacing: -0.02em;
+  line-height: 1.35;
+  filter: drop-shadow(0 1px 1px rgb(33 39 86 / 0.14)) drop-shadow(0 26px 36px rgb(33 39 86 / 0.18));
+  transform: translate3d(0, 100%, 0);
+  will-change: transform;
+}
+
+/* Torn off against a toothed edge. */
+.paper::before {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% - 1px);
+  left: 0;
+  height: calc(var(--u) * 0.9);
+  background: conic-gradient(from 135deg at 50% 0, #fffefb 90deg, transparent 0) 0 0 / calc(var(--u) * 1.6) 100%;
+  content: "";
+}
+
+.head {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: calc(var(--u) * 1.4);
+  align-items: center;
+}
+
+.head > svg {
+  width: calc(var(--u) * 6);
+  padding: calc(var(--u) * 0.7);
+  border-radius: 50%;
+  background: var(--navy);
+}
+
+.head > div {
+  display: grid;
+}
+
+.head strong {
+  font-family: var(--font-sans), sans-serif;
+  font-size: calc(var(--u) * 2.8);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 1.05;
+}
+
+.head b {
+  padding: calc(var(--u) * 0.5) calc(var(--u) * 1.1);
+  border: 1.5px solid currentcolor;
+  border-radius: calc(var(--u) * 0.7);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.device {
+  display: grid;
+  margin-top: calc(var(--u) * 2.2);
+  padding-block: calc(var(--u) * 1.5);
+  background:
+    repeating-linear-gradient(90deg, rgb(27 31 61 / 0.55) 0 6px, transparent 6px 11px) 0 0 / 100% 1.5px no-repeat,
+    repeating-linear-gradient(90deg, rgb(27 31 61 / 0.55) 0 6px, transparent 6px 11px) 0 100% / 100% 1.5px no-repeat;
+}
+
+.device span {
+  color: #5b6084;
+}
+
+.device strong {
+  font-family: var(--font-sans), sans-serif;
+  font-size: calc(var(--u) * 2.5);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+}
+
+.rows > div {
+  display: grid;
+  grid-template-columns: calc(var(--u) * 9.4) 1fr auto;
+  column-gap: calc(var(--u) * 1);
+  align-items: baseline;
+  padding-block: calc(var(--u) * 1.15);
+}
+
+.rows > div + div {
+  background: repeating-linear-gradient(90deg, rgb(27 31 61 / 0.24) 0 2px, transparent 2px 7px) 0 0 / 100% 1.5px no-repeat;
+}
+
+.rows span:first-child {
+  color: #5b6084;
+}
+
+.rows strong {
+  font-family: var(--font-sans), sans-serif;
+  font-size: calc(var(--u) * 2.05);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.rows strong + span {
+  grid-row: 2;
+  grid-column: 2;
+  color: #5b6084;
+}
+
+.rows svg {
+  grid-row: 1 / 3;
+  grid-column: 3;
+  align-self: center;
+  width: calc(var(--u) * 2.7);
+  fill: none;
+  stroke: currentcolor;
+  stroke-dasharray: 22;
+  stroke-dashoffset: 22;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.4;
+}
+
+.rows > div[data-on="true"] svg {
+  stroke-dashoffset: 0;
+}
+
+.foot {
+  display: grid;
+  justify-items: center;
+  margin-top: calc(var(--u) * 1);
+  padding-top: calc(var(--u) * 1.8);
+  background: repeating-linear-gradient(90deg, rgb(27 31 61 / 0.55) 0 6px, transparent 6px 11px) 0 0 / 100% 1.5px no-repeat;
+  color: #5b6084;
+}
+
+/* Bars that no scanner reads: they are the letters of the shop's name, drawn as lines. */
+.foot i {
+  width: 100%;
+  height: calc(var(--u) * 4.6);
+  margin-bottom: calc(var(--u) * 1);
+  background:
+    repeating-linear-gradient(90deg, #1b1f3d 0 3px, transparent 3px 7px, #1b1f3d 7px 8px, transparent 8px 13px, #1b1f3d 13px 18px, transparent 18px 20px, #1b1f3d 20px 21px, transparent 21px 26px),
+    repeating-linear-gradient(90deg, transparent 0 31px, #fffefb 31px 34px, transparent 34px 57px, #fffefb 57px 59px);
+}
+
+/* ---- The end: a rubber stamp, pressed a little unevenly */
+.stamp {
+  position: absolute;
+  right: calc(var(--u) * 2.4);
+  bottom: calc(var(--u) * 6.4);
+  padding: calc(var(--u) * 0.45);
+  border: 2.5px solid #0a7a4b;
+  border-radius: calc(var(--u) * 1.2);
+  background: #fffefb;
+  color: #0a7a4b;
+  opacity: 0;
+  transform: rotate(-9deg);
+  mask-image: radial-gradient(120% 90% at 30% 40%, #000 55%, rgb(0 0 0 / 0.72) 78%, #000);
+}
+
+.stamp span {
+  display: block;
+  padding: calc(var(--u) * 0.6) calc(var(--u) * 1.6) calc(var(--u) * 0.75);
+  border: 1.5px solid currentcolor;
+  border-radius: calc(var(--u) * 0.8);
+  font-family: var(--font-sans), sans-serif;
+  font-size: calc(var(--u) * 3);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+
+.desk[data-done="true"] .stamp {
+  opacity: 0.94;
+}
+
+/* ---- Folded aluminium, a dark slot, a small display, five lamps and one key */
+.printer {
+  position: relative;
+  z-index: 1;
+  width: calc(var(--u) * 56);
+  border-radius: calc(var(--u) * 2.4);
+  background: linear-gradient(180deg, #fdfdfe, #e7ebf1 22%, #d9dfe8 78%, #c2cad6);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    inset 0 -2px 3px rgb(33 39 86 / 0.14),
+    0 0 0 1px rgb(33 39 86 / 0.1),
+    0 34px 50px -22px rgb(33 39 86 / 0.5);
+}
+
+.slot {
+  width: calc(100% - var(--u) * 7);
+  height: calc(var(--u) * 1.5);
+  margin: calc(var(--u) * -0.35) auto 0;
+  border-radius: 0 0 calc(var(--u) * 0.8) calc(var(--u) * 0.8);
+  background: linear-gradient(180deg, #05060d, #232842);
+  box-shadow: 0 1px 0 #fff;
+}
+
+.panel {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: calc(var(--u) * 2.4);
+  align-items: center;
+  padding: calc(var(--u) * 1.8) calc(var(--u) * 2.6) calc(var(--u) * 2.2);
+}
+
+.screen {
+  display: flex;
+  gap: calc(var(--u) * 1.4);
+  align-items: baseline;
+  padding: calc(var(--u) * 1.1) calc(var(--u) * 1.6);
+  border-radius: calc(var(--u) * 1);
+  background: #0b0e1d;
+  box-shadow:
+    inset 0 2px 5px rgb(0 0 0 / 0.8),
+    0 1px 0 #fff;
+  color: #ffe45c;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: calc(var(--u) * 1.9);
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.screen span:first-child {
+  opacity: 0.66;
+}
+
+.lamps {
+  display: flex;
+  gap: calc(var(--u) * 1.1);
+}
+
+.lamps i {
+  width: calc(var(--u) * 1.15);
+  height: calc(var(--u) * 1.15);
+  border-radius: 50%;
+  background: #aeb7c6;
+  box-shadow:
+    inset 0 1px 2px rgb(33 39 86 / 0.5),
+    0 1px 0 #fff;
+}
+
+.lamps i[data-on="true"] {
+  background: #17c37b;
+  box-shadow:
+    inset 0 1px 1px rgb(255 255 255 / 0.6),
+    0 0 calc(var(--u) * 1.1) rgb(23 195 123 / 0.75);
+}
+
+.lamps i[data-now="true"] {
+  background: #ffb52b;
+  box-shadow:
+    inset 0 1px 1px rgb(255 255 255 / 0.6),
+    0 0 calc(var(--u) * 1.3) rgb(255 170 30 / 0.85);
+}
+
+.key {
+  width: calc(var(--u) * 4.4);
+  height: calc(var(--u) * 4.4);
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 30%, #fff68a, var(--yellow) 48%, #dccf00);
+  box-shadow:
+    0 0 0 calc(var(--u) * 0.45) #c9d0db,
+    0 0 0 calc(var(--u) * 0.55) rgb(33 39 86 / 0.25),
+    0 3px 5px rgb(33 39 86 / 0.4);
+}
+
+@media (hover: hover) {
+  .stages button:hover strong {
+    color: var(--navy);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .stages i,
+  .stages i svg,
+  .stages strong {
     transition:
-      transform 520ms var(--ease-lock),
+      background-color 240ms linear,
+      box-shadow 240ms linear,
+      color 240ms linear,
       opacity 200ms linear;
   }
 
-  li[data-state="now"] .stop::before {
-    transform: none;
-  }
-
-  li[data-state="next"] .stop {
-    transform: scale(0.72);
-  }
-
-  .words {
+  .stages strong + span {
     transition:
-      transform 560ms var(--ease-lock),
-      opacity 260ms linear;
+      max-height 520ms var(--ease-lock),
+      opacity 220ms linear;
   }
 
-  li[data-state="next"] .words {
-    opacity: 0.5;
-    transform: translate3d(0, 0.6rem, 0);
+  .rows svg {
+    transition: stroke-dashoffset 380ms var(--ease-open);
   }
 
-  li[data-state="next"][data-up="true"] .words {
-    transform: translate3d(0, -0.6rem, 0);
-  }
-}
-
-/* Five stops side by side need room. Below it the sheet is wider than the screen and slides. */
-@media (max-width: 1023px) {
-  .sheet {
-    --dot: 4.5rem;
-    --words: 15rem;
-    width: 205vw;
-    margin-inline: 0;
+  .lamps i {
+    transition:
+      background-color 160ms linear,
+      box-shadow 160ms linear;
   }
 
-  .words h3 {
-    font-size: 1.5rem;
-  }
-}
-
-@media (max-width: 640px) {
-  .sheet {
-    --dot: 3.75rem;
-    --words: 12.5rem;
-    width: 300vw;
+  .lamps i[data-now="true"] {
+    animation: wait 1.5s ease-in-out infinite;
   }
 
-  .words h3 {
-    font-size: 1.3125rem;
-  }
-}
-
-/*
- * Where the sheet slides, only the stop the line has reached is written out: the words of the ones
- * beside it would be cut by the edge of the screen. Their marks stay, so the way can still be seen.
- */
-@media (max-width: 1023px) and (prefers-reduced-motion: no-preference) {
-  .sheet[data-live] li:not([data-state="now"]) .words {
-    opacity: 0;
+  .mouth {
+    transform-origin: 50% 100%;
+    transition: transform 700ms var(--ease-lock);
   }
 
-  .words p {
-    font-size: 1rem;
+  /* Torn off, it stands free of the slot for a moment. */
+  .desk[data-done="true"] .mouth {
+    transform: translate3d(0, calc(var(--u) * -1.3), 0) rotate(-1.1deg);
+  }
+
+  .stamp {
+    transform: rotate(-9deg) scale(1.7);
+    transition: opacity 120ms linear;
+  }
+
+  .desk[data-done="true"] .stamp {
+    transform: rotate(-9deg);
+    transition:
+      opacity 90ms linear 380ms,
+      transform 260ms cubic-bezier(0.5, 0, 0.2, 1) 380ms;
   }
 }
 
-/* Two lines instead of three, and a little less air on top, so words and title never meet on a short phone. */
-@media (max-width: 640px) and (prefers-reduced-motion: no-preference) {
-  .pin {
-    padding-top: clamp(1.75rem, 6.5svh, 5rem);
-  }
-
-  .sheet {
-    --words: 14.5rem;
-  }
-
-  .words p {
-    max-width: 27ch;
+@keyframes wait {
+  50% {
+    opacity: 0.45;
   }
 }
 
-@media (min-width: 1024px) and (max-width: 1279px) {
-  .sheet {
-    --words: clamp(10.75rem, 17vw, 13.5rem);
-  }
-}
-
-/*
- * A phone on its side has no height to spare, so the words move into the bends of the line: under
- * the dot on a hill, over it in a valley. The sheet is measured by the height of the screen.
- */
-@media (max-height: 500px) and (orientation: landscape) and (max-width: 1279px) and (prefers-reduced-motion: no-preference) {
+/* ---- Phones and tablets: the words above, the printer under them */
+@media (max-width: 899px) {
   .pin {
     grid-template-rows: auto minmax(0, 1fr);
-    min-height: 0;
-    padding-block: 1.1rem 0.75rem;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
   }
 
-  /* The sheet is taller than its row, but only its empty edges reach beyond it: centred, both alike. */
-  .view {
-    align-content: center;
+  .side {
+    gap: 0.9rem;
+    padding-block: 2.25rem 0;
   }
 
-  .pin h2 {
-    font-size: 1.625rem;
+  .side h2 {
+    max-width: 18ch;
+    font-size: clamp(1.75rem, 7.4vw, 2.75rem);
   }
 
-  .sheet {
-    --dot: 3rem;
-    --words: 13.5rem;
-    width: 450svh;
-    margin-inline: 0;
+  /* Only the stage that is being printed, with the way between all five as dots. */
+  .stages {
+    display: flex;
+    gap: 0.35rem;
+    min-height: 5.6rem;
   }
 
-  .words {
-    top: auto;
-    bottom: calc(var(--dot) / 2 + 0.8rem);
-    gap: 0.15rem;
-  }
-
-  li[data-up="true"] .words {
-    top: calc(var(--dot) / 2 + 0.8rem);
-    bottom: auto;
-  }
-
-  .words h3 {
-    font-size: 1.1875rem;
-  }
-
-  .words p {
-    max-width: 24ch;
-    font-size: 0.9375rem;
-    line-height: 1.3;
-  }
-}
-
-/* One line where there is room for it: wider than the page's own column. */
-.pin > :first-child {
-  width: min(100% - 2 * var(--margin), 90rem);
-}
-
-/* Nothing to scrub: no long track, and everything in view at once, lit. */
-@media (prefers-reduced-motion: reduce) {
-  .track {
-    height: auto;
-    scroll-margin-top: 0;
-  }
-
-  .pin {
+  .stages li {
     position: static;
-    height: auto;
+  }
+
+  .stages li:not(:last-child)::after {
+    content: none;
+  }
+
+  .stages li[data-state="now"] {
+    flex: 1;
+  }
+
+  .stages button {
+    gap: 0.6rem;
+    width: auto;
+    min-width: 2.25rem;
+    padding: 0;
+  }
+
+  .stages li:not([data-state="now"]) button > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    min-height: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .stages li[data-state="now"] strong + span {
+    max-height: 5rem;
+    font-size: 0.9375rem;
+  }
+
+  .note {
+    font-size: 0.8125rem;
+  }
+
+  .desk {
+    --u: calc(min(52svh, 128vw) / 68);
+    padding-right: 0;
+    padding-bottom: 5.5rem;
+  }
+}
+
+@media (max-height: 500px) and (orientation: landscape) and (max-width: 1279px) {
+  .pin {
+    grid-template-rows: none;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     min-height: 0;
   }
 
-  .view {
-    padding-block: 11rem 9rem;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) and (max-width: 1023px) {
-  .sheet {
-    --dot: 3.5rem;
-    --words: 18.5vw;
-    width: 100%;
+  .side {
+    align-content: center;
+    padding-block: 0.5rem;
   }
 
-  .words h3 {
-    font-size: 1.0625rem;
+  .side h2 {
+    font-size: 1.5rem;
   }
 
-  .words p {
-    font-size: 0.875rem;
-  }
-}
-
-/* On a phone the five stops simply stand under each other. */
-@media (prefers-reduced-motion: reduce) and (max-width: 640px) {
-  .view {
-    padding-block: 2.5rem 1rem;
-  }
-
-  .sheet {
-    width: calc(100% - 2 * var(--margin));
-    margin-inline: auto;
-  }
-
-  .sheet > svg {
+  .note {
     display: none;
   }
 
-  .sheet ol {
-    display: grid;
-    gap: 1.75rem;
-  }
-
-  .sheet li,
-  .stop,
-  .words,
-  li[data-up="true"] .words {
-    position: static;
-  }
-
-  .sheet li {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: 1.25rem;
-    align-items: center;
-    width: auto;
-    height: auto;
-  }
-
-  .stop {
-    position: relative;
-    inset: auto;
-  }
-
-  .words {
-    justify-items: start;
-    width: auto;
-    text-align: left;
-  }
-
-  .words h3 {
-    font-size: 1.25rem;
-  }
-
-  .words p {
-    max-width: none;
-    font-size: 1rem;
+  .desk {
+    --u: calc(100svh / 100);
+    padding-bottom: 0.75rem;
   }
 }

@@ -17,7 +17,7 @@ export function StatusAction() {
 
   if (statusAppLive) {
     return (
-      <a className={className} href={links.statusApp} target="_blank" rel="noopener">
+      <a className={className} href={links.statusApp} target="_blank" rel="noopener noreferrer">
         {label}
       </a>
     );

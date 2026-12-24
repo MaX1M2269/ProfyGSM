@@ -97,6 +97,25 @@ export const hero = {
 };
 
 /**
+ * The five night rooms of Reparăm, made by scripts/sync-scenes.mjs with Blender. `models` are the devices
+ * that stand in them: the shop's originals, or what one of scripts/models makes of an original.
+ * `focus` is the device: the part of the picture that every screen must show, however narrow.
+ */
+export const SCENE_OUT = "public/images/reparam";
+export const SCENE_RECORD = "scripts/scenes/built.json";
+export const sceneParts = ["scripts/scenes/room.py", "scripts/scenes/stins.py", "scripts/scenes/screens.mjs"];
+export const sceneSizes = { large: { width: 2240, quality: 88 }, small: { width: 1280, quality: 82 } };
+/** Kilobytes, for all of them. A visitor fetches one size only, and only the rooms close by. */
+export const sceneBudget = 4096;
+export const scenes = [
+  { id: "telefon", focus: { x: 0.77, y: 0.55 }, models: { smartphone: { source: "raw_GSM/smartphone.glb", script: "scripts/models/smartphone.py" } } },
+  { id: "tableta", focus: { x: 0.65, y: 0.46 }, models: { tablet: { source: "raw_GSM/tablet.glb" } } },
+  { id: "consola", focus: { x: 0.6, y: 0.5 }, models: { console: { source: "raw_GSM/console.glb", script: "scripts/models/console.py" } } },
+  { id: "laptop", focus: { x: 0.66, y: 0.52 }, models: { laptop: { source: "raw_GSM/laptop.glb" }, desktop: { source: "raw_GSM/desktop.glb" } } },
+  { id: "audio", focus: { x: 0.58, y: 0.55 }, models: { audio: { source: "raw_GSM/audio.glb" } } },
+];
+
+/**
  * 3D models: put or replace the .glb files in raw_GSM (subfolders are fine) and run
  *   npm run sync-assets
  * A file belongs to a slot when its name, without case, spaces, dashes or digits at the
@@ -106,18 +125,20 @@ export const MODEL_RAW = "raw_GSM";
 export const MODEL_OUT = "public/models";
 export const modelSlots = {
   smartphone: ["iphone", "phone", "telefon"],
-  tablet: ["ipad", "tableta"],
-  console: ["ps", "playstation", "consola"],
-  desktop: ["pc", "gamingpc", "desktoppc", "desktopgaming"],
-  audio: ["headphones", "airpodsmax", "casti"],
-  "apple-tv": ["tv", "tvbox"],
   "payment-terminal": ["terminal", "kiosk", "qiwi", "qiwikiosk", "paymentkiosk", "qiwiterminal"],
   case: ["husa"],
 };
 /** Slots with no original of their own: the case is made to measure for the phone. */
 export const borrowedModels = { case: "smartphone" };
-/** Originals the page has no use for. They stay in raw_GSM and are not copied. */
-export const unusedModels = { laptop: ["macbook", "notebook"] };
+/** Originals that are not shown in 3D. They stay in raw_GSM and are not copied; most stand in the rooms of Reparăm. */
+export const unusedModels = {
+  tablet: ["ipad", "tableta"],
+  console: ["ps", "playstation", "consola"],
+  desktop: ["pc", "gamingpc", "desktoppc", "desktopgaming"],
+  laptop: ["macbook", "notebook"],
+  audio: ["headphones", "airpodsmax", "casti"],
+  "apple-tv": ["tv", "tvbox"],
+};
 
 /**
  * Slots whose file is not copied but made from the original, by a script that runs in Blender.
@@ -127,13 +148,14 @@ export const unusedModels = { laptop: ["macbook", "notebook"] };
  */
 export const rebuiltModels = {
   smartphone: "scripts/models/smartphone.py",
-  console: "scripts/models/console.py",
   "payment-terminal": "scripts/models/kiosk.py",
   case: "scripts/models/case.py",
 };
 /** What else a script reads. A change in any of these files makes its model again. */
-const LOGO_PARTS = ["scripts/models/logo.py", "src/components/brand/logo-paths.ts"];
-export const modelParts = { "payment-terminal": LOGO_PARTS, case: LOGO_PARTS };
+export const modelParts = {
+  "payment-terminal": ["scripts/models/logo.py", "src/components/brand/qiwi-paths.ts"],
+  case: ["scripts/models/logo.py", "src/components/brand/logo-paths.ts"],
+};
 export const MODEL_KIT = "scripts/models/common.py";
 export const MODEL_RECORD = "scripts/models/built.json";
 

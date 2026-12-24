@@ -8,6 +8,7 @@
   grid-template-columns: auto auto;
   gap: 1rem;
   justify-content: space-between;
+  max-width: 17.5rem;
 }
 
 .hours dt {
@@ -37,7 +38,6 @@
   width: 0.55rem;
   height: 0.55rem;
   margin-top: -0.275rem;
-  border: 1.5px solid var(--navy);
   border-radius: 50%;
   background: var(--yellow);
   content: "";

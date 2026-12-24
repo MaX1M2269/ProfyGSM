@@ -1,14 +1,15 @@
 import { type CanvasTexture, LinearFilter, LinearMipmapLinearFilter, ShaderMaterial, Vector2, Vector4 } from "three";
 import { offered, serviceIcons, terminalWords as say } from "@/content/terminal";
 import { paymentPartner } from "@/content/services";
+import { QIWI_ORANGE, qiwiPaths } from "@/components/brand/qiwi-paths";
 import { drawn } from "./paint";
 import { backSpot, EDGE, HEAD, showSpot, type Spot, TALL, tiles, WIDE } from "./terminalLayout";
 
 type Pen = CanvasRenderingContext2D;
 const NAVY = "#212756";
 const SOFT = "#4d547f";
-/** The one blue of the header, clear and flat, as on the real terminals. */
-const QIWI = "#0a84e6";
+/** Words on orange: deep navy, 7:1. */
+const DEEP = "#171b40";
 
 const family = (name: "sans" | "mono") => getComputedStyle(document.documentElement).getPropertyValue(`--font-${name}`) || "system-ui";
 const type = (pen: Pen, size: number, weight: number, name: "sans" | "mono" = "sans", spacing = -0.028) => {
@@ -49,27 +50,37 @@ function icon(pen: Pen, id: (typeof offered)[number]["id"], x: number, y: number
   pen.restore();
 }
 
+/** QIWI's ring, in one colour: `size` pixels across the 1000 units it is drawn on. */
+function mark(pen: Pen, x: number, y: number, size: number, fill: string) {
+  pen.save();
+  pen.translate(x, y);
+  pen.scale(size / 1000, size / 1000);
+  pen.fillStyle = fill;
+  for (const d of [qiwiPaths.ring, qiwiPaths.tail]) pen.fill(new Path2D(d));
+  pen.restore();
+}
+
 function header(pen: Pen, clock: string) {
   pen.fillStyle = "#eaf0f6";
   pen.fillRect(0, 0, WIDE, TALL);
-  pen.fillStyle = QIWI;
+  pen.fillStyle = QIWI_ORANGE;
   pen.fillRect(0, 0, WIDE, HEAD);
-  pen.fillStyle = "#fff";
+  mark(pen, 24, 17, 100, DEEP);
+  pen.fillStyle = DEEP;
   pen.textAlign = "left";
   type(pen, 54, 800);
-  pen.fillText(paymentPartner.name, 44, 71);
-  const after = 44 + pen.measureText(paymentPartner.name).width + 26;
-  pen.fillStyle = "rgb(255 255 255 / 0.9)";
-  type(pen, 29, 500);
+  pen.fillText(paymentPartner.name, 124, 71);
+  const after = 124 + pen.measureText(paymentPartner.name).width + 26;
+  type(pen, 29, 600);
   pen.fillText(say.kind, after, 67);
   pen.textAlign = "right";
-  pen.fillStyle = "#fff";
+  pen.fillStyle = DEEP;
   type(pen, 33, 500, "mono", 0);
   pen.fillText(clock, WIDE - 44, 67);
   const right = WIDE - 44 - pen.measureText(clock).width - 34;
   for (let i = 0; i < 4; i++) {
     const tall = 11 + i * 6;
-    box(pen, { x: right - 46 + i * 12, y: 66 - tall, w: 7, h: tall }, 2, "#fff");
+    box(pen, { x: right - 46 + i * 12, y: 66 - tall, w: 7, h: tall }, 2, DEEP);
   }
   pen.textAlign = "left";
 }
@@ -146,13 +157,13 @@ function detail(pen: Pen, clock: string, at: number, step: number) {
     const now = step === i + 1;
     const done = step > i + 1;
     const place = { x: 500, y: top + 22 + i * (tall + 12), w: WIDE - 500 - EDGE, h: tall };
-    box(pen, place, 26, now ? QIWI : "#fff");
+    box(pen, place, 26, now ? QIWI_ORANGE : "#fff");
     pen.beginPath();
     pen.arc(place.x + 52, place.y + tall / 2, 27, 0, Math.PI * 2);
-    pen.fillStyle = now ? "#fff" : done ? QIWI : "#e3eaf2";
+    pen.fillStyle = now ? DEEP : done ? QIWI_ORANGE : "#e3eaf2";
     pen.fill();
     if (done) {
-      pen.strokeStyle = "#fff";
+      pen.strokeStyle = DEEP;
       pen.lineWidth = 5;
       pen.beginPath();
       pen.moveTo(place.x + 41, place.y + tall / 2 + 1);
@@ -160,13 +171,13 @@ function detail(pen: Pen, clock: string, at: number, step: number) {
       pen.lineTo(place.x + 64, place.y + tall / 2 - 8);
       pen.stroke();
     } else {
-      pen.fillStyle = now ? QIWI : NAVY;
+      pen.fillStyle = now ? QIWI_ORANGE : NAVY;
       pen.textAlign = "center";
       type(pen, 29, 600, "mono", 0);
       pen.fillText(String(i + 1), place.x + 52, place.y + tall / 2 + 10);
       pen.textAlign = "left";
     }
-    pen.fillStyle = now ? "#fff" : NAVY;
+    pen.fillStyle = now ? DEEP : NAVY;
     type(pen, 32, 600, "sans", -0.026);
     const wide = place.w - 128;
     const two = pen.measureText(words).width > wide;
@@ -249,14 +260,14 @@ export async function createTerminal(lean: boolean, first: { clock: string; at: 
         vec3 color = x < 1.0 ? texture2D( uMenu, vec2( x, vUv.y ) ).rgb : texture2D( uDetail, vec2( x - 1.0, vUv.y ) ).rgb;
         float seam = at.y > ${HEAD}.0 ? exp( - abs( x - 1.0 ) * 26.0 ) * step( 1.0, x ) * sin( uPage * 3.1416 ) : 0.0;
         color *= 1.0 - seam * 0.16;
-        // Hovered or focused: a clean blue line round it, and a breath of blue on it
+        // Hovered or focused: a clean orange line round it, and a breath of it on the tile
         float away = rounded( at, uSpot, min( 30.0, uSpot.w * 0.5 ) );
-        color = mix( color, color * vec3( 0.86, 0.95, 1.0 ), uSpotOn * ( 1.0 - smoothstep( -1.0, 1.0, away ) ) * 0.55 );
-        color = mix( color, vec3( 0.003, 0.23, 0.79 ), uSpotOn * ( 1.0 - smoothstep( 2.0, 3.6, abs( away - 1.5 ) ) ) );
+        color = mix( color, color * vec3( 1.0, 0.93, 0.8 ), uSpotOn * ( 1.0 - smoothstep( -1.0, 1.0, away ) ) * 0.55 );
+        color = mix( color, vec3( 1.0, 0.262, 0.0 ), uSpotOn * ( 1.0 - smoothstep( 2.0, 3.6, abs( away - 1.5 ) ) ) );
         // Where a finger has just been
         float far = distance( at, uTouch );
         float ring = exp( - pow( ( far - uRipple * 210.0 ) / 26.0, 2.0 ) ) * ( 1.0 - uRipple );
-        color = mix( color, vec3( 0.0, 0.32, 0.86 ), ring * 0.42 );
+        color = mix( color, vec3( 1.0, 0.33, 0.02 ), ring * 0.46 );
         // The room in the glass, which moves as the terminal turns
         float band = dot( vUv, vec2( 0.82, - 0.57 ) ) + uGlare;
         color += vec3( 0.9, 0.95, 1.0 ) * ( smoothstep( 0.2, 0.42, band ) - smoothstep( 0.42, 0.45, band ) ) * 0.055;
@@ -299,24 +310,24 @@ export const signPicture = () =>
   lit(
     drawn(1272, 186, (pen, w, h) => {
       const light = pen.createLinearGradient(0, 0, 0, h);
-      light.addColorStop(0, "#1465da");
-      light.addColorStop(1, "#0049b7");
+      light.addColorStop(0, "#ff9d1f");
+      light.addColorStop(1, QIWI_ORANGE);
       pen.fillStyle = light;
       pen.fillRect(0, 0, w, h);
-      pen.fillStyle = "#fff";
+      pen.fillStyle = DEEP;
       pen.textAlign = "center";
       type(pen, 82, 700, "sans", -0.03);
       pen.fillText(say.sign, w / 2, 120);
     }),
   );
 
-/** Printed on the door: white, on nothing. */
+/** Printed on the yellow door: navy, on nothing. */
 export const labelPicture = (words: string) => {
   const texture = lit(
     drawn(680, 88, (pen, w) => {
-      pen.fillStyle = "#fff";
+      pen.fillStyle = DEEP;
       pen.textAlign = "center";
-      type(pen, 46, 600, "sans", 0.16);
+      type(pen, 46, 700, "sans", 0.16);
       pen.fillText(words, w / 2, 60);
     }),
   );

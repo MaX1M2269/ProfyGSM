@@ -15,6 +15,9 @@ export const links = {
   googleListing: "https://www.google.com/maps?cid=10145241194401000974",
   directions:
     "https://www.google.com/maps/dir/?api=1&destination=Profy%20GSM%2C%20Bulevardul%20Tudor%20Vladimirescu%2095%2C%20700312%20Ia%C8%99i",
+  /** To the door itself: the place of number 95 on OpenStreetMap, see position in iasi.generated.ts. */
+  waze: "https://www.waze.com/ul?ll=47.15861%2C27.60162&navigate=yes",
+  appleMaps: "https://maps.apple.com/?daddr=47.15861,27.60162&dirflg=d",
   privacy: "https://www.profygsm.ro/politica-de-confidentialitate/",
   mapCredit: "https://www.openstreetmap.org/copyright",
 } as const;
@@ -40,6 +43,26 @@ export const hours = [
   { label: "Duminică", days: [0], open: null, close: null },
 ] as const;
 
+/**
+ * Days on which the shop is closed whatever the weekday, so that the light at the foot of the page never
+ * says "Deschis" on Christmas. "MM-DD" comes back every year, "YYYY-MM-DD" is one single day.
+ *
+ * These are Romania's legal holidays with a fixed date. Change them to what the shop really does: take a
+ * line out if it works that day, or add one for a bridge day or a holiday of its own. Not in the list,
+ * because their dates move every year: Good Friday, Easter Monday and Pentecost Monday.
+ */
+export const closedDates: readonly string[] = [
+  "01-01", "01-02", // Anul Nou
+  "01-06", "01-07", // Boboteaza, Sfântul Ion
+  "01-24", // Ziua Unirii Principatelor
+  "05-01", // Ziua Muncii
+  "06-01", // Ziua Copilului
+  "08-15", // Adormirea Maicii Domnului
+  "11-30", // Sfântul Andrei
+  "12-01", // Ziua Națională
+  "12-25", "12-26", // Crăciunul
+];
+
 /** `within`: a place inside another section, listed under it. The hero plays the three specialties. */
 export const sections: readonly { id: string; label: string; within?: string }[] = [
   { id: "acasa", label: "Acasă" },
@@ -48,10 +71,10 @@ export const sections: readonly { id: string; label: string; within?: string }[]
   { id: "despre", label: "Povestea" },
   { id: "qiwi", label: paymentPartner.label },
   { id: "premii", label: "Premii" },
-  { id: "recenzii", label: "Recenzii" },
   { id: "status", label: "Status reparație" },
   { id: "locatie", label: "Locație" },
   { id: "marci", label: "Mărci" },
+  { id: "recenzii", label: "Recenzii" },
   { id: "contact", label: "Contact" },
 ];
 

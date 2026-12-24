@@ -1,0 +1,143 @@
+{
+  "telefon": {
+    "recipe": "8086c9abadc8",
+    "sources": [
+      "raw_GSM/smartphone.glb"
+    ],
+    "files": {
+      "telefon-stins.webp": {
+        "bytes": 54962,
+        "sha256": "c0fb9a37c647db962c93f624603646ad694e6374da2a528094d6fe0b7cc9a46a"
+      },
+      "telefon-stins-small.webp": {
+        "bytes": 21196,
+        "sha256": "059a6c1b110f966c8c21ead855ae7fabb250c6cf1f77fb9144d9b494e3e86845"
+      },
+      "telefon-salvat.webp": {
+        "bytes": 65478,
+        "sha256": "fd32f6f6e904363f6392d735c860368930f208e3e378fad21d07a3e27de6842f"
+      },
+      "telefon-salvat-small.webp": {
+        "bytes": 25604,
+        "sha256": "72e5ad9fec5f0dbc86336fd38eb073edd3f45705cd954bbcffc519fce56e9800"
+      },
+      "telefon-harta.webp": {
+        "bytes": 12048,
+        "sha256": "1b62b31e6a3ebc4adb6b591a2a2243df4f80d6fd27e02c9516f060092143dfe2"
+      }
+    }
+  },
+  "tableta": {
+    "recipe": "8b369fae5fe3",
+    "sources": [
+      "raw_GSM/tablet.glb"
+    ],
+    "files": {
+      "tableta-stins.webp": {
+        "bytes": 74486,
+        "sha256": "568c16b9f5aacc57d8c5e83245e3521698ad1887d272de1ac7594c30cb703dcc"
+      },
+      "tableta-stins-small.webp": {
+        "bytes": 29852,
+        "sha256": "576f3ca41e9eb061bb907beb1f83547020a40d8b927f8880c600e8d60ba958a4"
+      },
+      "tableta-salvat.webp": {
+        "bytes": 95742,
+        "sha256": "d86acac5ade0f9ef9ca18a9016defb1365805570780d1decc189a12f34e7535d"
+      },
+      "tableta-salvat-small.webp": {
+        "bytes": 38250,
+        "sha256": "0782b4ea87cb265819f93843b62a439ed98827b878923f8c6a78dac393fd455e"
+      },
+      "tableta-harta.webp": {
+        "bytes": 12198,
+        "sha256": "1406eece58d9dfeed06f982c8376bbe44fa7c730e0aa4e2a46e546d19a154a58"
+      }
+    }
+  },
+  "consola": {
+    "recipe": "04212a21c7da",
+    "sources": [
+      "raw_GSM/console.glb"
+    ],
+    "files": {
+      "consola-stins.webp": {
+        "bytes": 46906,
+        "sha256": "514beb00eca590254f7c90489deee078d0561bfbfbabbfa277545b5872df5cff"
+      },
+      "consola-stins-small.webp": {
+        "bytes": 17518,
+        "sha256": "1fdd27e606e244f85a6c46ee803e8e27352ed28a5b5b22bfd114106ff30e3042"
+      },
+      "consola-salvat.webp": {
+        "bytes": 66180,
+        "sha256": "4d0eb05373ea6a86a59c8622868535470274f815514632afc3d995d3daff0855"
+      },
+      "consola-salvat-small.webp": {
+        "bytes": 26162,
+        "sha256": "0a162486228c7c2ecea5a93eb2c7b34427bb022f60fbf7d53ba19079546ffb92"
+      },
+      "consola-harta.webp": {
+        "bytes": 11468,
+        "sha256": "b2306981ec1c1644177ae8af7e5bb48835b5980a8869fab3152f81f9962b076d"
+      }
+    }
+  },
+  "laptop": {
+    "recipe": "64d8b95d3048",
+    "sources": [
+      "raw_GSM/laptop.glb",
+      "raw_GSM/desktop.glb"
+    ],
+    "files": {
+      "laptop-stins.webp": {
+        "bytes": 81850,
+        "sha256": "8a31686413747ba111a216204dd202c7bd06921de488ef78d207b987b79fa179"
+      },
+      "laptop-stins-small.webp": {
+        "bytes": 33612,
+        "sha256": "e856494e75afe44b9d56e51273dd6d47db8ce26218fde759d339f9923ae8d25d"
+      },
+      "laptop-salvat.webp": {
+        "bytes": 88742,
+        "sha256": "583dc075603fcb79a8dbef492b36f7c907a4906f0506175302ffb4c44dbe5154"
+      },
+      "laptop-salvat-small.webp": {
+        "bytes": 34916,
+        "sha256": "58837062c69ee30ab3e2919f19822d87e811059723be79893c9186cde048e26b"
+      },
+      "laptop-harta.webp": {
+        "bytes": 13058,
+        "sha256": "558fc5f6b58f0b6aa1126c132e25fa91fe2217651c095a3106abfee8e00d0dcb"
+      }
+    }
+  },
+  "audio": {
+    "recipe": "07ea5fe72381",
+    "sources": [
+      "raw_GSM/audio.glb"
+    ],
+    "files": {
+      "audio-stins.webp": {
+        "bytes": 63726,
+        "sha256": "3c790dd1326c6bbc4b3c353c8031d3ddd090c018028df16d4efb8c661cd0f606"
+      },
+      "audio-stins-small.webp": {
+        "bytes": 22322,
+        "sha256": "1f38298fbdf2939c196b040a2bce25cda74cb8f583ad31ca9d1dee4d07d6b5ad"
+      },
+      "audio-salvat.webp": {
+        "bytes": 83796,
+        "sha256": "9b77304977dd31ab860c84f53daa96db591025b6f520aad7be3599ce4818a298"
+      },
+      "audio-salvat-small.webp": {
+        "bytes": 30034,
+        "sha256": "6c4c26253bbe38bdf25c946346ab77420eb891acf7126356b61f6cb22588ed90"
+      },
+      "audio-harta.webp": {
+        "bytes": 13594,
+        "sha256": "acfba4b9a3af6d39342e12d60cc68062ed5f9d20471b6a308d307d5995e34394"
+      }
+    }
+  }
+}

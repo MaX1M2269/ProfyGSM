@@ -2,25 +2,20 @@
 
 import { useThree } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
-import { Box3, Float32BufferAttribute, Group, type Material, Mesh, type Object3D, Texture, Vector3, type WebGLRenderer } from "three";
-import { isLean } from "./budget";
+import { Box3, Group, Mesh, type Object3D, Texture, Vector3, type WebGLRenderer } from "three";
 import { loadGlb } from "./loadGlb";
-import { type ModelEntry, models, type ShownSlot } from "./models";
-import { createPaint, display, release } from "./paint";
-import { builders } from "./procedural";
-import { refine } from "./refine";
+import { phone } from "./models";
+import { createPaint, release } from "./paint";
+import { smartphone } from "./procedural/smartphone";
 
-/** Same treatment for both kinds: centred, standing on Y = 0, sized by the manifest. */
-function fit(object: Object3D, { fit: side, size }: ModelEntry) {
+/** Same treatment for the file and its stand-in: centred, standing on Y = 0, as tall as the hero needs it. */
+function fit(object: Object3D) {
   const box = new Box3().setFromObject(object);
-  const extent = box.getSize(new Vector3());
   const middle = box.getCenter(new Vector3());
-  const scale = size / (side === "height" ? extent.y : extent.x);
   object.position.sub(new Vector3(middle.x, box.min.y, middle.z));
   const group = new Group();
-  group.scale.setScalar(scale);
+  group.scale.setScalar(phone.size / (box.max.y - box.min.y));
   group.add(object);
-  group.userData.footprint = [extent.x * scale, extent.z * scale];
   group.updateMatrixWorld(true);
   return group;
 }
@@ -33,34 +28,11 @@ const meshes = (object: Object3D) => {
   return list;
 };
 
-/**
- * Optimisers drop texture coordinates from meshes that carry no picture, which a
- * display in an export often is. Lays new ones across its front, left to right and
- * top to bottom, so the site can still draw on it.
- */
-function coverFront(mesh: Mesh) {
-  const { position, uv } = mesh.geometry.attributes;
-  if (uv || !position) return;
-  const points = Array.from({ length: position.count }, (_, i) =>
-    new Vector3().fromBufferAttribute(position, i).applyMatrix4(mesh.matrixWorld),
-  );
-  const { min, max } = new Box3().setFromPoints(points);
-  const flat = points.flatMap(({ x, y }) => [(x - min.x) / (max.x - min.x || 1), (max.y - y) / (max.y - min.y || 1)]);
-  mesh.geometry.setAttribute("uv", new Float32BufferAttribute(flat, 2));
-}
-
-/** glTF counts texture rows from the top. */
-function upsideDown(texture: Texture) {
-  const copy = texture.clone();
-  copy.flipY = false;
-  return copy;
-}
-
 const nextFrame = () => new Promise((done) => requestAnimationFrame(done));
 
 /**
  * Hands a model's pictures to the graphics chip one per frame. Left to the first drawing, they
- * would all go at once and a phone would drop frames in the middle of a scroll.
+ * would all go at once and drop frames in the middle of a scroll.
  */
 async function upload(object: Object3D, gl: WebGLRenderer, wanted: () => boolean) {
   const pictures = new Set<Texture>();
@@ -76,70 +48,41 @@ async function upload(object: Object3D, gl: WebGLRenderer, wanted: () => boolean
   }
 }
 
-const isScreen = (mesh: Mesh) =>
-  /^screen$/i.test(mesh.name) || (!Array.isArray(mesh.material) && /^screen$/i.test(mesh.material.name));
-
-type Props = {
-  slot: ShownSlot;
-  /** Drawn on the model's display instead of its own picture. */
-  screen?: Texture;
-  /** The hero needs it at a moment's notice: its pictures go to the graphics chip ahead of time everywhere. */
-  eager?: boolean;
-  /** The model is in the scene and its shaders are compiled. */
-  onReady?: (model: Group) => void;
-};
-
-/** Shows a slot's .glb when the manifest names one, otherwise its generated model. */
-export function ModelViewer({ slot, screen, eager = false, onReady }: Props) {
-  const entry = models[slot];
+/** The hero's phone: its .glb, or the generated one where that cannot be read. `onReady` once it is in the scene and compiled. */
+export function ModelViewer({ onReady }: { onReady: (model: Group) => void }) {
   const invalidate = useThree((state) => state.invalidate);
   const get = useThree((state) => state.get);
-  const [loaded, setLoaded] = useState<Object3D | "failed" | null>(null);
+  const [loaded, setLoaded] = useState<Object3D | "failed" | null>(phone.glb ? null : "failed");
 
   useEffect(() => {
-    if (!entry.glb) return;
+    if (!phone.glb) return;
     let current = true;
-    loadGlb(entry.glb).then(
+    loadGlb(phone.glb).then(
       async (object) => {
         if (!current) return;
-        refine(slot, object);
         // Compile before it joins the scene. Otherwise its first frame would hold up the scroll.
         const { gl, scene, camera } = get();
         await gl.compileAsync(object, camera, scene).catch(() => {});
-        if (eager || isLean()) await upload(object, gl, () => current);
+        await upload(object, gl, () => current);
         if (current) setLoaded(object);
       },
       (error: unknown) => {
-        console.error(`[models] ${entry.glb} could not be used, so the generated ${slot} is shown.`, error);
+        console.error(`[models] ${phone.glb} could not be used, so the generated phone is shown.`, error);
         if (current) setLoaded("failed");
       },
     );
     return () => {
       current = false;
     };
-  }, [eager, entry.glb, get, slot]);
+  }, [get]);
 
-  const generated = !entry.glb || loaded === "failed";
-  const model = useMemo(() => {
-    if (generated) return fit(builders[slot](createPaint()), entry);
-    return loaded && fit(loaded, entry);
-  }, [entry, generated, loaded, slot]);
+  const model = useMemo(() => loaded && fit(loaded === "failed" ? smartphone(createPaint()) : loaded), [loaded]);
 
   useLayoutEffect(() => {
     if (!model) return;
-    const own: Material[] = [];
-    for (const mesh of meshes(model)) {
-      if (screen && isScreen(mesh)) {
-        if (!generated) coverFront(mesh);
-        const lit = display(generated ? screen : upsideDown(screen));
-        own.push(lit);
-        mesh.material = lit;
-      }
-    }
-    onReady?.(model);
+    onReady(model);
     invalidate();
-    return () => own.forEach((material) => material.dispose());
-  }, [generated, invalidate, model, onReady, screen]);
+  }, [invalidate, model, onReady]);
 
   useEffect(
     () => () => {
