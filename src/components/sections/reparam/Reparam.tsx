@@ -116,7 +116,8 @@ export function Reparam() {
 
     const onMove = (event: PointerEvent) => {
       if (event.pointerType !== "mouse" || still.matches) return;
-      const { left, top, width, height } = held.getBoundingClientRect();
+      const { left, top, width, height } = canvas.current!.getBoundingClientRect();
+      if (event.clientY > top + height) return onLeave();
       [hand.toX, hand.toY] = [(event.clientX - left) / width, (event.clientY - top) / height];
       // The first touch of the lamp lights up where the mouse is, instead of flying in.
       if (hand.strength < 0.05) [hand.x, hand.y] = [hand.toX, hand.toY];
@@ -147,8 +148,8 @@ export function Reparam() {
     };
   }, []);
 
-  const choose = useCallback((index: number) => {
-    jumpTo(() => track.current!.getBoundingClientRect().top + scrollY + (INTRO + (index + LANDS) * EACH) * pin.current!.offsetHeight);
+  const choose = useCallback((index: number, time = LANDS) => {
+    jumpTo(() => track.current!.getBoundingClientRect().top + scrollY + (INTRO + (index + time) * EACH) * pin.current!.offsetHeight);
   }, []);
 
   const flat = !supported;
@@ -156,10 +157,10 @@ export function Reparam() {
     <section id="servicii" ref={track} data-held className={styles.track} style={{ "--intro": INTRO, "--each": EACH, "--rooms": rooms.length } as CSSProperties} aria-label="Reparăm">
       <div ref={pin} className={styles.pin} data-told={now.told} data-intro={now.index < 0}>
         <div className={styles.rooms} aria-hidden="true">
-          {(flat ? rooms : rooms.slice(0, 1)).map(({ id, stins, salvat, focus, blur }, i) => (
+          {rooms.map(({ id, stins, salvat, focus, blur }, i) => (flat || i === Math.max(0, now.index)) && (
             <div key={id} data-on={i === Math.max(0, now.index)}>
-              <Image src={stins.large} alt="" fill sizes="(max-aspect-ratio: 16/9) 178vh, 100vw" placeholder="blur" blurDataURL={blur} style={{ objectPosition: `${focus.x * 100}% ${focus.y * 100}%` }} />
-              {flat && <Image data-lit src={salvat.large} alt="" fill sizes="(max-aspect-ratio: 16/9) 178vh, 100vw" style={{ objectPosition: `${focus.x * 100}% ${focus.y * 100}%` }} />}
+              <Image src={stins.large} alt="" fill sizes="(max-aspect-ratio: 16/9) 178vh, 100vw" placeholder="blur" blurDataURL={blur} style={{ objectPosition: `${Math.min(100, (focus.x * 2 - 0.5) * 100)}% ${focus.y * 100}%` }} />
+              {flat && <Image data-lit src={salvat.large} alt="" fill sizes="(max-aspect-ratio: 16/9) 178vh, 100vw" style={{ objectPosition: `${Math.min(100, (focus.x * 2 - 0.5) * 100)}% ${focus.y * 100}%` }} />}
             </div>
           ))}
           <canvas key={life} ref={canvas} className={styles.canvas} />
@@ -176,14 +177,7 @@ export function Reparam() {
         <div className={styles.stories}>
           {devices.map(({ id, name, before, after, sight, repairs }, i) => (
             <article key={id} data-on={i === now.index}>
-              <h3>
-                {name}
-                <span className={styles.state} aria-hidden="true">
-                  <i />
-                  <span>Stins</span>
-                  <span>Salvat</span>
-                </span>
-              </h3>
+              <h3>{name}</h3>
               <p className="hidden">{sight}</p>
               <p className={styles.before}>{before}</p>
               <p className={styles.after}>{after}</p>
@@ -191,6 +185,14 @@ export function Reparam() {
             </article>
           ))}
         </div>
+
+        {now.index >= 0 && (
+          <button type="button" className={styles.state} onClick={() => choose(now.index, now.told ? 0.15 : LANDS)}>
+            <i aria-hidden="true" />
+            {now.told ? "Vezi înainte" : "Vezi după reparație"}
+            <span aria-hidden="true">↔</span>
+          </button>
+        )}
 
         {supported && (
           <p className={`mono ${styles.hint}`} data-hidden={warmed && now.index >= 0} aria-hidden="true">

@@ -7,7 +7,7 @@
  *   - Three.js runs in two places, the hero and QIWI. Reparăm's light and the map are small canvases of their own
  *   - the hero shows today's 3D phone, its one call line dials the shop, and its four acts keep their timing
  *   - Reparăm tells five evenings, rises over the hero without a gap, and nothing is left of the dial it replaced
- *   - the ticket has five stages and says that it is an example
+ *   - the timeline has five stages and says that it is an example
  *   - the terminal carries QIWI's name and no other, and what is written on orange can be read
  *   - the map is real, has every landmark, and is only fetched when Locație comes near
  *   - reviews are word for word what they were, and every highlight is part of one
@@ -21,6 +21,7 @@ import { existsSync } from "node:fs";
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import sharp from "sharp";
 import { gzipSync } from "node:zlib";
 import { devices, journey, paymentServices, promise, sample, specialties } from "../src/content/services.ts";
 import { googleRating, reviews } from "../src/content/reviews.ts";
@@ -36,7 +37,7 @@ import { clips as film, poster } from "../src/content/clips.generated.ts";
 import { CLIP_OUT, clipBudget, clips, filmPoster, hero, interimModels, logo, modelBudget, OUT_DIR, modelParts, photos, RAW_DIRS, rebuiltModels, SCENE_OUT, sceneBudget, scenes, smallOutput } from "./assets.config.mjs";
 import { builtPages, hashOf, inlineScripts } from "./csp.mjs";
 import { findClips } from "./sync-clips.mjs";
-import { readScenes, recipeOfScene } from "./sync-scenes.mjs";
+import { plates, readScenes, recipeOfScene } from "./sync-scenes.mjs";
 import { checksum, findModels, inspect, readHeader, readRecord, recipeOf } from "./sync-models.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -86,6 +87,14 @@ const untraced = photos.filter(
 );
 check(untraced.length === 0, "every raw_site photo names its page on profygsm.ro", untraced.map((p) => p.source).join(", "));
 
+// The certificate must always be a direct crop of the recorded camera original.
+const award = photos.find(({ output }) => output === "award-trophy.jpg");
+const proof = await sharp(at(award.source)).rotate().extract(award.crop)
+  .resize({ width: award.width, withoutEnlargement: true })
+  .jpeg({ mozjpeg: true, ...award.jpeg }).toBuffer();
+check(award.source === "raw_GSM/PROFYGSM Top 10k Trophy.jpg" &&
+  proof.equals(await readFile(at(OUT_DIR, award.output))), "the award is a direct crop of the original shop photograph");
+
 const approved = new Set([
   ...photos.flatMap((p) => [p.output, p.soft].filter(Boolean).map((f) => path.join(OUT_DIR, f))),
   hero.drawing,
@@ -126,7 +135,8 @@ check(
 );
 const source = (file) => code.find(([f]) => f === file)?.[1] ?? "";
 const teardown = source("src/components/graphics/Teardown.tsx");
-check((teardown.match(/<a\b/g) ?? []).length === 1 && /data-call\b[^>]*href=\{site\.phone\.href\}/.test(teardown) && site.phone.href === "tel:+40746277555", "one engraved line in the hero, and it dials the shop", site.phone.href);
+const heroControls = source("src/components/sections/opening/Acts.tsx");
+check(!/<a\b/.test(teardown) && (heroControls.match(/<CallLink\b/g) ?? []).length === 1 && (source("src/components/CallLink.tsx").match(/data-call\b[^>]*href=\{site\.phone\.href\}/g) ?? []).length === 1 && site.phone.href === "tel:+40746277555", "one call link outside the rotating phone dials the shop", site.phone.href);
 
 const css = code.filter(([f]) => /^src\/(components\/sections|app)\/.*\.css$/.test(f));
 const KB = 1024;
@@ -233,7 +243,9 @@ let roomBytes = 0;
 for (const scene of scenes) {
   const made = shots[scene.id];
   const entry = rooms.find(({ id }) => id === scene.id);
-  const whole = made && entry && made.recipe === (await recipeOfScene(scene)) && scene.models && Object.values(scene.models).every(({ source: from }) => known.has(from));
+  const whole = made && entry && made.recipe === (await recipeOfScene(scene)) && (scene.screen
+    ? made.sources.join() === plates(scene.id).join() && made.sources.every((file) => existsSync(at(file)))
+    : Object.values(scene.models).every(({ source: from }) => known.has(from)));
   const files = await Promise.all(Object.entries(made?.files ?? {}).map(async ([file, { sha256, bytes }]) => {
     roomBytes += bytes;
     return checksum(await readFile(at(SCENE_OUT, file)).catch(() => Buffer.alloc(0))) === sha256 && JSON.stringify(entry).includes(`${file}?v=${sha256.slice(0, 10)}`);
@@ -349,9 +361,8 @@ check(order.every((at_, i) => at_ > (order[i - 1] ?? 0)) && ids.join() === "acas
 const brands = `${source("src/components/sections/Brands.tsx")}${source("src/components/sections/Brands.module.css")}`;
 check(!/<button|play-state|:hover|onPointer|paused/i.test(brands) && /infinite/.test(brands), "Mărci glides without a stop or a button");
 const flow = source("src/components/sections/StatusFlow.tsx");
-const run = Number(flow.match(/const RUN = ([\d.]+)/)?.[1]);
-check(journey.map(({ name }) => name).join() === "Predare aparat,Diagnostic & Piese,În lucru,Verificare finală,Gata de ridicare" && /createScrub/.test(flow) && /<button type="button"[^>]*onClick=\{\(\) => go\(i\)\}/.test(flow), "the ticket goes through five stages, by the scroll or by a press", `held for ${run} screens`);
-check(sample.mark === "Exemplu" && /\{sample\.mark\}/.test(flow) && /exemplu/i.test(sample.note.join(" ")) && !/<input|<form|fetch\(|StatusAction|links\.statusApp/.test(flow), "the ticket says that it is an example, and looks nothing up");
+check(journey.map(({ name }) => name).join() === "Predare aparat,Diagnostic & Piese,În lucru,Verificare finală,Gata de ridicare" && /journey\.map/.test(flow) && /onClick=\{\(\) => setStage\(i\)\}/.test(flow) && /onKeyDown=\{navigate\}/.test(flow) && /<CallLink/.test(flow), "all five timeline stages support press, keyboard and a direct call");
+check(sample.mark === "Exemplu" && /\{sample\.mark\}/.test(flow) && /\{sample\.device\}/.test(flow) && !/<input|<form|fetch\(|StatusAction|links\.statusApp/.test(flow), "the timeline says that it is an example, and looks nothing up");
 const users = code.filter(([f, t]) => f !== "src/components/StatusAction.tsx" && /import .*StatusAction/.test(t)).map(([f]) => f);
 check(existsSync(at("src/components/StatusAction.tsx")) && users.length === 0, "StatusAction is kept for later and shown nowhere", users.join(", "));
 

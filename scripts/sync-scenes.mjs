@@ -1,14 +1,8 @@
 /**
  * npm run sync-scenes
  *
- * The five night rooms of Reparăm, photographed in Blender: scripts/scenes -> public/images/reparam,
- * plus src/content/scenes.generated.ts. Each room is taken twice from the same place, `stins` and
- * `salvat`, and a third time as numbers, so the page can let the light walk through it.
- *
- * The devices in them are the shop's own models: originals from raw_GSM, or what scripts/models makes
- * of one. Nothing else comes from outside this folder. scripts/scenes/built.json records what each room
- * was made from, and a room is only taken again when that has changed. Needs Blender for that; the
- * finished pictures are used as they are until then. `--only telefon,audio` limits it to some rooms.
+ * Convert matched before/after illustrations or Blender renders to two sizes
+ * and a packed light map. --only telefon,audio limits the work to those rooms.
  */
 import { execFile } from "node:child_process";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
@@ -29,7 +23,14 @@ const SAMPLES = 256;
 
 export const readScenes = async () => JSON.parse(await readFile(at(SCENE_RECORD), "utf8").catch(() => "{}"));
 /** Changes with the scripts, the sizes, the models a room uses, and how those are made. */
-export async function recipeOfScene({ models }) {
+export const plates = (id) => ["stins", "salvat"].map((state) => `scripts/scenes/plates/${id}-${state}.webp`);
+
+export async function recipeOfScene({ id, models, screen, broken }) {
+  if (screen) {
+    const settings = Buffer.from(JSON.stringify([sceneSizes, screen, broken]));
+    const inputs = await Promise.all([...plates(id), "scripts/sync-scenes.mjs"].map((file) => readFile(at(file))));
+    return checksum(Buffer.concat([settings, ...inputs])).slice(0, 12);
+  }
   const files = [...sceneParts, ...Object.values(models).flatMap(({ source, script }) => [source, ...(script ? [script, "scripts/models/common.py"] : [])])];
   const settings = Buffer.from(JSON.stringify([sceneSizes, SAMPLES]));
   return checksum(Buffer.concat([settings, ...(await Promise.all(files.map((file) => readFile(at(file)))))])).slice(0, 12);
@@ -102,6 +103,27 @@ async function findBreak(map) {
   return { x: Number((x / w).toFixed(4)), y: Number((y / h).toFixed(4)), reach: Number((reach / w).toFixed(4)) };
 }
 
+/** Estimate foreground depth and isolate fine fracture lines within the glass. */
+async function chartFor(source, screen, broken) {
+  const width = 1120, height = 630;
+  const image = sharp(source).resize(width, height).greyscale();
+  const values = await image.clone().raw().toBuffer();
+  const soft = await image.blur(2).raw().toBuffer();
+  const pixels = Buffer.alloc(width * height * 3);
+  const edges = screen.map(([x, y], i) => {
+    const [u, v] = screen[(i + 1) % screen.length];
+    return { x, y, dx: u - x, dy: v - y };
+  });
+  for (let i = 0; i < values.length; i++) {
+    const x = (i % width) / width, y = Math.floor(i / width) / height;
+    const inside = edges.every((edge) => edge.dx * (y - edge.y) >= edge.dy * (x - edge.x));
+    pixels[3 * i] = inside ? 165 : Math.round(34 + y * 198);
+    pixels[3 * i + 1] = inside ? 255 : 0;
+    pixels[3 * i + 2] = inside && broken ? Math.min(255, Math.max(0, values[i] - soft[i] - 4) * 7) : 0;
+  }
+  return sharp(pixels, { raw: { width, height, channels: 3 } }).png().toBuffer();
+}
+
 async function photograph(only) {
   const record = await readScenes();
   const due = [];
@@ -112,40 +134,42 @@ async function photograph(only) {
     if (!whole && (!only || only.includes(scene.id))) due.push({ ...scene, recipe });
   }
   if (!due.length) return record;
-  const blender = await findBlender();
-  if (!blender) throw new Error(`${due.map(({ id }) => id).join(", ")} must be photographed again, and that needs Blender. Install it, or set BLENDER to its path.`);
+  const renders = due.filter(({ screen }) => !screen);
+  const blender = renders.length ? await findBlender() : null;
+  if (renders.length && !blender) throw new Error(`${due.map(({ id }) => id).join(", ")} must be photographed again, and that needs Blender. Install it, or set BLENDER to its path.`);
 
   const folder = await mkdtemp(path.join(tmpdir(), "profygsm-scenes-"));
   try {
     const [models, screens, shots] = ["models", "screens", "shots"].map((name) => path.join(folder, name));
     await Promise.all([models, screens, shots, at(SCENE_OUT)].map((dir) => mkdir(dir, { recursive: true })));
-    await drawScreens(screens);
-    const wanted = new Map(due.flatMap(({ models: used }) => Object.entries(used)));
+    if (renders.length) await drawScreens(screens);
+    const wanted = new Map(renders.flatMap(({ models: used }) => Object.entries(used)));
     for (const [name, { source, script }] of wanted) {
       const target = path.join(models, `${name}.glb`);
       if (script) await blend(blender, script, { from: at(source), to: target });
       else await writeFile(target, await readFile(at(source)));
     }
     // One after the other: two rooms at once do not fit on a small graphics chip.
-    for (const { id, recipe, models: used } of due) {
+    for (const { id, recipe, screen, broken, models: used } of due) {
       const started = performance.now();
-      const shot = (state) => path.join(shots, `${id}-${state}.png`);
-      for (const state of ["stins", "salvat", "harta"]) {
+      const sources = screen ? plates(id) : Object.values(used).map(({ source }) => source);
+      const shot = (state) => screen ? at(sources[state === "stins" ? 0 : 1]) : path.join(shots, `${id}-${state}.png`);
+      for (const state of screen ? [] : ["stins", "salvat", "harta"]) {
         await blend(blender, "scripts/scenes/stins.py", { scene: id, state, models, screens, to: shot(state), wide: state === "harta" ? 1120 : sceneSizes.large.width, samples: SAMPLES });
       }
       const names = filesOf(id);
       for (const state of ["stins", "salvat"]) {
         for (const [size, { width, quality }] of Object.entries(sceneSizes)) {
-          await sharp(shot(state)).resize({ width }).webp({ quality, effort: 6, smartSubsample: true }).toFile(at(SCENE_OUT, names[`${state}-${size}`]));
+          await sharp(shot(state)).resize(width, Math.round(width * 9 / 16)).webp({ quality, effort: 6, smartSubsample: true }).toFile(at(SCENE_OUT, names[`${state}-${size}`]));
         }
       }
-      await pack(shot("harta"), at(SCENE_OUT, names.map));
+      await pack(screen ? await chartFor(shot("stins"), screen, broken) : shot("harta"), at(SCENE_OUT, names.map));
       const files = {};
       for (const file of Object.values(names)) {
         const data = await readFile(at(SCENE_OUT, file));
         files[file] = { bytes: data.length, sha256: checksum(data) };
       }
-      record[id] = { recipe, sources: Object.values(used).map(({ source }) => source), files };
+      record[id] = { recipe, sources, files };
       // Written after every room, so a long run that is stopped keeps what it has.
       await writeFile(at(SCENE_RECORD), `${JSON.stringify(record, null, 2)}\n`);
       console.log(`photographed ${id} in ${((performance.now() - started) / 1000).toFixed(0)}s, ${Math.round(Object.values(files).reduce((sum, { bytes }) => sum + bytes, 0) / 1024)} KB`);

@@ -9,6 +9,7 @@ import {
   MeshBasicMaterial,
   NeutralToneMapping,
   PlaneGeometry,
+  PointLight,
 } from "three";
 import { LEVELS, pixelRatio } from "./budget";
 import styles from "./Stage.module.css";
@@ -16,7 +17,7 @@ import { createStudio } from "./studio";
 import type { Wake } from "./wake";
 
 // Only what the scenes write as JSX, so the rest of three can be left out of the bundle.
-extend({ DirectionalLight, Group, Mesh, MeshBasicMaterial, PlaneGeometry });
+extend({ DirectionalLight, PointLight, Group, Mesh, MeshBasicMaterial, PlaneGeometry });
 
 const SLOW = 1 / 42;
 

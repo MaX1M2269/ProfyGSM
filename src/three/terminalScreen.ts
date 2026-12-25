@@ -271,6 +271,9 @@ export async function createTerminal(lean: boolean, first: { clock: string; at: 
         // The room in the glass, which moves as the terminal turns
         float band = dot( vUv, vec2( 0.82, - 0.57 ) ) + uGlare;
         color += vec3( 0.9, 0.95, 1.0 ) * ( smoothstep( 0.2, 0.42, band ) - smoothstep( 0.42, 0.45, band ) ) * 0.055;
+        float rim = min(min(vUv.x, 1.0 - vUv.x), min(vUv.y, 1.0 - vUv.y));
+        color *= 0.77 + 0.23 * smoothstep(0.0, 0.023, rim);
+        color += vec3(0.055, 0.065, 0.08) * exp(-abs(band - 0.47) * 84.0);
         gl_FragColor = vec4( color, 1.0 );
         #include <colorspace_fragment>
       }`,

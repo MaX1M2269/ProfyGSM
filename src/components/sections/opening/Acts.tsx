@@ -1,4 +1,6 @@
 import type { CSSProperties } from "react";
+import { Logo } from "@/components/brand/Logo";
+import { CallLink } from "@/components/CallLink";
 import { cases, casesNote, hero } from "@/content/hero";
 import { specialties } from "@/content/services";
 import { site } from "@/content/site";
@@ -17,23 +19,20 @@ type Props = {
   dressed: boolean;
 };
 
-/**
- * The words of the hero. The open phone has a title on either side, as it always had. In the acts
- * after it the title keeps the left one of those places, and what the shop does stands across from
- * it, to be read: a plain column, never turned. On a phone the title is above and the words below.
- */
 export function Acts({ act, wearing, onWear, onGo, hint, dressed }: Props) {
   return (
     <>
-      <h1 className={styles.titles} data-on={act === 0}>
-        <span className="hidden">{site.name}: </span>
-        <span className={styles.side}>
-          <span>{hero.left}</span>
-        </span>
-        <span className={styles.side} lang="en">
-          <span>{hero.right}</span>
-        </span>
-      </h1>
+      <div className={styles.brand}><Logo wordmark={false} />{site.name}</div>
+      <div className={styles.act} data-on={act === 0} data-past={act > 0}>
+        <h1 className={styles.name}>
+          <span><span className="hidden">{site.name} </span>{hero.left}</span>
+        </h1>
+        <div className={styles.copy}>
+          <p>Reparăm telefoane, tablete, laptopuri și console în Iași.</p>
+          <address>{site.address.street}</address>
+        </div>
+      </div>
+      <span className={styles.motto} lang="en">{hero.right}</span>
       {specialties.map(({ id, title, body }, i) => (
         <div key={id} className={styles.act} data-on={act === i + 1} data-past={act > i + 1}>
           <h2 data-name className={styles.name}>
@@ -61,6 +60,7 @@ export function Acts({ act, wearing, onWear, onGo, hint, dressed }: Props) {
           </div>
         </div>
       ))}
+      <div className={styles.call}><CallLink /></div>
       <ul data-rail className={styles.rail} aria-label="Ce facem">
         {ACTS.map(({ id, name }, i) => (
           <li key={id} style={{ "--share": (ACTS[i + 1]?.from ?? 4.2) - ACTS[i]!.from } as CSSProperties}>

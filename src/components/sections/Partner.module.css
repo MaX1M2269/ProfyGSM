@@ -13,13 +13,18 @@
   top: 0;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) 40% minmax(0, 1fr);
+  width: min(100% - var(--margin) * 2, 81rem);
+  margin-inline: auto;
   height: 100svh;
-  min-height: 32rem;
+  min-height: 39rem;
   padding-top: clamp(1.75rem, 5svh, 3.5rem);
   overflow: clip;
 }
 
 .words {
+  grid-column: 1 / -1;
+  width: 100%;
   gap: 0.5rem;
 }
 
@@ -38,6 +43,7 @@
 
 /* Swipes up and down belong to the page; only left and right turn the terminal. */
 .stage {
+  grid-area: 2 / 2;
   position: relative;
   margin-top: clamp(0.5rem, 1.6svh, 1.25rem);
   cursor: grab;
@@ -64,7 +70,10 @@
   position: absolute;
   inset: 0;
   opacity: 0;
-  mask-image: linear-gradient(#000 90%, transparent 99.5%);
+}
+
+.pin[data-open="true"] .canvas {
+  mask-image: linear-gradient(#000 88%, transparent 99.5%);
 }
 
 .canvas[data-ready="true"] {
@@ -81,46 +90,139 @@
   }
 }
 
-/* The keys of the 3D terminal: nothing to see, but the Tab key and a screen reader find them. */
-.spoken {
-  position: absolute;
-  bottom: 0;
-  left: 50%;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
+.guide { display: contents; }
+
+.index, .instructions {
+  align-self: center;
+  margin-bottom: 4svh;
 }
 
-/* A phone on its side: the words on the left, the terminal over the full height beside them. */
-@media (max-height: 500px) and (orientation: landscape) and (max-width: 1279px) {
-  .pin {
-    grid-template-rows: 100%;
-    grid-template-columns: minmax(0, 0.62fr) minmax(0, 1fr);
+.index { grid-area: 2 / 1; }
+
+.index button {
+  display: flex;
+  gap: 0.9rem;
+  align-items: center;
+  width: 100%;
+  padding: 0.65rem 0.5rem;
+  min-height: clamp(3.35rem, 7.3svh, 5rem);
+  box-shadow: inset 0 -1px var(--hair);
+  color: var(--navy-soft);
+  font-size: var(--lead);
+  font-weight: 550;
+  letter-spacing: -0.025em;
+  text-align: left;
+}
+
+.index svg {
+  flex: none;
+  width: 1.6rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.index button span { margin-left: auto; opacity: 0; }
+.index button[aria-pressed="true"], .index button:focus-visible {
+  box-shadow: inset 0 -2px var(--navy);
+  color: var(--navy);
+  font-weight: 700;
+}
+@media (hover: hover) {
+  .index button:hover { color: var(--navy); box-shadow: inset 0 -2px var(--navy); }
+}
+.index button[aria-pressed="true"] span { opacity: 1; }
+.index button[aria-pressed="true"] svg { color: #b54800; }
+
+.instructions {
+  position: relative;
+  grid-area: 2 / 3;
+  padding-left: 1.2rem;
+}
+
+.instructions h3 {
+  font-size: var(--heading);
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -0.04em;
+}
+
+.instructions p {
+  margin-top: 0.5rem;
+  color: var(--navy-soft);
+  font-size: var(--small);
+}
+
+.instructions ol {
+  display: grid;
+  gap: 1rem;
+  margin-block: clamp(1.25rem, 3.5svh, 2.5rem);
+}
+
+.instructions li {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  line-height: 1.4;
+}
+
+.instructions li span {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.8rem;
+  aspect-ratio: 1;
+  border: 1px solid var(--hair-strong);
+  border-radius: 50%;
+  font-family: var(--font-mono), monospace;
+  font-size: 0.85rem;
+}
+
+.instructions li[aria-current] span { background: #ff9700; border-color: transparent; color: var(--ink); }
+.instructions li[data-done="true"] span { background: var(--navy); color: white; }
+.buttons { display: grid; align-content: start; justify-items: start; min-height: 6rem; }
+.buttons button:first-child { min-width: 14rem; }
+.buttons [data-back] { padding-inline: 0.4rem; min-height: 2.75rem; font-size: var(--small); color: var(--navy-soft); }
+.buttons [data-back]:hover { text-decoration: underline; }
+.demo { position: absolute; }
+@media (prefers-reduced-motion: no-preference) {
+  .index button, .instructions li span { transition: color 180ms, box-shadow 180ms, background 200ms; }
+}
+
+@media (max-width: 899px), (max-height: 623px) {
+  .partner[data-flat="false"] { height: auto; scroll-margin-top: 0; }
+  .partner[data-flat="false"] .pin {
+    position: relative;
+    height: auto;
     min-height: 0;
-    padding-top: 0;
+    padding-block: 4.5rem;
   }
+}
 
-  .words {
-    align-content: center;
-    justify-items: start;
-    width: auto;
+@media (max-width: 899px) {
+  .partner[data-flat="false"] .pin {
+    grid-template-columns: 100%;
+    grid-template-rows: auto auto clamp(19rem, 43svh, 31rem) auto;
+    gap: 1rem;
+    width: min(100% - var(--margin) * 2, 32rem);
+  }
+  .stage { grid-area: 3 / 1; margin: 0; }
+  .index {
+    display: grid;
+    grid-area: 2 / 1;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 1rem;
     margin: 0;
-    padding-left: var(--margin);
-    text-align: left;
   }
-
-  .words h2 {
-    font-size: 1.75rem;
-  }
-
-  .words > p {
-    font-size: 0.9375rem;
-  }
-
-  .stage {
-    margin: 0 4.5rem 0 0;
-  }
+  .index button { gap: 0.4rem; padding: 0.4rem 0; min-height: 2.95rem; font-size: clamp(0.8rem, 3.55vw, 1rem); }
+  .index svg { width: 1.25rem; }
+  .index button span { display: none; }
+  .instructions { grid-area: 4 / 1; margin: 0; padding: 0; }
+  .instructions ol { gap: 0.65rem; margin-block: 1.25rem; }
+  .buttons { margin-right: 4.5rem; justify-items: stretch; }
+  .buttons button:first-child { padding: 0.6rem; min-width: 0; }
 }
 
 /*

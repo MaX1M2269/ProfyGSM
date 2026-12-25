@@ -2,6 +2,7 @@ import type { FocusEvent, RefObject } from "react";
 import { qiwiPaths } from "@/components/brand/qiwi-paths";
 import { paymentPartner, type PaymentService } from "@/content/services";
 import { offered, serviceIcons, terminalWords as say } from "@/content/terminal";
+import action from "@/components/Action.module.css";
 import styles from "../Partner.module.css";
 
 const Icon = ({ id }: { id: PaymentService["id"] }) => (
@@ -24,20 +25,67 @@ type Props = {
   onOpen: (at: number) => void;
   onClose: () => void;
   onShow: () => void;
-  /** The 3D terminal has the picture. These are then its keys: out of sight, but there for the Tab key and a screen reader. */
-  spoken: boolean;
+  interactive: boolean;
   /** Which key has the focus, by its place among those that can be pressed now. */
   onSpot: (key: number | null) => void;
   box: RefObject<HTMLDivElement | null>;
 };
 
 /** The terminal's screen as ordinary buttons and text. Without WebGL it is all there is, in a cabinet of its own. */
-export function Panel({ page, clock, onOpen, onClose, onShow, spoken, onSpot, box }: Props) {
+export function Panel({ page, clock, onOpen, onClose, onShow, interactive, onSpot, box }: Props) {
   const service = offered[page.at]!;
   const focus = (key: number) => ({
     onFocus: (event: FocusEvent) => event.target.matches(":focus-visible") && onSpot(key),
     onBlur: () => onSpot(null),
   });
+  if (interactive) {
+    const running = page.step > 0 && page.step < 4;
+    return (
+      <div ref={box} className={styles.guide} onKeyDown={(event) => event.key === "Escape" && page.open && onClose()}>
+        <ul className={styles.index} aria-label="Servicii la terminal">
+          {offered.map(({ id, name }, i) => (
+            <li key={id}>
+              <button
+                type="button"
+                data-tile
+                aria-pressed={i === page.at}
+                onClick={() => onOpen(i)}
+                onPointerEnter={() => !page.open && onSpot(i)}
+                onPointerLeave={() => onSpot(null)}
+                {...(!page.open ? focus(i) : {})}
+              >
+                <Icon id={id} />
+                {name}
+                <span aria-hidden="true">↗</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        <div className={styles.instructions}>
+          <div aria-live="polite" aria-atomic="true">
+            <h3>{service.name}</h3>
+            <p>{service.pays.join(" · ")}</p>
+          </div>
+          <ol>
+            {service.steps.map((step, i) => (
+              <li key={step} data-done={page.step > i + 1} aria-current={page.step === i + 1 ? "step" : undefined}>
+                <span aria-hidden="true">{page.step > i + 1 ? "✓" : i + 1}</span>{step}
+              </li>
+            ))}
+          </ol>
+          <div className={styles.buttons}>
+            <button type="button" className={`${action.action} ${action.navy}`} aria-disabled={running} onClick={onShow} {...(page.open ? focus(1) : {})}>
+              {page.step === 4 ? say.again : running ? `Pasul ${page.step} din 3` : say.show}
+            </button>
+            {page.open && <button type="button" data-back onClick={onClose} {...focus(0)}>{say.back}</button>}
+          </div>
+          <p aria-live="polite" className={page.step === 4 ? styles.demo : "hidden"}>
+            {page.step === 4 ? `${say.demo} · ${say.demoLines[0]}` : service.steps[page.step - 1]}
+          </p>
+        </div>
+      </div>
+    );
+  }
   const screen = (
     <div
       ref={box}
@@ -114,7 +162,6 @@ export function Panel({ page, clock, onOpen, onClose, onShow, spoken, onSpot, bo
       </p>
     </div>
   );
-  if (spoken) return <div className={styles.spoken}>{screen}</div>;
   return (
     <div className={styles.kiosk}>
       <div className={styles.sign} aria-hidden="true">

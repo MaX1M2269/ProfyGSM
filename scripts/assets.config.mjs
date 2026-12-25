@@ -1,7 +1,7 @@
 /**
  * Single source of truth for photography, film and 3D models.
  *
- * Every image the site renders must appear here and trace to one of two folders
+ * Every shop photograph must appear here and trace to one of two folders
  * of originals. scripts/verify.mjs fails on anything else, so no stock photo
  * can slip in.
  *   raw_GSM   files handed over by the shop, clips and 3D models included
@@ -15,8 +15,9 @@ export const photos = [
   {
     source: "raw_GSM/PROFYGSM Top 10k Trophy.jpg",
     output: "award-trophy.jpg",
-    width: 2400,
-    crop: { left: 200, top: 2860, width: 3440, height: 2580 },
+    width: 3010,
+    crop: { left: 400, top: 2870, width: 3010, height: 2660 },
+    jpeg: { quality: 96, chromaSubsampling: "4:4:4" },
   },
   {
     source: "raw_GSM/PROFYGSM TEAM SRL award.jpg",
@@ -97,22 +98,23 @@ export const hero = {
 };
 
 /**
- * The five night rooms of Reparăm, made by scripts/sync-scenes.mjs with Blender. `models` are the devices
- * that stand in them: the shop's originals, or what one of scripts/models makes of an original.
+ * The five night rooms use paired illustrations in scripts/scenes/plates. Omit
+ * 'screen' to rebuild a scene from its original Blender models instead.
+ * 'screen' lists the display corners clockwise in normalized coordinates.
  * `focus` is the device: the part of the picture that every screen must show, however narrow.
  */
 export const SCENE_OUT = "public/images/reparam";
 export const SCENE_RECORD = "scripts/scenes/built.json";
 export const sceneParts = ["scripts/scenes/room.py", "scripts/scenes/stins.py", "scripts/scenes/screens.mjs"];
-export const sceneSizes = { large: { width: 2240, quality: 88 }, small: { width: 1280, quality: 82 } };
+export const sceneSizes = { large: { width: 1600, quality: 90 }, small: { width: 960, quality: 84 } };
 /** Kilobytes, for all of them. A visitor fetches one size only, and only the rooms close by. */
 export const sceneBudget = 4096;
 export const scenes = [
-  { id: "telefon", focus: { x: 0.77, y: 0.55 }, models: { smartphone: { source: "raw_GSM/smartphone.glb", script: "scripts/models/smartphone.py" } } },
-  { id: "tableta", focus: { x: 0.65, y: 0.46 }, models: { tablet: { source: "raw_GSM/tablet.glb" } } },
-  { id: "consola", focus: { x: 0.6, y: 0.5 }, models: { console: { source: "raw_GSM/console.glb", script: "scripts/models/console.py" } } },
-  { id: "laptop", focus: { x: 0.66, y: 0.52 }, models: { laptop: { source: "raw_GSM/laptop.glb" }, desktop: { source: "raw_GSM/desktop.glb" } } },
-  { id: "audio", focus: { x: 0.58, y: 0.55 }, models: { audio: { source: "raw_GSM/audio.glb" } } },
+  { id: "telefon", focus: { x: 0.738, y: 0.5 }, screen: [[0.651,0.16],[0.823,0.16],[0.823,0.837],[0.651,0.837]], broken: true, models: { smartphone: { source: "raw_GSM/smartphone.glb", script: "scripts/models/smartphone.py" } } },
+  { id: "tableta", focus: { x: 0.682, y: 0.516 }, screen: [[0.49,0.37],[0.788,0.337],[0.885,0.635],[0.554,0.705]], broken: true, models: { tablet: { source: "raw_GSM/tablet.glb" } } },
+  { id: "consola", focus: { x: 0.76, y: 0.5 }, screen: [[0.83,0.08],[1,0],[1,0.733],[0.83,0.705]], broken: false, models: { console: { source: "raw_GSM/console.glb", script: "scripts/models/console.py" } } },
+  { id: "laptop", focus: { x: 0.673, y: 0.496 }, screen: [[0.484,0.212],[0.835,0.228],[0.835,0.6],[0.484,0.6]], broken: true, models: { laptop: { source: "raw_GSM/laptop.glb" }, desktop: { source: "raw_GSM/desktop.glb" } } },
+  { id: "audio", focus: { x: 0.665, y: 0.5 }, screen: [[0.6,0.33],[0.824,0.34],[0.824,0.41],[0.6,0.41]], broken: false, models: { audio: { source: "raw_GSM/audio.glb" } } },
 ];
 
 /**

@@ -70,7 +70,7 @@
   cursor: grabbing;
 }
 
-/* ---- The phone, over the words and untouchable but for its call line */
+/* ---- The phone, above the text */
 .way {
   position: absolute;
   z-index: 2;
@@ -99,11 +99,6 @@
   transform: translate3d(0, 50svh, 0);
   transform-style: preserve-3d;
   will-change: transform;
-}
-
-/* Everything here lets the pointer through to the page, but for the call line. */
-.body [data-call] {
-  pointer-events: auto;
 }
 
 /* Its shadow on the canvas: a soft patch, whole underneath too, so nothing light shows where the phone moves off it. Drawn once; only its place and opacity change. */

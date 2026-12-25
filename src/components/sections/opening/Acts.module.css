@@ -1,103 +1,85 @@
-/* ---- Act 1: words on both sides of the phone. The left ones read upwards, the right ones downwards */
-.titles {
-  display: grid;
-  grid-template-columns: 1fr var(--phone-width) 1fr;
-  height: 100%;
-  font-size: clamp(1.75rem, min(6.6svh, 5.4vw), 5.25rem);
-  font-weight: 600;
-  letter-spacing: -0.045em;
-  line-height: 1;
+.brand,
+.motto {
+  position: absolute;
+  top: clamp(1.25rem, 5svh, 4rem);
+  display: flex;
+  align-items: center;
+  height: 2.6rem;
 }
 
-.side {
-  display: grid;
-  place-items: center;
-  overflow: clip;
+.brand {
+  left: var(--margin);
+  gap: 0.6rem;
+  font-size: 1.35rem;
+  font-weight: 750;
+  letter-spacing: -0.05em;
 }
 
-.side:nth-of-type(3) {
-  grid-column: 3;
+.brand svg {
+  width: 2.55rem;
+  padding: 0.22rem;
+  border-radius: 50%;
+  background: var(--navy);
 }
 
-.side > span {
-  writing-mode: vertical-rl;
-  white-space: nowrap;
-  transform: rotate(180deg);
+.motto {
+  right: var(--margin);
+  color: var(--navy-soft);
+  font-size: var(--small);
+  font-weight: 500;
 }
 
-.side:nth-of-type(3) > span {
-  transform: none;
-}
-
-:global(html[data-intro="play"]) .side > span {
-  animation: rise 700ms var(--ease-lock) 1250ms both;
-}
-
-:global(html[data-intro="play"]) .side:nth-of-type(3) > span {
-  animation-name: rise-right;
-}
-
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: rotate(180deg) translateY(-2.5rem);
-  }
-}
-
-@keyframes rise-right {
-  from {
-    opacity: 0;
-    transform: translateY(2.5rem);
-  }
-}
-
-/* ---- Acts 2 to 4: the title keeps its place on the left, the words stand across from it */
 .act {
   position: absolute;
   inset: 0;
   display: grid;
-  grid-template-columns: 1fr var(--phone-width) 1fr;
+  grid-template-columns: minmax(0, 1fr) var(--phone-width) minmax(0, 1fr);
   align-items: center;
   visibility: hidden;
 }
 
-.act[data-on="true"] {
-  visibility: visible;
-}
+.act[data-on="true"] { visibility: visible; }
 
 .name {
   display: grid;
-  place-items: center;
-  height: 100%;
-  overflow: clip;
-  font-size: clamp(1.75rem, min(6.6svh, 5.4vw), 5.25rem);
-  font-weight: 600;
-  letter-spacing: -0.045em;
-  line-height: 1;
+  align-self: end;
+  position: absolute;
+  bottom: 50%;
+  left: var(--margin);
+  width: calc(50% - var(--phone-width) * 0.55 - var(--margin));
+  font-size: clamp(1.75rem, min(5.55vw, 9svh), 6.5rem);
+  font-weight: 700;
+  letter-spacing: -0.065em;
+  line-height: 1.04;
+  text-wrap: balance;
 }
 
-.name > span {
-  writing-mode: vertical-rl;
-  white-space: nowrap;
-  transform: rotate(180deg);
+.call {
+  position: absolute;
+  top: calc(50% + 2.25rem);
+  left: var(--margin);
 }
 
-/* Read from left to right, as wide as a column in a magazine. */
 .copy {
   display: grid;
   grid-column: 3;
   gap: clamp(1.25rem, 3.2svh, 2.25rem);
-  justify-self: start;
-  width: min(100% - var(--margin), 25rem);
+  width: min(100% - var(--margin) - 4.4vw, 24rem);
   margin-left: clamp(1.5rem, 4.4vw, 5.5rem);
 }
 
 .copy > p {
-  font-size: clamp(1.1875rem, min(1.72vw, 3svh), 1.75rem);
+  font-size: clamp(1.1875rem, min(1.82vw, 3svh), 1.8rem);
   font-weight: 500;
-  letter-spacing: -0.026em;
-  line-height: 1.36;
+  letter-spacing: -0.032em;
+  line-height: 1.35;
   text-wrap: pretty;
+}
+
+.copy address {
+  color: var(--navy-soft);
+  font-size: var(--body);
+  font-style: normal;
 }
 
 /* ---- The cases */
@@ -173,7 +155,7 @@
   }
 }
 
-/* ---- Where in the hero the page is, and a way to each act. It comes with the first scroll. */
+/* ---- Where in the hero the page is, and a way to each act. */
 .rail {
   position: absolute;
   bottom: clamp(0.5rem, 1.7svh, 1.25rem);
@@ -181,7 +163,6 @@
   display: flex;
   gap: 0.75rem;
   width: min(38rem, 100% - 2 * (var(--margin) + 6.5rem));
-  opacity: 0;
   transform: translateX(-50%);
 }
 
@@ -229,18 +210,6 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .titles .side > span {
-    transition:
-      opacity 180ms linear,
-      transform 0s linear 180ms;
-  }
-
-  .titles[data-on="true"] .side > span {
-    transition:
-      opacity 260ms linear 60ms,
-      transform 620ms var(--ease-lock) 60ms;
-  }
-
   .act {
     transition: visibility 0s linear 180ms;
   }
@@ -258,11 +227,11 @@
 
   /* It slides in the way it is read, from below; the act before it waits above. */
   .act:not([data-on="true"]) .name > span {
-    transform: rotate(180deg) translateY(-2.5rem);
+    transform: translateY(-2.5rem);
   }
 
   .act[data-past="true"] .name > span {
-    transform: rotate(180deg) translateY(2.5rem);
+    transform: translateY(2.5rem);
   }
 
   .act:not([data-on="true"]) .copy > * {
@@ -297,14 +266,9 @@
   }
 }
 
-.titles:not([data-on="true"]) .side > span,
 .act:not([data-on="true"]) .name > span,
 .act:not([data-on="true"]) .copy > * {
   opacity: 0;
-}
-
-.titles:not([data-on="true"]) {
-  pointer-events: none;
 }
 
 /*
@@ -312,36 +276,49 @@
  * The phone makes room for both (`--act-scale` and `--act-middle` in Opening.module.css).
  */
 @media (max-width: 899px) and (orientation: portrait) {
+  .brand, .motto {
+    top: 1.9svh;
+    height: 2rem;
+    font-size: 0.8rem;
+  }
+
+  .brand { font-size: 1.05rem; }
+  .brand svg { width: 2rem; }
   .act {
     grid-template-rows: auto 1fr auto;
     grid-template-columns: 100%;
-    padding: clamp(1.5rem, 5.2svh, 4rem) var(--margin) clamp(5.25rem, 11.5svh, 7.5rem);
+    padding: calc(2.5rem + 4svh) var(--margin) calc(10.35rem + max(0px, env(safe-area-inset-bottom) - 1rem));
   }
 
   .name {
-    height: auto;
-    font-size: var(--display);
-    font-weight: 700;
+    position: static;
+    justify-self: center;
+    width: auto;
+    text-align: center;
+    font-size: min(9vw, 5svh);
   }
 
-  .name > span {
-    writing-mode: horizontal-tb;
-    transform: none;
-  }
 
   .copy {
     grid-row: 3;
     grid-column: 1;
-    gap: 0.75rem;
+    gap: 0.65rem;
     justify-self: center;
-    width: min(100%, 27rem);
+    width: min(100%, 29rem);
     margin-left: 0;
-    text-align: left;
   }
 
+  .act:has(h1) .copy { display: none; }
   .copy > p {
-    font-size: clamp(1rem, 4.3vw, 1.375rem);
-    line-height: 1.4;
+    font-size: clamp(0.94rem, min(4.3vw, 2.3svh), 1.375rem);
+    line-height: 1.38;
+  }
+
+  .call {
+    top: auto;
+    bottom: calc(4.65rem + max(1.1rem, env(safe-area-inset-bottom)));
+    right: var(--margin);
+    display: grid;
   }
 
   .cases {
@@ -393,22 +370,32 @@
   }
 }
 
-@media (prefers-reduced-motion: no-preference) and (max-width: 899px) and (orientation: portrait) {
-  .act:not([data-on="true"]) .name > span {
-    transform: translateY(1rem);
+@media (min-width: 900px) and (max-aspect-ratio: 6/5) and (max-width: 1150px),
+  (max-width: 790px) and (orientation: landscape) {
+  .call a {
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 0.2rem 0.55rem;
+    padding: 0.65rem 1.2rem;
+    border-radius: 1.35rem;
   }
 
-  .act[data-past="true"] .name > span {
-    transform: translateY(-1rem);
-  }
+  .call svg { grid-row: span 2; }
+  .call span { padding: 0; border: 0; }
+}
 
-  .act[data-on="true"] .name > span {
-    transform: none;
-  }
+@media (max-width: 359px) {
+  .rail { gap: 0.2rem; }
+  .rail button { font-size: 0.68rem; }
+  .cases p { font-size: 0.68rem; }
+  .cases i { width: 1.4rem; height: 1.4rem; }
+  .cases button { font-size: 0.68rem; }
 }
 
 /* A phone on its side has the width for a column, but little height. */
 @media (max-height: 500px) and (orientation: landscape) and (max-width: 1279px) {
+  .brand, .motto { display: none; }
+  .call { top: calc(50% + 1rem); }
   .copy {
     gap: 0.6rem;
     width: calc(100% - var(--margin) - 1.25rem);

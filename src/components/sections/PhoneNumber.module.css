@@ -3,10 +3,11 @@
   position: relative;
   isolation: isolate;
   display: block;
-  width: 100%;
+  width: fit-content;
+  min-height: 3.25rem;
   overflow: clip;
   background: #10143a;
-  font-size: min(14.4vw, 23svh, 18.5rem);
+  font-size: min(8.7vw, 7.5rem);
   font-weight: 700;
   line-height: 1.06;
   letter-spacing: -0.042em;
@@ -59,7 +60,7 @@
     width: fit-content;
     max-width: 100%;
     min-height: 2.75rem;
-    margin-inline: auto;
+    margin-inline: 0;
     touch-action: manipulation;
   }
 
@@ -72,9 +73,10 @@
   }
 }
 
-/* On a tablet on its side the last digit would reach the dial's column. */
-@media (min-width: 1025px) and (max-width: 1279px) {
+@media (max-width: 700px) {
   .phone {
-    font-size: 13.2vw;
+    display: grid;
+    align-items: center;
+    font-size: 13.3vw;
   }
 }

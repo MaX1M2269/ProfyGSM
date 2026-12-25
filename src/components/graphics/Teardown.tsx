@@ -1,11 +1,10 @@
 import Image from "next/image";
 import type { CSSProperties } from "react";
 import { hero } from "@/content/hero";
-import { site } from "@/content/site";
 import { PHONE_DEPTH } from "@/three/framing";
 import styles from "./Teardown.module.css";
 
-const { call, chip, signals } = hero;
+const { chip, signals } = hero;
 export const chipPlace = { "--chip-x": chip.x, "--chip-y": chip.y, "--chip-size": chip.size } as CSSProperties;
 const share = (value: number) => `${(value * 100).toFixed(3)}%`;
 const box = ({ x, y, width, height }: { x: number; y: number; width: number; height: number }): CSSProperties => ({
@@ -46,9 +45,6 @@ const size = (share: number) => `calc(var(--phone) * ${share.toFixed(5)})`;
 /**
  * The open phone of the hero, in one piece: its picture, the processor with our logo etched into
  * it, a real side edge and, on the far side, its display. Nothing in it moves by itself.
- *
- * The line engraved in the plate under the processor calls the shop. It is part of the page, not
- * of the picture, and the scroll switches it off as soon as the phone starts to turn.
  */
 export function Teardown({ picture, die }: { picture: string; die: string }) {
   return (
@@ -77,9 +73,6 @@ export function Teardown({ picture, die }: { picture: string; die: string }) {
             <i />
           </span>
         ))}
-        <a data-call className={styles.call} style={box(call)} href={site.phone.href} aria-label={`${call.text} la ${site.phone.display}`}>
-          <span data-glow={call.text}>{call.text}</span>
-        </a>
       </div>
       <Front />
     </div>

@@ -44,8 +44,8 @@ const RAD = Math.PI / 180;
  * its head with the slots under the shelf, while those have something to do. Up close the view hangs
  * from `TOP`, a hand above the terminal, whatever the shape of the screen.
  */
-const FAR = { tall: 1.76, wide: 0.92, middle: 0.735, lift: 0.1 };
-const NEAR = { tall: 0.67, wide: 0.47, lift: 0.17 };
+const FAR = { tall: 1.72, wide: 0.78, middle: 0.715, lift: 0.12 };
+const NEAR = { tall: 0.67, wide: 0.55, lift: 0.17 };
 const BUSY = { tall: 0.95, wide: 0.55 };
 const TOP = 1.506;
 /** Turned further than this the screen cannot be read, so there is no use in standing close. */
@@ -103,7 +103,13 @@ function furnish(root: Object3D, terminal: Terminal) {
   root.traverse((child) => {
     if (!(child instanceof Mesh)) return;
     for (const material of [child.material].flat()) {
-      if (material.name === "Glass") material.envMapIntensity = 0.42;
+      if (material.name === "Glass") Object.assign(material, { roughness: 0.09, envMapIntensity: 0.56 });
+      if (material.name === "Brushed") Object.assign(material, { roughness: 0.26, envMapIntensity: 1.2 });
+      if (material.name === "Polished") material.roughness = 0.12;
+      if (["Navy", "Rear", "Yellow", "Door"].includes(material.name)) {
+        material.roughness = material.name === "Door" ? 0.48 : 0.4;
+        material.normalScale.setScalar(0.24);
+      }
       if (material.aoMap) material.aoMapIntensity = 1.1;
       for (const picture of [material.map, material.normalMap]) if (picture) picture.anisotropy = 4;
     }
@@ -277,7 +283,7 @@ function Terminal3D({ state, words, spin, onProbe, onReady }: Props) {
       own.held = null;
       own.pulled = false;
     }
-    const close = now.still ? 1 : smooth(span(now.come, 0.5, 1));
+    const close = Number(now.open);
     const wanted = own.pulled ? 0 : close * (1 - smooth(span(Math.abs(off), READABLE, AWAY)));
     if (now.still) own.near = { at: wanted, speed: 0 };
     else moving = glide(own.near, wanted, wanted > own.near.at ? 3.6 : 5.2, dt) || moving;
@@ -308,7 +314,7 @@ function Terminal3D({ state, words, spin, onProbe, onReady }: Props) {
     }
     const sway = Math.sin(own.time * 0.8) * 0.035 * alive * (1 - near * 0.6) * (hand.held ? 0 : 1);
     const come = now.still ? 1 : land(span(now.come, 0, 0.92));
-    turn.current!.rotation.y = mix(-64 * RAD, 0, come) + hand.angle + sway;
+    turn.current!.rotation.y = mix(-50 * RAD, -12 * RAD, come) * (1 - near) + hand.angle + sway;
 
     if (made) {
       const { terminal, parts } = made;
@@ -346,7 +352,8 @@ function Terminal3D({ state, words, spin, onProbe, onReady }: Props) {
   return (
     <group>
       <group ref={turn}>
-        <Shadow width={1.52} depth={1.32} strength={0.62} />
+        <Shadow width={1.35} depth={1.14} strength={0.87} />
+        <Shadow width={2.25} depth={1.95} strength={0.28} />
         {made && <primitive object={made.model} />}
       </group>
       <Floor />
@@ -394,7 +401,8 @@ const CAMERA = { position: [0, HEIGHT / 2, 9] as [number, number, number], fov: 
 export default function KioskScene({ wake, running, onLost, ...terminal }: Props & { wake: Wake; running: boolean; onLost: () => void }) {
   return (
     <Stage camera={CAMERA} running={running} wake={wake} onLost={onLost}>
-      <directionalLight position={[3, 6, 6]} intensity={1.5} />
+      <directionalLight position={[-3, 6, 5]} intensity={1.35} />
+      <directionalLight position={[4, 3, -3]} intensity={1.8} color="#dce8ff" />
       <Terminal3D {...terminal} />
     </Stage>
   );

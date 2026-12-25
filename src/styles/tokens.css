@@ -68,10 +68,10 @@
   }
 }
 
-/* The open phone, as large as the two titles beside it allow. On its side a screen is short, so height decides. */
-@media (max-width: 640px) and (orientation: portrait) {
+/* Keep the first view clear of the call and section controls. */
+@media (max-width: 899px) and (orientation: portrait) {
   :root {
-    --phone: min(76svh, 132vw);
+    --phone: min(100svh - 20rem - env(safe-area-inset-bottom), 60svh, 125vw);
   }
 }
 

@@ -87,14 +87,33 @@ function locked(pen: Pen) {
   battery(pen, 826, 91);
   padlock(pen, W / 2, 262, 66, false);
   text(pen, "9:00", W / 2, 566, 268, { weight: 600, align: "center", color: "#fff", spacing: -0.045 });
-  pen.fillStyle = "rgb(10 14 34 / 0.5)";
-  round(pen, 92, 1560, W - 184, 230, 60);
+  const glass = pen.createLinearGradient(64, 1540, W - 64, 1790);
+  glass.addColorStop(0, "rgb(60 78 112 / 0.7)");
+  glass.addColorStop(1, "rgb(9 17 42 / 0.73)");
+  pen.fillStyle = glass;
+  round(pen, 54, 1540, W - 108, 236, 70);
   pen.fill();
   pen.strokeStyle = "rgb(255 255 255 / 0.16)";
   pen.lineWidth = 2;
   pen.stroke();
-  text(pen, "SIM neacceptat", 152, 1662, 56, { weight: 700, color: "#fff" });
-  text(pen, "Telefonul e blocat pe o rețea", 152, 1734, 42, { weight: 500, color: "rgb(255 255 255 / 0.78)" });
+  pen.fillStyle = "#ffb953";
+  round(pen, 99, 1595, 120, 120, 29);
+  pen.fill();
+  pen.strokeStyle = "#432304";
+  pen.lineWidth = 6;
+  pen.stroke(new Path2D("M134 1619H168L184 1635V1690H134ZM147 1651H171V1676H147Z"));
+  text(pen, "SIM neacceptat", 254, 1640, 57, { weight: 650, color: "#fff" });
+  text(pen, "Telefon blocat în rețea", 254, 1705, 45, { weight: 500, color: "#e5ebf6" });
+  // Lock-screen shortcuts sit under a separate layer of tinted glass.
+  for (const x of [165, W - 165]) {
+    pen.fillStyle = "rgb(8 14 35 / 0.51)";
+    round(pen, x - 72, 1864, 144, 144, 72);
+    pen.fill();
+  }
+  pen.strokeStyle = "#fff";
+  pen.lineWidth = 7;
+  pen.lineJoin = "round";
+  pen.stroke(new Path2D("M143 1902H187V1918L177 1932V1970H153V1932L143 1918ZM143 1915H187 M802 1916H818L825 1906H845L852 1916H868V1962H802ZM849 1937A14 14 0 1 1 821 1937A14 14 0 1 1 849 1937"));
   home(pen);
 }
 
@@ -110,10 +129,15 @@ function unlocked(pen: Pen) {
   pen.lineWidth = 3;
   pen.beginPath();
   pen.arc(W / 2, 520, 128, 0, Math.PI * 2);
+  const gleam = pen.createLinearGradient(405, 380, 620, 656);
+  gleam.addColorStop(0, "#ffffff42");
+  gleam.addColorStop(1, "#ffffff08");
+  pen.fillStyle = gleam;
+  pen.fill();
   pen.stroke();
   padlock(pen, W / 2, 506, 104, true);
   text(pen, "Rețea deblocată", W / 2, 822, 100, { weight: 700, align: "center", color: "#fff", spacing: -0.04 });
-  text(pen, "Factory Unlock", W / 2, 896, 42, { weight: 500, align: "center", color: "rgb(255 255 255 / 0.76)", name: "mono", spacing: 0 });
+  text(pen, "SIM · Activ", W / 2, 896, 42, { weight: 500, align: "center", color: "rgb(255 255 255 / 0.76)", name: "mono", spacing: 0 });
 
   const [top, tall] = [1086, 178];
   pen.fillStyle = "rgb(255 255 255 / 0.1)";
@@ -167,7 +191,11 @@ function diagnostics(pen: Pen, timing: boolean) {
     pen.fillStyle = mark(moment, "");
     pen.fillRect(options.align === "center" ? x - wide / 2 : options.align === "right" ? x - wide + 12 : x - 12, y - size, wide, size * 1.35);
   };
-  pen.fillStyle = timing ? "#000" : NIGHT;
+  const glow = pen.createRadialGradient(DIAL.x, DIAL.y, 100, DIAL.x, DIAL.y, 685);
+  glow.addColorStop(0, "#163159");
+  glow.addColorStop(0.35, "#102449");
+  glow.addColorStop(1, NIGHT);
+  pen.fillStyle = timing ? "#000" : glow;
   pen.fillRect(0, 0, W, H);
   if (!timing) {
     text(pen, "9:00", 116, 92, 36, { weight: 700 });
@@ -181,25 +209,28 @@ function diagnostics(pen: Pen, timing: boolean) {
     pen.save();
     pen.translate(DIAL.x, DIAL.y);
     pen.rotate(angle);
-    pen.fillStyle = mark(when.tick(i), long ? "#fff" : SILVER);
+    pen.fillStyle = mark(when.tick(i), long ? "#ecfeff" : `hsl(${182 + 44 * i / DIAL.ticks} 95% 69%)`);
     round(pen, long ? DIAL.inner - 18 : DIAL.inner, timing ? -9 : -4, DIAL.outer - (long ? DIAL.inner - 18 : DIAL.inner), timing ? 18 : 8, timing ? 0 : 4);
     pen.fill();
     pen.restore();
   }
   if (!timing) text(pen, "Software", DIAL.x, DIAL.y - 74, 40, { weight: 500, align: "center", color: DIM, name: "mono", spacing: 0 });
   say(when.end, "Gata", DIAL.x, DIAL.y + 42, 124, { weight: 700, align: "center", color: "#fff", spacing: -0.045 });
-  if (!timing) text(pen, "PG 95", DIAL.x, DIAL.y + 116, 36, { weight: 500, align: "center", color: DIM, name: "mono", spacing: 0 });
+  if (!timing) text(pen, "PROFYGSM", DIAL.x, DIAL.y + 116, 36, { weight: 500, align: "center", color: DIM, name: "mono", spacing: 0 });
 
   tests.forEach(({ name, detail, result }, row) => {
     const y = ROWS.top + row * ROWS.tall;
     if (!timing) {
+      pen.fillStyle = "#ffffff0b";
+      round(pen, 54, y - 16, W - 108, 188, 35);
+      pen.fill();
       text(pen, name, 96, y + 58, 54, { weight: 600 });
       text(pen, detail, 96, y + 106, 36, { weight: 500, color: DIM, spacing: -0.01 });
     }
     say(when.result(row), result, W - 96, y + 58, 42, { weight: 500, align: "right", color: BLUE, name: "mono", spacing: 0 });
     const step = (W - 192) / ROWS.cells;
     for (let i = 0; i < ROWS.cells; i++) {
-      pen.fillStyle = mark(when.cell(row, i), SILVER);
+      pen.fillStyle = mark(when.cell(row, i), `hsl(${211 - i} 89% 68%)`);
       pen.fillRect(96 + i * step, y + 136, timing ? step : step - 8, 16);
     }
   });
@@ -225,7 +256,9 @@ function display(share: number, draw: (pen: Pen) => void) {
  * are four numbers, so no picture is sent to the graphics chip while the page scrolls.
  */
 export function createDisplays(material: MeshStandardMaterial, lean: boolean) {
-  const share = lean ? 0.72 : 1;
+  material.roughness = 0.15;
+  material.envMapIntensity = 0.52;
+  const share = lean ? 0.78 : 1;
   const timing = drawn(W / 2, H / 2, (pen) => {
     pen.scale(0.5, 0.5);
     diagnostics(pen, true);
@@ -282,7 +315,9 @@ export function createDisplays(material: MeshStandardMaterial, lean: boolean) {
           vec3 lit = texture2D( uWork, uv ).rgb;
           float seen = smoothstep( - 0.004, 0.012, uClock - texture2D( uWhen, uv ).r );
           vec3 work = mix( night, lit, mix( 0.085, 1.0, seen ) );
-          return mix( lock, work, uTests );
+          float band = dot(uv, vec2(0.62, 1.0));
+          float reflection = smoothstep(0.27, 0.6, band) * (1.0 - smoothstep(0.6, 0.615, band));
+          return mix(lock, work, uTests) + vec3(0.008, 0.011, 0.015) * reflection;
         }
         void main() {`,
       )

@@ -25,7 +25,7 @@ await mkdir(at(OUT_DIR), { recursive: true });
 const config = await time(at("scripts/assets.config.mjs"));
 
 await Promise.all(
-  photos.map(async ({ source, output, soft, width, crop }) => {
+  photos.map(async ({ source, output, soft, width, crop, jpeg }) => {
     const file = at(OUT_DIR, output);
     const [from, to] = await Promise.all([time(at(source)), time(file)]);
     if (!process.argv.includes("--force") && to > from && to > config) return;
@@ -33,7 +33,7 @@ await Promise.all(
     const upright = sharp(at(source)).rotate();
     const info = await (crop ? upright.extract(crop) : upright)
       .resize({ width, withoutEnlargement: true })
-      .jpeg({ quality: 86, mozjpeg: true })
+      .jpeg({ quality: 86, mozjpeg: true, ...jpeg })
       .toFile(file);
     if (soft) await sharp(file).resize({ width: 480 }).blur(13).jpeg({ quality: 72, mozjpeg: true }).toFile(at(OUT_DIR, soft));
     console.log(`${source} -> ${output}  ${info.width}x${info.height}  ${Math.round(info.size / 1024)} KB`);

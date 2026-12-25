@@ -1,4 +1,4 @@
-import { type Camera, type Group, type Material, Mesh, MeshStandardMaterial, type Object3D, type Scene, type WebGLRenderer } from "three";
+import { type Camera, type Group, type Material, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, type Object3D, type Scene, type WebGLRenderer } from "three";
 import { type CaseId, cases } from "@/content/hero";
 import { smooth, span } from "@/lib/scrub";
 import { isLean } from "./budget";
@@ -16,12 +16,12 @@ type Surface = { color: string; roughness: number; metalness?: number; grain: nu
 
 /** Tuned under studio.ts on the case itself. The logo in it is the same metal every time. */
 const surfaces: Record<CaseId, Surface> = {
-  obsidian: { color: "#1b1c21", roughness: 0.56, grain: 0.13, lip: "#101115", lipRoughness: 0.28 },
-  navy: { color: "#1a1f40", roughness: 0.5, grain: 0.13, lip: "#141936", lipRoughness: 0.28 },
+  obsidian: { color: "#1b1c21", roughness: 0.52, grain: 0.24, lip: "#101115", lipRoughness: 0.28 },
+  navy: { color: "#1a1f40", roughness: 0.4, grain: 0.18, lip: "#141936", lipRoughness: 0.28 },
   // The burgundy shows through. What lies under the logo does not: its dark groove is solid.
-  smoke: { color: "#3c4049", roughness: 0.4, grain: 0.2, opacity: 0.64, lip: "#2a2d34", lipRoughness: 0.22 },
+  smoke: { color: "#3c4049", roughness: 0.23, grain: 0.1, opacity: 0.64, lip: "#2a2d34", lipRoughness: 0.22 },
   // Cloth all over but for a smooth seat round the logo
-  carbon: { color: "#474d58", roughness: 0.4, metalness: 0.4, grain: 0.42, woven: true, lip: "#24272e", lipRoughness: 0.26 },
+  carbon: { color: "#474d58", roughness: 0.32, metalness: 0.42, grain: 0.42, woven: true, lip: "#24272e", lipRoughness: 0.26 },
 };
 
 const named = (object: Object3D, name: string) => object.getObjectByName(name);
@@ -44,6 +44,10 @@ function meshOf(object: Object3D, name: string) {
 function createWardrobe(root: Object3D) {
   const [shell, lip, seat] = [meshOf(root, "Shell"), meshOf(root, "Lip"), meshOf(root, "Seat")];
   const { normalMap: grain } = shell.material;
+  if (grain) {
+    grain.anisotropy = 8;
+    grain.repeat.set(1.6, 1.6);
+  }
   const { normalMap: weave, map: cloth } = seat.material;
   for (const picture of [weave, cloth]) {
     picture?.repeat.set(2.6, 2.6);
@@ -52,11 +56,18 @@ function createWardrobe(root: Object3D) {
   const looks = Object.fromEntries(
     cases.map(({ id }) => {
       const { color, roughness, metalness = 0, grain: depth, woven, lip: rim, lipRoughness } = surfaces[id];
-      const own = new MeshStandardMaterial({ color, roughness, metalness, normalMap: woven ? weave : grain, map: woven ? cloth : null, transparent: true });
+      const own = new MeshPhysicalMaterial({
+        color, roughness, metalness,
+        normalMap: woven ? weave : grain,
+        map: woven ? cloth : null,
+        clearcoat: id === "smoke" ? 0.85 : woven ? 0.44 : 0.15,
+        clearcoatRoughness: id === "smoke" ? 0.16 : 0.33,
+        transparent: true,
+      });
       own.normalScale.set(depth, depth);
       return [id, { shell: own, lip: new MeshStandardMaterial({ color: rim, roughness: lipRoughness, transparent: true }) }];
     }),
-  ) as Record<CaseId, { shell: MeshStandardMaterial; lip: MeshStandardMaterial }>;
+  ) as Record<CaseId, { shell: MeshPhysicalMaterial; lip: MeshStandardMaterial }>;
   const spare: Material[] = [shell.material, lip.material];
   seat.material = new MeshStandardMaterial({ color: "#23262d", roughness: 0.42, transparent: true });
 
@@ -135,8 +146,13 @@ function createWardrobe(root: Object3D) {
       }
       place(state.seat, state.side);
       // The phone takes the click: a small knock that dies away at once.
-      state.speed += (-950 * state.clicked - 30 * state.speed) * dt;
-      state.clicked += state.speed * dt;
+      // Keep spring integration stable when a frame takes 50 ms on a slower phone.
+      const steps = Math.max(1, Math.ceil(dt * 120));
+      const tick = dt / steps;
+      for (let i = 0; i < steps; i++) {
+        state.speed += (-950 * state.clicked - 30 * state.speed) * tick;
+        state.clicked += state.speed * tick;
+      }
       const ringing = Math.abs(state.clicked) > 0.0004 || Math.abs(state.speed) > 0.01;
       if (!ringing) state.clicked = state.speed = 0;
       // Not done until the right case sits where it should: with the shell just off, nothing has moved yet.

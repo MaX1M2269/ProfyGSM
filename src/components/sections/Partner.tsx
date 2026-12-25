@@ -114,16 +114,18 @@ export function Partner() {
     state.current.home += 1;
   };
   const open = (index: number) => {
+    light(null);
     mark(tiles[index]!);
     setPage({ open: true, at: index, step: 0 });
   };
   const close = () => {
+    light(null);
     mark(backSpot);
     setPage((now) => ({ ...now, open: false, step: 0 }));
   };
   const demonstrate = () => {
     mark(showSpot);
-    setPage((now) => (now.step > 0 && now.step < 4 ? now : { ...now, step: 1 }));
+    setPage((now) => (now.step > 0 && now.step < 4 ? now : { ...now, open: true, step: 1 }));
   };
 
   const spots = page.open ? [backSpot, showSpot] : tiles;
@@ -148,7 +150,7 @@ export function Partner() {
   const hands = drag as Record<string, (event: PointerEvent<HTMLElement>) => void>;
   return (
     <section id="qiwi" ref={track} data-held={supported ? "" : undefined} className={styles.partner} data-flat={!supported} aria-label={paymentPartner.label}>
-      <div className={styles.pin}>
+      <div className={styles.pin} data-open={page.open}>
         <div className={`wrap intro ${styles.words}`}>
           <h2>{paymentPartner.label}</h2>
           <p>{paymentPartner.intro}</p>
@@ -197,9 +199,9 @@ export function Partner() {
           box={keys}
           page={page}
           clock={clock}
-          spoken={supported}
+          interactive={supported}
           onOpen={(index) => {
-            byKey.current = true;
+            byKey.current = !supported;
             open(index);
           }}
           onClose={() => {
@@ -210,7 +212,7 @@ export function Partner() {
           onSpot={(key) => {
             // A key that has the focus must be in sight, however the terminal was turned.
             if (key !== null) state.current.home += 1;
-            light(key === null ? null : spots[key]!);
+            light(key === null ? null : spots[key] ?? null);
           }}
         />
       </div>

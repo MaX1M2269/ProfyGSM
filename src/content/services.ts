@@ -93,23 +93,16 @@ export const brands = {
   computers: ["Lenovo", "Asus", "Acer", "Dell", "HP", "Toshiba", "BenQ", "Microsoft", "PlayStation", "Xbox"],
 } as const;
 
-/** The way of a repair through the shop. `print` is what the service ticket says once a stage is done, `stamp` the time on the example. */
+/** Five selectable stages, illustrated with a screen repair. */
 export const journey = [
-  { id: "predare", name: "Predare aparat", text: "Ne lași aparatul și primești bonul de service.", print: "Aparat primit, bon emis", stamp: "Lu 09:12" },
-  { id: "diagnostic", name: "Diagnostic & Piese", text: "Căutăm defectul. Dacă trebuie o piesă, o comandăm.", print: "Defect găsit, ecran pregătit", stamp: "Lu 11:40" },
-  { id: "lucru", name: "În lucru", text: "Tehnicianul lucrează la el.", print: "Ecran înlocuit", stamp: "Lu 15:05" },
-  { id: "verificare", name: "Verificare finală", text: "Îl mai verificăm o dată, cap-coadă.", print: "Touch, sunet, camere, încărcare", stamp: "Ma 10:20" },
-  { id: "gata", name: "Gata de ridicare", text: "E reparat. Vii și îl ridici.", print: "Te așteaptă la magazin", stamp: "Ma 10:45" },
+  { id: "predare", name: "Predare aparat", text: "Ne arăți ce s-a întâmplat cu telefonul și primești un bon de service. Păstrează-l până la ridicare." },
+  { id: "diagnostic", name: "Diagnostic & Piese", text: "Verificăm ecranul și conectorii. Dacă trebuie înlocuită o piesă, căutăm una potrivită pentru modelul tău." },
+  { id: "lucru", name: "În lucru", text: "Tehnicianul desface telefonul, deconectează bateria și montează noul ecran." },
+  { id: "verificare", name: "Verificare finală", text: "Testăm imaginea, luminozitatea și răspunsul la atingere, inclusiv în colțurile ecranului." },
+  { id: "gata", name: "Gata de ridicare", text: "Telefonul e pregătit. Vino cu bonul de service și verificăm împreună noul ecran." },
 ] as const;
 
-/** The ticket in the status section. It is an example, says so, and may never look like somebody's real one. */
-export const sample = {
-  kind: "Bon de service",
-  mark: "Exemplu",
-  device: "Telefon, ecran spart",
-  done: "Gata de ridicare",
-  note: ["Bonul de aici e un exemplu. Pentru aparatul tău, sună la", "și îți spunem în ce etapă e."],
-} as const;
+export const sample = { mark: "Exemplu", device: "Înlocuirea unui ecran" } as const;
 
 /**
  * Payment-terminal partner. QIWI Romania SRL (CUI 25799133) became StartPay Services

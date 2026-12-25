@@ -32,17 +32,14 @@ void main() {
   float lamp = uLamp * exp(-dot(off, off) * 8.5);
   float light = uLight;
   float lit = smoothstep(when * 0.84, when * 0.84 + 0.2, light);
-  // The display does not simply come on: it catches, loses it and catches again.
   float shown = 1.0 - smoothstep(0.15, 0.2, when);
-  float beat = step(0.42, hash(vec2(floor(light * 74.0), 3.0)));
-  lit *= mix(1.0, mix(beat, 1.0, smoothstep(0.17, 0.3, light)), shown * step(light, 0.3));
 
   vec3 dark = linear(texture(uStins, at).rgb);
   vec3 alive = linear(texture(uSalvat, at).rgb);
   // The break is still there when the light comes back, and closes from its ends to where it began.
   float left = uHit.z * (1.0 - smoothstep(0.32, 0.8, light));
   float away = length((at - uHit.xy) * vec2(1.0, 0.5625));
-  float broken = smoothstep(0.06, 0.24, grey(at, 2.0)) * smoothstep(left, left - 0.012, away) * step(0.001, left);
+  float broken = smoothstep(0.06, 0.24, grey(at, 2.0)) * (1.0 - smoothstep(left - 0.012, left, away)) * step(0.001, left);
   alive = mix(alive, alive * 0.22 + vec3(0.34, 0.36, 0.4) * 0.42, broken * 0.85);
 
   // The lamp in the hand fades out softly, and does not wait for its turn.

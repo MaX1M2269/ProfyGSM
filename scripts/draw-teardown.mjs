@@ -9,7 +9,7 @@
  * sees them: sharp turns both into WebP here, once, on this computer.
  *
  * The processor's face is a second picture, die.webp, because the intro ends on it too. Under it
- * lies a bare plate: the page cuts its call line into that as live text (src/content/hero.ts).
+ * a stamped steel bracket holds the display connectors against the board.
  *
  * The grid is 972 x 2000. All outside measures are those of raw_GSM/smartphone.glb, so the 3D
  * phone takes over without a change of shape: 13.332 units to a millimetre, a frame of 71.9 by
@@ -536,28 +536,26 @@ for (const x of [150, 180, 210, 240, 270, 300]) {
   for (const at of [x, W - x]) out.push(circle(at, 1918, 7.4, { fill: "#050608" }), circle(at + 0.4, 1919.2, 7.4, { fill: "none", stroke: "#fff", "stroke-opacity": 0.32, "stroke-width": 1 }));
 }
 
-/* ------------------------------------------------------------------ the plate with the call line */
-
+// Flex connectors, insulating pads and stamped steel retaining bracket.
 {
-  // It covers the plugs of battery and display. The page cuts its line of text into it, so it stays bare here.
-  const { x, y, width, height } = hero.call;
-  const [w, h] = [width * W, height * H];
-  const [left, top] = [x * W - w / 2, y * H - h / 2];
-  const d = `${box(left, top, w, h, 15)}`;
-  const inner = box(left + 5, top + 5, w - 10, h - 10, 11);
+  const bracket = "M201 1022h154l24 16h205l23-16h128q13 0 13 13v63q0 12-13 12H604l-18-15H384l-23 15H201q-13 0-13-13v-62q0-13 13-13Z";
+  for (const x of [266, 600]) {
+    out.push(ribbon(x, 1000, 76, 158, 9), plug(x - 20, 1003, 116, 27), plug(x - 20, 1095, 116, 30));
+  }
   out.push(
-    plug(left + 60, top - 18, 120, 28), plug(left + w - 180, top - 18, 120, 28), ribbon(left + 90, top + h - 8, 62, 44, 9), ribbon(left + w - 152, top + h - 8, 62, 44, 9),
-    shadow(d, { by: 10, blur: 14, opacity: 0.8 }),
-    shape(d, { fill: "url(#plate)", filter: "url(#raised)" }),
-    brushed(d, 0.16),
-    grained(d, 0.06, 0.2),
-    // A pressed line runs round it, a hair inside the edge
-    shape(inner, { fill: "none", stroke: "#000", "stroke-opacity": 0.55, "stroke-width": 1.5 }),
-    shape(inner, { fill: "none", stroke: "#fff", "stroke-opacity": 0.13, "stroke-width": 1, transform: "translate(.6 1.3)" }),
-    screw(left + 28, top + h / 2, 0.96), screw(left + w - 28, top + h / 2, 0.96),
-    // Silkscreen marks at both ends, as beside a connector on a real board
-    [[left + 54, 1], [left + w - 54, -1]].map(([at, to]) => line(`M${n(at + to * 9)} ${n(top + 24)}H${n(at)}V${n(top + h - 24)}H${n(at + to * 9)}`, { stroke: "#b9bcc4", "stroke-opacity": 0.42, "stroke-width": 1.7 })),
+    shadow(bracket, { by: 9, blur: 10, opacity: 0.95 }),
+    shape(bracket, { fill: "url(#steel)", filter: "url(#raised)" }), brushed(bracket, 0.52),
+    grained(bracket, 0.08, 0.25), screw(212, 1066, 1.05), screw(724, 1066, 1.05),
+    code(396, 1050, 3.1, "#454850", 0.85), screw(564, 1066, 0.87),
+    ribbon(758, 1018, 34, 98, 3), plug(744, 1097, 62, 24),
   );
+  for (const x of [245, 596]) {
+    const pad = box(x, 1033, 101, 65, 8);
+    out.push(shape(pad, { fill: "url(#plate)", filter: "url(#edge)" }), grained(pad, 0.3, 0.4));
+  }
+  for (let x = 450; x < 535; x += 16) {
+    out.push(rect(x, 1054, 9, 24, 4, { fill: "url(#gold)", filter: "url(#edge)" }));
+  }
 }
 
 const fasteners = [

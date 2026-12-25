@@ -19,6 +19,9 @@ export function createStudio(gl: WebGLRenderer) {
   light(1.6, 9, [10, 1, 1.5], "#e6f0ff", 7);
   light(9, 3, [0, -1, 11], "#ffffff", 1.1);
   light(5, 2, [3, 3, -11], "#ffffff", 4);
+  // Narrow grazing lights pick up the case lip and the cabinet's rounded folds.
+  light(0.75, 9.5, [-6, 1, 8.5], "#daeaff", 6.8);
+  light(0.85, 7, [6.8, 1.8, -8], "#fff3de", 6.1);
   const generator = new PMREMGenerator(gl);
   const target = generator.fromScene(scene, 0.035);
   generator.dispose();

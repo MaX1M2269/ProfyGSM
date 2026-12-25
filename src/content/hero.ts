@@ -11,15 +11,11 @@ import { site } from "./site.ts";
  * `chip` is where the processor sits, as a share of the phone's width and height, and how
  * wide it is. Its etched face (die.webp) and the last frame of the intro both land there. If the
  * processor is elsewhere on the final picture, these three numbers are all that changes.
- *
- * `call` is where the engraved call line lies, measured the same way: its middle, and the width
- * and height of the plate it is cut into. It is part of the page, so it works on any picture.
  */
 export const hero = {
   left: site.tagline,
   right: site.motto,
   chip: { x: 0.5, y: 0.405, size: 0.36 },
-  call: { x: 0.5, y: 0.5335, width: 0.62, height: 0.05, text: "Sună-ne acum" },
   /** The two chips the unlock starts from, MODEM and BB, as printed on the drawing: middle and size. */
   signals: [
     { x: 0.6286, y: 0.2167, width: 0.117, height: 0.0555 },

@@ -125,7 +125,8 @@ function Phone({ spin, pose, frame, onReady }: Props) {
 export default function HeroPhoneScene({ wake, running, onLost, ...phone }: Props & { wake: Wake; running: boolean; onLost: () => void }) {
   return (
     <Stage camera={CAMERA} running={running} wake={wake} onLost={onLost}>
-      <directionalLight position={[3, 6, 6]} intensity={1.5} />
+      <directionalLight position={[3, 6, 6]} intensity={0.9} />
+      <pointLight position={[-1.85, 2.15, 1.8]} intensity={14} color="#e5efff" />
       <Phone {...phone} />
     </Stage>
   );

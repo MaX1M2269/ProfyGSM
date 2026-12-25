@@ -92,7 +92,6 @@ export function Opening({ picture, die, warm }: { picture: string; die: string; 
 
   useEffect(() => {
     const [box, held, place, phone] = [root.current!, scene.current!, stage.current!, body.current!];
-    const call = phone.querySelector<HTMLElement>("[data-call]")!;
     const signals = [...phone.querySelectorAll<HTMLElement>("[data-signal]")].map((chip) => [chip, ...chip.children] as HTMLElement[]);
     const rail = held.querySelector<HTMLElement>("[data-rail]")!;
     const fills = [...rail.querySelectorAll<HTMLElement>("[data-fill]")];
@@ -165,14 +164,6 @@ export function Opening({ picture, die, warm }: { picture: string; die: string; 
       view.current!.style.opacity = seen.toFixed(3);
       view.current!.style.visibility = seen < 0.004 ? "hidden" : "visible";
 
-      // Calling is for the phone at rest. Once it turns, neither a click nor the Tab key finds the line.
-      const callable = quiet ? poster.act === 0 : angle < 0.5;
-      if (call.inert === callable) {
-        call.inert = !callable;
-        call.style.pointerEvents = callable ? "" : "none";
-        call.tabIndex = callable ? 0 : -1;
-      }
-
       // A little life under the pointer, less once the phone plays its part.
       tilt.x = follow(tilt.x, tilt.toX, 7, dt);
       tilt.y = follow(tilt.y, tilt.toY, 7, dt);
@@ -181,6 +172,7 @@ export function Opening({ picture, die, warm }: { picture: string; die: string; 
 
       const y = mix(screen / 2, acts.middle * screen, later);
       const scale = mix(1, acts.scale, later) * (quiet ? 1 : 1 - 0.045 * midTurn(at));
+      if (swaying) phone.style.setProperty("--glint", `${(52 + tilt.y * 6).toFixed(1)}%`);
       const pitch = -tilt.x * loose;
       if (seen > 0.004) {
         // At rest the chip lies exactly in the screen's plane, where the intro left it.
@@ -217,8 +209,6 @@ export function Opening({ picture, die, warm }: { picture: string; die: string; 
       now.loose = choice.current === null ? looseAt(at) : 0;
       wake.ask();
 
-      rail.style.opacity = span(at, 0.1, 0.34).toFixed(3);
-      rail.inert = at < 0.1;
       fills.forEach((fill, i) => {
         fill.style.transform = `scaleX(${span(at, ACTS[i]!.from, ACTS[i + 1]?.from ?? RUN).toFixed(4)})`;
       });
@@ -284,7 +274,7 @@ export function Opening({ picture, die, warm }: { picture: string; die: string; 
         </div>
       </section>
 
-      {/* Over the words, untouchable but for its call line. */}
+      {/* The rotating layers leave the controls clickable. */}
       <div className={styles.way}>
         <div className={styles.layer}>
           <div ref={shade} className={styles.shade} />
