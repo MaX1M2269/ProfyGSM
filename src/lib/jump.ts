@@ -1,8 +1,6 @@
-import { clearance } from "./clearance";
-
 /**
  * Every in-page jump on the site. The browser's own smooth scrolling was the
- * reason the dial felt unreliable: on a long page it can take a second to start,
+ * reason a jump felt unreliable: on a long page it can take a second to start,
  * and any leftover trackpad movement cancels it on the way.
  *
  * This one starts at once, never lasts longer than 0.9s, measures the goal again
@@ -76,9 +74,8 @@ export function jumpToSection(id: string) {
     const margin = parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
     return target.getBoundingClientRect().top + scrollY - margin;
   };
-  const aside = clearance(target, entry());
   jumpTo(
-    () => entry() + aside,
+    entry,
     () => {
       history.replaceState(history.state, "", `#${id}`);
       target.tabIndex = -1;

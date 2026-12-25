@@ -11,6 +11,35 @@ export const RAW_DIRS = ["raw_GSM", "raw_site"];
 export const OUT_DIR = "src/assets/shop";
 
 export const photos = [
+  // Povestea magazinului: four frames of 4:5, the shape of the picture beside the years
+  {
+    source: "raw_GSM/Electronics.jpg",
+    output: "story-rafturi.jpg",
+    width: 1400,
+    crop: { left: 1392, top: 30, width: 2960, height: 3700 },
+    jpeg: { quality: 82 },
+  },
+  {
+    source: "raw_GSM/Person working on electronics.jpg",
+    output: "story-banc.jpg",
+    width: 1400,
+    crop: { left: 0, top: 640, width: 3840, height: 4800 },
+    jpeg: { quality: 82 },
+  },
+  {
+    source: "raw_GSM/Number 14.jpg",
+    output: "story-tejghea.jpg",
+    width: 1400,
+    crop: { left: 1060, top: 0, width: 3200, height: 4000 },
+    jpeg: { quality: 82 },
+  },
+  {
+    source: "raw_GSM/Person working.jpg",
+    output: "story-microscop.jpg",
+    width: 1400,
+    crop: { left: 0, top: 600, width: 3699, height: 4624 },
+    jpeg: { quality: 82 },
+  },
   // Premii
   {
     source: "raw_GSM/PROFYGSM Top 10k Trophy.jpg",
@@ -127,7 +156,7 @@ export const MODEL_RAW = "raw_GSM";
 export const MODEL_OUT = "public/models";
 export const modelSlots = {
   smartphone: ["iphone", "phone", "telefon"],
-  "payment-terminal": ["terminal", "kiosk", "qiwi", "qiwikiosk", "paymentkiosk", "qiwiterminal"],
+  "payment-terminal": ["terminal", "kiosk", "startpay", "paymentkiosk"],
   case: ["husa"],
 };
 /** Slots with no original of their own: the case is made to measure for the phone. */
@@ -155,7 +184,7 @@ export const rebuiltModels = {
 };
 /** What else a script reads. A change in any of these files makes its model again. */
 export const modelParts = {
-  "payment-terminal": ["scripts/models/logo.py", "src/components/brand/qiwi-paths.ts"],
+  "payment-terminal": ["scripts/models/logo.py", "src/components/brand/startpay-paths.ts"],
   case: ["scripts/models/logo.py", "src/components/brand/logo-paths.ts"],
 };
 export const MODEL_KIT = "scripts/models/common.py";

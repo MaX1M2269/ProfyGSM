@@ -106,8 +106,8 @@ function furnish(root: Object3D, terminal: Terminal) {
       if (material.name === "Glass") Object.assign(material, { roughness: 0.09, envMapIntensity: 0.56 });
       if (material.name === "Brushed") Object.assign(material, { roughness: 0.26, envMapIntensity: 1.2 });
       if (material.name === "Polished") material.roughness = 0.12;
-      if (["Navy", "Rear", "Yellow", "Door"].includes(material.name)) {
-        material.roughness = material.name === "Door" ? 0.48 : 0.4;
+      if (["Coat", "Side", "Rear", "Door", "FootCoat"].includes(material.name)) {
+        material.roughness = material.name === "Door" ? 0.46 : 0.42;
         material.normalScale.setScalar(0.24);
       }
       if (material.aoMap) material.aoMapIntensity = 1.1;
@@ -352,8 +352,8 @@ function Terminal3D({ state, words, spin, onProbe, onReady }: Props) {
   return (
     <group>
       <group ref={turn}>
-        <Shadow width={1.35} depth={1.14} strength={0.87} />
-        <Shadow width={2.25} depth={1.95} strength={0.28} />
+        <Shadow width={1.62} depth={1.34} strength={0.87} />
+        <Shadow width={2.45} depth={2.1} strength={0.28} />
         {made && <primitive object={made.model} />}
       </group>
       <Floor />

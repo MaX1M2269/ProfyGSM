@@ -477,6 +477,33 @@
   }
 }
 
+/* A phone has no room to the right of the shop: what stands there is named on the side of the middle. */
+@media (max-width: 640px) {
+  .mark[data-place="campus"] > span {
+    right: 0.85rem;
+    bottom: auto;
+    transform: translateY(-50%);
+  }
+
+  .mark[data-place="iulius"] > span {
+    top: 0.8rem;
+    left: auto;
+    transform: translateX(-26%);
+  }
+
+  /* When the stop comes to the left edge, its name stands over it. */
+  .pin .stop[data-edge="true"] > span {
+    right: auto;
+    bottom: 1.4rem;
+    left: -1rem;
+    transform: none;
+  }
+
+  .sign {
+    padding-inline: 0.7rem;
+  }
+}
+
 @media (max-height: 500px) and (orientation: landscape) and (max-width: 1279px) {
   .pin {
     min-height: 0;

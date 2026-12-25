@@ -105,13 +105,12 @@ export const journey = [
 export const sample = { mark: "Exemplu", device: "Înlocuirea unui ecran" } as const;
 
 /**
- * Payment-terminal partner. QIWI Romania SRL (CUI 25799133) became StartPay Services
- * S.R.L. in August 2023. If the shop rebrands the terminal, change `label` and `name`:
- * the heading, the terminal's screen and the menu follow.
+ * Payment-terminal partner: StartPay Services SRL, CUI 25799133, startpay.ro. The heading and
+ * the terminal's screen read their words from here, its outlines and colours from brand/startpay-paths.ts.
  */
 export const paymentPartner = {
-  label: "Partener QIWI",
-  name: "QIWI",
+  label: "Partener StartPay",
+  name: "StartPay",
   intro: "Încarci creditul, plătești factura și pleci. Terminalul e în magazin.",
 };
 

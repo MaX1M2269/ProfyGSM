@@ -9,8 +9,8 @@
   "payment-terminal": {
     "source": "raw_GSM/payment-terminal.glb",
     "sourceSha256": "28d314b160b004db8670c1cbc0a9677555d180189fd73f10f68ac8aed18b6d59",
-    "recipe": "796309911d3d",
-    "sha256": "866e477a2a1734d01daf16ea325ab69d79dfdc5f75c9fa48e90519a1891d3239"
+    "recipe": "2171eb9c1704",
+    "sha256": "06da82fe3dac50b5c581aafc75ab98b92a1347f04c4a18df1d361bc803633f19"
   },
   "case": {
     "source": "raw_GSM/smartphone.glb",

@@ -1,15 +1,13 @@
 import { type CanvasTexture, LinearFilter, LinearMipmapLinearFilter, ShaderMaterial, Vector2, Vector4 } from "three";
 import { offered, serviceIcons, terminalWords as say } from "@/content/terminal";
-import { paymentPartner } from "@/content/services";
-import { QIWI_ORANGE, qiwiPaths } from "@/components/brand/qiwi-paths";
+import { START_INK, START_LOGO, START_ORANGE, startpayPaths } from "@/components/brand/startpay-paths";
 import { drawn } from "./paint";
 import { backSpot, EDGE, HEAD, showSpot, type Spot, TALL, tiles, WIDE } from "./terminalLayout";
 
 type Pen = CanvasRenderingContext2D;
-const NAVY = "#212756";
-const SOFT = "#4d547f";
-/** Words on orange: deep navy, 7:1. */
-const DEEP = "#171b40";
+/** StartPay's own ink, for words on light and on its orange alike. */
+const INK = START_INK;
+const SOFT = "#4a5f75";
 
 const family = (name: "sans" | "mono") => getComputedStyle(document.documentElement).getPropertyValue(`--font-${name}`) || "system-ui";
 const type = (pen: Pen, size: number, weight: number, name: "sans" | "mono" = "sans", spacing = -0.028) => {
@@ -39,7 +37,7 @@ function wrap(pen: Pen, words: string, x: number, y: number, width: number, line
 }
 
 function icon(pen: Pen, id: (typeof offered)[number]["id"], x: number, y: number, size: number) {
-  box(pen, { x, y, w: size, h: size }, size * 0.25, NAVY);
+  box(pen, { x, y, w: size, h: size }, size * 0.25, INK);
   pen.save();
   pen.translate(x + size * 0.17, y + size * 0.17);
   pen.scale((size * 0.66) / 24, (size * 0.66) / 24);
@@ -50,44 +48,45 @@ function icon(pen: Pen, id: (typeof offered)[number]["id"], x: number, y: number
   pen.restore();
 }
 
-/** QIWI's ring, in one colour: `size` pixels across the 1000 units it is drawn on. */
-function mark(pen: Pen, x: number, y: number, size: number, fill: string) {
+/** StartPay's name as it writes it, on dark: `size` is how wide it is. */
+function wordmark(pen: Pen, x: number, y: number, size: number) {
   pen.save();
   pen.translate(x, y);
-  pen.scale(size / 1000, size / 1000);
-  pen.fillStyle = fill;
-  for (const d of [qiwiPaths.ring, qiwiPaths.tail]) pen.fill(new Path2D(d));
+  pen.scale(size / 490.4, size / 490.4);
+  for (const [d, fill] of [[startpayPaths.start, "#fff"], [startpayPaths.pay, START_LOGO]] as const) {
+    pen.fillStyle = fill;
+    pen.fill(new Path2D(d));
+  }
   pen.restore();
 }
 
 function header(pen: Pen, clock: string) {
-  pen.fillStyle = "#eaf0f6";
+  pen.fillStyle = "#edf1f6";
   pen.fillRect(0, 0, WIDE, TALL);
-  pen.fillStyle = QIWI_ORANGE;
+  pen.fillStyle = INK;
   pen.fillRect(0, 0, WIDE, HEAD);
-  mark(pen, 24, 17, 100, DEEP);
-  pen.fillStyle = DEEP;
+  pen.fillStyle = START_ORANGE;
+  pen.fillRect(0, HEAD - 6, WIDE, 6);
+  wordmark(pen, EDGE, 21, 300);
   pen.textAlign = "left";
-  type(pen, 54, 800);
-  pen.fillText(paymentPartner.name, 124, 71);
-  const after = 124 + pen.measureText(paymentPartner.name).width + 26;
-  type(pen, 29, 600);
-  pen.fillText(say.kind, after, 67);
+  pen.fillStyle = "#b9c6d4";
+  type(pen, 29, 500);
+  pen.fillText(say.kind, EDGE + 300 + 32, 65);
   pen.textAlign = "right";
-  pen.fillStyle = DEEP;
+  pen.fillStyle = "#fff";
   type(pen, 33, 500, "mono", 0);
   pen.fillText(clock, WIDE - 44, 67);
   const right = WIDE - 44 - pen.measureText(clock).width - 34;
   for (let i = 0; i < 4; i++) {
     const tall = 11 + i * 6;
-    box(pen, { x: right - 46 + i * 12, y: 66 - tall, w: 7, h: tall }, 2, DEEP);
+    box(pen, { x: right - 46 + i * 12, y: 66 - tall, w: 7, h: tall }, 2, "#fff");
   }
   pen.textAlign = "left";
 }
 
 function menu(pen: Pen, clock: string) {
   header(pen, clock);
-  pen.fillStyle = NAVY;
+  pen.fillStyle = INK;
   type(pen, 52, 700, "sans", -0.038);
   pen.fillText(say.question, EDGE, 184);
   offered.forEach(({ id, name, detail }, i) => {
@@ -99,7 +98,7 @@ function menu(pen: Pen, clock: string) {
     box(pen, tiles[i]!, 30, "#fff");
     pen.restore();
     icon(pen, id, x + 28, y + 28, 78);
-    pen.fillStyle = NAVY;
+    pen.fillStyle = INK;
     type(pen, 40, 700, "sans", -0.036);
     pen.fillText(name, x + 28, y + h - 68, w - 44);
     pen.fillStyle = SOFT;
@@ -112,7 +111,7 @@ function menu(pen: Pen, clock: string) {
 function detail(pen: Pen, clock: string, at: number, step: number) {
   header(pen, clock);
   const service = offered[at]!;
-  box(pen, backSpot, 34, NAVY);
+  box(pen, backSpot, 34, INK);
   pen.strokeStyle = pen.fillStyle = "#fff";
   pen.lineWidth = 4;
   pen.lineCap = pen.lineJoin = "round";
@@ -127,7 +126,7 @@ function detail(pen: Pen, clock: string, at: number, step: number) {
   pen.fillText(say.back, 118, 174);
 
   icon(pen, service.id, EDGE, 246, 128);
-  pen.fillStyle = NAVY;
+  pen.fillStyle = INK;
   type(pen, 58, 700, "sans", -0.042);
   const y = wrap(pen, service.name, EDGE, 452, 400, 62);
   pen.fillStyle = SOFT;
@@ -143,7 +142,7 @@ function detail(pen: Pen, clock: string, at: number, step: number) {
     const w = pen.measureText(one).width + 48;
     if (x + w > WIDE - EDGE) [x, row] = [500, row + 70];
     box(pen, { x, y: row, w, h: 58 }, 29, "#fff");
-    pen.fillStyle = NAVY;
+    pen.fillStyle = INK;
     pen.fillText(one, x + 24, row + 40);
     x += w + 12;
   }
@@ -157,13 +156,13 @@ function detail(pen: Pen, clock: string, at: number, step: number) {
     const now = step === i + 1;
     const done = step > i + 1;
     const place = { x: 500, y: top + 22 + i * (tall + 12), w: WIDE - 500 - EDGE, h: tall };
-    box(pen, place, 26, now ? QIWI_ORANGE : "#fff");
+    box(pen, place, 26, now ? START_ORANGE : "#fff");
     pen.beginPath();
     pen.arc(place.x + 52, place.y + tall / 2, 27, 0, Math.PI * 2);
-    pen.fillStyle = now ? DEEP : done ? QIWI_ORANGE : "#e3eaf2";
+    pen.fillStyle = now ? INK : done ? START_ORANGE : "#e3eaf2";
     pen.fill();
     if (done) {
-      pen.strokeStyle = DEEP;
+      pen.strokeStyle = INK;
       pen.lineWidth = 5;
       pen.beginPath();
       pen.moveTo(place.x + 41, place.y + tall / 2 + 1);
@@ -171,13 +170,13 @@ function detail(pen: Pen, clock: string, at: number, step: number) {
       pen.lineTo(place.x + 64, place.y + tall / 2 - 8);
       pen.stroke();
     } else {
-      pen.fillStyle = now ? QIWI_ORANGE : NAVY;
+      pen.fillStyle = now ? START_ORANGE : INK;
       pen.textAlign = "center";
       type(pen, 29, 600, "mono", 0);
       pen.fillText(String(i + 1), place.x + 52, place.y + tall / 2 + 10);
       pen.textAlign = "left";
     }
-    pen.fillStyle = now ? DEEP : NAVY;
+    pen.fillStyle = now ? INK : INK;
     type(pen, 32, 600, "sans", -0.026);
     const wide = place.w - 128;
     const two = pen.measureText(words).width > wide;
@@ -185,7 +184,7 @@ function detail(pen: Pen, clock: string, at: number, step: number) {
   });
 
   const busy = step > 0 && step < 4;
-  box(pen, showSpot, 42, busy ? "#d3dce6" : NAVY);
+  box(pen, showSpot, 42, busy ? "#d3dce6" : INK);
   pen.fillStyle = busy ? SOFT : "#fff";
   pen.textAlign = "center";
   type(pen, 34, 700);
@@ -260,14 +259,14 @@ export async function createTerminal(lean: boolean, first: { clock: string; at: 
         vec3 color = x < 1.0 ? texture2D( uMenu, vec2( x, vUv.y ) ).rgb : texture2D( uDetail, vec2( x - 1.0, vUv.y ) ).rgb;
         float seam = at.y > ${HEAD}.0 ? exp( - abs( x - 1.0 ) * 26.0 ) * step( 1.0, x ) * sin( uPage * 3.1416 ) : 0.0;
         color *= 1.0 - seam * 0.16;
-        // Hovered or focused: a clean orange line round it, and a breath of it on the tile
+        // Hovered or focused: a clean line in StartPay's orange round it, and a breath of it on the tile
         float away = rounded( at, uSpot, min( 30.0, uSpot.w * 0.5 ) );
         color = mix( color, color * vec3( 1.0, 0.93, 0.8 ), uSpotOn * ( 1.0 - smoothstep( -1.0, 1.0, away ) ) * 0.55 );
-        color = mix( color, vec3( 1.0, 0.262, 0.0 ), uSpotOn * ( 1.0 - smoothstep( 2.0, 3.6, abs( away - 1.5 ) ) ) );
+        color = mix( color, vec3( 1.0, 0.191, 0.0 ), uSpotOn * ( 1.0 - smoothstep( 2.0, 3.6, abs( away - 1.5 ) ) ) );
         // Where a finger has just been
         float far = distance( at, uTouch );
         float ring = exp( - pow( ( far - uRipple * 210.0 ) / 26.0, 2.0 ) ) * ( 1.0 - uRipple );
-        color = mix( color, vec3( 1.0, 0.33, 0.02 ), ring * 0.46 );
+        color = mix( color, vec3( 1.0, 0.26, 0.02 ), ring * 0.46 );
         // The room in the glass, which moves as the terminal turns
         float band = dot( vUv, vec2( 0.82, - 0.57 ) ) + uGlare;
         color += vec3( 0.9, 0.95, 1.0 ) * ( smoothstep( 0.2, 0.42, band ) - smoothstep( 0.42, 0.45, band ) ) * 0.055;
@@ -312,23 +311,20 @@ export type Terminal = Awaited<ReturnType<typeof createTerminal>>;
 export const signPicture = () =>
   lit(
     drawn(1272, 186, (pen, w, h) => {
-      const light = pen.createLinearGradient(0, 0, 0, h);
-      light.addColorStop(0, "#ff9d1f");
-      light.addColorStop(1, QIWI_ORANGE);
-      pen.fillStyle = light;
+      pen.fillStyle = "#06080c";
       pen.fillRect(0, 0, w, h);
-      pen.fillStyle = DEEP;
+      pen.fillStyle = "#fff";
       pen.textAlign = "center";
-      type(pen, 82, 700, "sans", -0.03);
+      type(pen, 84, 650, "sans", -0.025);
       pen.fillText(say.sign, w / 2, 120);
     }),
   );
 
-/** Printed on the yellow door: navy, on nothing. */
+/** Printed on the orange door: white, on nothing. */
 export const labelPicture = (words: string) => {
   const texture = lit(
     drawn(680, 88, (pen, w) => {
-      pen.fillStyle = DEEP;
+      pen.fillStyle = "#fff";
       pen.textAlign = "center";
       type(pen, 46, 700, "sans", 0.16);
       pen.fillText(words, w / 2, 60);

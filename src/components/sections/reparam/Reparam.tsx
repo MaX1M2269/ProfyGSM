@@ -18,6 +18,8 @@ const [INTRO, EACH] = [0.6, 0.92];
 const [WAKES, AWAKE, LANDS] = [0.24, 0.68, 0.8];
 /** The words follow once the display is on and the light has begun to spread. */
 const TOLD = 0.5;
+/** Seconds the light takes when it is asked for by hand. */
+const TURN = 0.95;
 const rooms = devices.map(({ scene }) => scenes.find(({ id }) => id === scene)!);
 const jumping = () => "jumping" in document.documentElement.dataset;
 
@@ -27,29 +29,42 @@ const jumping = () => "jumping" in document.documentElement.dataset;
  * own, and finds what is there before that.
  *
  * The section rises over the hero, which is still held under it, so there is no empty page between the
- * two. All of it is decided by the scroll position; choosing a name just scrolls there. The rooms are
- * pictures from scripts/scenes, and light.ts lets the light into them. Without WebGL, the lit picture
- * fades in over the dark one, and with less motion preferred it is simply one or the other.
+ * two. The scroll position decides which room it is and when its light comes on; choosing a name just
+ * scrolls there. The button turns the light of one room on or off by hand, without moving the page, and
+ * what it said holds until the room changes.
+ *
+ * The rooms are pictures from scripts/scenes, and light.ts lets the light into them. Whenever that light
+ * is not there, because WebGL is missing, lost or still loading, the lit picture fades in over the dark
+ * one instead, so a repaired device is always seen repaired.
  */
 export function Reparam() {
   const track = useRef<HTMLElement>(null);
   const pin = useRef<HTMLDivElement>(null);
-  const canvas = useRef<HTMLCanvasElement>(null);
+  /** Holds the canvas. Each light gets a new one: a canvas whose context was released never gets it back. */
+  const glass = useRef<HTMLDivElement>(null);
   const light = useRef<Light | null>(null);
   const scrub = useRef<Scrub | null>(null);
   const { show, supported, life, onLost } = useStage(track);
-  const [now, setNow] = useState({ index: -1, told: false });
-  const [warmed, setWarmed] = useState(false);
+  /** What the button last said about this room, how bright it was then, and how far the light has come since. */
+  const asked = useRef<{ on: boolean; from: number; way: number } | null>(null);
+  /** How much light is on in the room on screen, from 0 to 1. */
+  const level = useRef(0);
+  /** `bare` is the last room that had to be shown without the light. */
+  const [now, setNow] = useState({ index: -1, told: false, bare: -1 });
 
   useEffect(() => {
     if (!show) return;
-    const made = createLight(canvas.current!, rooms, isLean(), () => scrub.current?.refresh(), onLost);
+    const canvas = document.createElement("canvas");
+    glass.current!.append(canvas);
+    const made = createLight(canvas, rooms, isLean(), () => scrub.current?.refresh(), onLost);
     light.current = made;
     made?.want(0);
     scrub.current?.refresh();
     return () => {
       light.current = null;
       made?.destroy();
+      canvas.remove();
+      scrub.current?.refresh();
     };
   }, [life, onLost, show]);
 
@@ -92,37 +107,44 @@ export function Reparam() {
       const ready = Boolean(room?.has(index));
       if (index !== shown) {
         shown = index;
-        arrived = 0;
+        arrived = ready ? 0 : 1;
+        asked.current = null;
       }
       if (room && !jumping()) room.want(index);
-      arrived = ready ? (quiet || !dt ? 1 : Math.min(1, arrived + dt / 0.9)) : 0;
-      const on = quiet ? Number(time > 0.45) : smooth(span(time, WAKES, AWAKE)) * smooth(arrived);
+      arrived = quiet || !dt ? 1 : Math.min(1, arrived + dt / 0.9);
+      const own = asked.current;
+      if (own) own.way = quiet ? 1 : Math.min(1, own.way + dt / TURN);
+      const on = own ? mix(own.from, Number(own.on), smooth(own.way)) : quiet ? Number(time > 0.45) : smooth(span(time, WAKES, AWAKE)) * smooth(arrived);
+      level.current = on;
       if (ready) {
         // Between two rooms the power is out for a moment.
         const dusk = (index ? span(time, 0, 0.075) : 1) * (last ? 1 : 1 - span(time, 0.95, 0.998));
         room!.draw({ index, light: on, fade: quiet ? 1 : dusk * smooth(Math.min(1, arrived * 2.4)), push: quiet ? 0.97 : mix(0.97, 0.915, time), eye, hand });
       }
-      canvas.current!.dataset.ready = String(ready);
+      glass.current!.dataset.ready = String(ready);
 
       fills.forEach((fill, i) => {
         fill.style.transform = `scaleX(${(i < index ? 1 : i > index ? 0 : span(time, 0, 0.96)).toFixed(4)})`;
       });
       if (!jumping()) {
-        const next = { index: at < -0.06 ? -1 : index, told: on > TOLD || (!room && time > (WAKES + AWAKE) / 2) };
-        setNow((old) => (old.index === next.index && old.told === next.told ? old : next));
+        // By hand the words answer at once. By scrolling they wait for the light.
+        const next = { index: at < -0.06 ? -1 : index, told: own ? own.on : on > TOLD };
+        setNow((old) => {
+          const bare = ready ? old.bare : index;
+          return old.index === next.index && old.told === next.told && old.bare === bare ? old : { ...next, bare };
+        });
       }
-      return swaying || (ready && arrived < 1);
+      return swaying || arrived < 1 || Boolean(own && own.way < 1);
     };
 
     const onMove = (event: PointerEvent) => {
       if (event.pointerType !== "mouse" || still.matches) return;
-      const { left, top, width, height } = canvas.current!.getBoundingClientRect();
+      const { left, top, width, height } = glass.current!.getBoundingClientRect();
       if (event.clientY > top + height) return onLeave();
       [hand.toX, hand.toY] = [(event.clientX - left) / width, (event.clientY - top) / height];
       // The first touch of the lamp lights up where the mouse is, instead of flying in.
       if (hand.strength < 0.05) [hand.x, hand.y] = [hand.toX, hand.toY];
       [eye.toX, eye.toY, hand.on] = [hand.toX * 2 - 1, hand.toY * 2 - 1, 1];
-      setWarmed(true);
       scrub.current?.refresh();
     };
     const onLeave = () => {
@@ -148,22 +170,28 @@ export function Reparam() {
     };
   }, []);
 
-  const choose = useCallback((index: number, time = LANDS) => {
-    jumpTo(() => track.current!.getBoundingClientRect().top + scrollY + (INTRO + (index + time) * EACH) * pin.current!.offsetHeight);
+  const choose = useCallback((index: number) => {
+    asked.current = null;
+    jumpTo(() => track.current!.getBoundingClientRect().top + scrollY + (INTRO + (index + LANDS) * EACH) * pin.current!.offsetHeight);
   }, []);
+  const turn = () => {
+    asked.current = { on: !now.told, from: level.current, way: 0 };
+    setNow((old) => ({ ...old, told: !old.told }));
+    scrub.current?.refresh();
+  };
 
   const flat = !supported;
   return (
-    <section id="servicii" ref={track} data-held className={styles.track} style={{ "--intro": INTRO, "--each": EACH, "--rooms": rooms.length } as CSSProperties} aria-label="Reparăm">
+    <section id="servicii" ref={track} className={styles.track} style={{ "--intro": INTRO, "--each": EACH, "--rooms": rooms.length } as CSSProperties} aria-label="Reparăm">
       <div ref={pin} className={styles.pin} data-told={now.told} data-intro={now.index < 0}>
         <div className={styles.rooms} aria-hidden="true">
           {rooms.map(({ id, stins, salvat, focus, blur }, i) => (flat || i === Math.max(0, now.index)) && (
             <div key={id} data-on={i === Math.max(0, now.index)}>
               <Image src={stins.large} alt="" fill sizes="(max-aspect-ratio: 16/9) 178vh, 100vw" placeholder="blur" blurDataURL={blur} style={{ objectPosition: `${Math.min(100, (focus.x * 2 - 0.5) * 100)}% ${focus.y * 100}%` }} />
-              {flat && <Image data-lit src={salvat.large} alt="" fill sizes="(max-aspect-ratio: 16/9) 178vh, 100vw" style={{ objectPosition: `${Math.min(100, (focus.x * 2 - 0.5) * 100)}% ${focus.y * 100}%` }} />}
+              {(flat || i === now.bare) && <Image data-lit src={salvat.large} alt="" fill sizes="(max-aspect-ratio: 16/9) 178vh, 100vw" style={{ objectPosition: `${Math.min(100, (focus.x * 2 - 0.5) * 100)}% ${focus.y * 100}%` }} />}
             </div>
           ))}
-          <canvas key={life} ref={canvas} className={styles.canvas} />
+          <div ref={glass} className={styles.canvas} />
         </div>
         <div className={styles.shade} />
 
@@ -187,17 +215,11 @@ export function Reparam() {
         </div>
 
         {now.index >= 0 && (
-          <button type="button" className={styles.state} onClick={() => choose(now.index, now.told ? 0.15 : LANDS)}>
+          <button type="button" data-turn className={styles.state} onClick={turn}>
             <i aria-hidden="true" />
             {now.told ? "Vezi înainte" : "Vezi după reparație"}
             <span aria-hidden="true">↔</span>
           </button>
-        )}
-
-        {supported && (
-          <p className={`mono ${styles.hint}`} data-hidden={warmed && now.index >= 0} aria-hidden="true">
-            Mișcă mouse-ul ca să luminezi
-          </p>
         )}
 
         <ul className={styles.names} aria-label="Ce reparăm">

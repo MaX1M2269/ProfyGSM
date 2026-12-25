@@ -1,5 +1,4 @@
 import { Anchors } from "@/components/nav/Anchors";
-import { Dial } from "@/components/nav/Dial";
 import { Awards } from "@/components/sections/Awards";
 import { Brands } from "@/components/sections/Brands";
 import { Contact } from "@/components/sections/Contact";
@@ -35,7 +34,6 @@ export default function Page() {
         <Reviews />
         <Contact />
       </main>
-      <Dial />
     </>
   );
 }

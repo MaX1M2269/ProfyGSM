@@ -134,6 +134,9 @@ export function CityMap({ children }: { children: ReactNode }) {
         const under = cards.some(({ left, right, top, bottom }) => sx > left - 14 && sx < right + 14 && sy > top - 8 && sy < bottom + 8);
         const out = String(!inside || under);
         if (element.dataset.out !== out) element.dataset.out = out;
+        // Too close to the left edge for a name on that side. Only a phone's styles make use of it.
+        const edge = String(sx < 160);
+        if (element.dataset.edge !== edge) element.dataset.edge = edge;
       }
       const near = String(scale > 0.72);
       if (held.dataset.near !== near) held.dataset.near = near;

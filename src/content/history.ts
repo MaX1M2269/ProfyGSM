@@ -1,7 +1,8 @@
-/** Written over the film. */
 export const story = {
   title: "Reparăm în Iași din 1998",
   text: "Povestea magazinului, de la primul banc de lucru până astăzi.",
+  /** The pictures stand beside years they were not taken in, so the page says what they are. */
+  note: "Fotografiile arată magazinul și atelierul de azi.",
 };
 
 /** The shop's own history, as told on profygsm.ro. It names the shop, never a person. */
@@ -32,6 +33,9 @@ export const history = [
     text: "Nu suntem perfecți, dar încercăm să fim cei mai Profy.",
   },
 ] as const;
+
+/** Where "Azi" stands on the scale of years. Written down, not read from the clock: the page is built once. Update it with the year in the footer. */
+export const today = 2026;
 
 /** Exactly what the diploma and the trophy in the photo say. */
 export const trophy = {

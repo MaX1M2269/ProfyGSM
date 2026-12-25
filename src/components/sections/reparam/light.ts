@@ -106,7 +106,8 @@ export function createLight(canvas: HTMLCanvasElement, scenes: Scene[], small: b
   );
   ["uStins", "uSalvat", "uMap"].forEach((name, unit) => gl.uniform1i(uniform[name]!, unit));
 
-  const rooms = new Map<number, WebGLTexture[] | "coming">();
+  /** "failed" stays until the room is let go, so a missing file is not asked for on every frame. */
+  const rooms = new Map<number, WebGLTexture[] | "coming" | "failed">();
   let open = true;
   let cover = { wide: 1, tall: 1 };
 
@@ -175,7 +176,7 @@ export function createLight(canvas: HTMLCanvasElement, scenes: Scene[], small: b
         if (next < 0 || next >= scenes.length || rooms.has(next)) continue;
         rooms.set(next, "coming");
         load(next).catch((error: unknown) => {
-          rooms.delete(next);
+          if (rooms.get(next) === "coming") rooms.set(next, "failed");
           if (open) console.error("[reparam] a room could not be loaded.", error);
         });
       }

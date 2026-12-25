@@ -1,5 +1,5 @@
 import type { FocusEvent, RefObject } from "react";
-import { qiwiPaths } from "@/components/brand/qiwi-paths";
+import { startpayPaths } from "@/components/brand/startpay-paths";
 import { paymentPartner, type PaymentService } from "@/content/services";
 import { offered, serviceIcons, terminalWords as say } from "@/content/terminal";
 import action from "@/components/Action.module.css";
@@ -95,13 +95,10 @@ export function Panel({ page, clock, onOpen, onClose, onShow, interactive, onSpo
       onKeyDown={(event) => event.key === "Escape" && page.open && onClose()}
     >
       <div className={styles.bar} aria-hidden="true">
-        <strong>
-          <svg viewBox="150 0 760 720">
-            <path d={qiwiPaths.ring} />
-            <path d={qiwiPaths.tail} />
-          </svg>
-          {paymentPartner.name}
-        </strong>
+        <svg data-name viewBox="0 0 490.4 97">
+          <path d={startpayPaths.start} />
+          <path d={startpayPaths.pay} />
+        </svg>
         <span>{say.kind}</span>
         <svg viewBox="0 0 44 16">
           <path d="M1 14v-3M6 14V8M11 14V5M16 14V2" />

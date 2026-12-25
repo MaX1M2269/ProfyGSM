@@ -149,7 +149,7 @@ export function Partner() {
   const words = useMemo(() => ({ clock, at: page.at, step: page.step }), [clock, page.at, page.step]);
   const hands = drag as Record<string, (event: PointerEvent<HTMLElement>) => void>;
   return (
-    <section id="qiwi" ref={track} data-held={supported ? "" : undefined} className={styles.partner} data-flat={!supported} aria-label={paymentPartner.label}>
+    <section id="startpay" ref={track} className={styles.partner} data-flat={!supported} aria-label={paymentPartner.label}>
       <div className={styles.pin} data-open={page.open}>
         <div className={`wrap intro ${styles.words}`}>
           <h2>{paymentPartner.label}</h2>

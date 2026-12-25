@@ -4,11 +4,12 @@
  *   - every image on the site comes from raw_GSM, from profygsm.ro, or from the scenes of scripts/scenes, and
  *     each of those was made by today's scripts from the originals on record (no stock, nothing remote)
  *   - the three 3D models are made from today's original by today's script, at most 750 KB, standing on the ground
- *   - Three.js runs in two places, the hero and QIWI. Reparăm's light and the map are small canvases of their own
+ *   - Three.js runs in two places, the hero and the StartPay terminal. Reparăm's light and the map are small canvases of their own
  *   - the hero shows today's 3D phone, its one call line dials the shop, and its four acts keep their timing
- *   - Reparăm tells five evenings, rises over the hero without a gap, and nothing is left of the dial it replaced
+ *   - Reparăm tells five evenings, rises over the hero without a gap, and shows a repaired device whether or not its light runs
+ *   - the story holds five years and says that its photographs are of today; the floating menu is gone
  *   - the timeline has five stages and says that it is an example
- *   - the terminal carries QIWI's name and no other, and what is written on orange can be read
+ *   - the terminal carries StartPay's name and no other, its former one is nowhere in the project, and its words can be read
  *   - the map is real, has every landmark, and is only fetched when Locație comes near
  *   - reviews are word for word what they were, and every highlight is part of one
  *   - the shop is open when it is open, in summer, in winter and on holidays
@@ -23,14 +24,15 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { gzipSync } from "node:zlib";
-import { devices, journey, paymentServices, promise, sample, specialties } from "../src/content/services.ts";
+import { devices, journey, paymentPartner, paymentServices, promise, sample, specialties } from "../src/content/services.ts";
 import { googleRating, reviews } from "../src/content/reviews.ts";
 import { map, places, position } from "../src/content/iasi.generated.ts";
 import { scenes as rooms } from "../src/content/scenes.generated.ts";
-import { QIWI_ORANGE } from "../src/components/brand/qiwi-paths.ts";
+import { START_INK, START_LOGO, START_ORANGE, startpayPaths } from "../src/components/brand/startpay-paths.ts";
+import { history, story } from "../src/content/history.ts";
 import { openNow } from "../src/lib/openNow.ts";
 import { cases, casesNote } from "../src/content/hero.ts";
-import { closedDates, links, moved, sections, site, statusAppLive } from "../src/content/site.ts";
+import { closedDates, links, moved, site, statusAppLive } from "../src/content/site.ts";
 import { offered, terminalWords } from "../src/content/terminal.ts";
 import { synced } from "../src/three/models.generated.ts";
 import { clips as film, poster } from "../src/content/clips.generated.ts";
@@ -194,7 +196,7 @@ const tags = player.match(/<video\b[\s\S]*?\/>/g) ?? [];
 const guarded = tags.length > 0 && tags.every((tag) => /\bmuted\b/.test(tag) && /\bplaysInline\b/.test(tag) && /preload="none"/.test(tag) && !/autoPlay|\bloop\b/.test(tag));
 check(guarded, "every <video> is muted, inline, fetched late and never starts by itself");
 check(
-  /usePresence\(/.test(player) && /\{loaded && \(/.test(player) && /set\(running && wanted && !hidden\)/.test(player) && /prefers-reduced-motion/.test(player),
+  /usePresence\(/.test(player) && /\{loaded && \(/.test(player) && /const playing = running && !covered;/.test(player) && /set\(playing && wanted && !hidden\)/.test(player) && /prefers-reduced-motion/.test(player),
   "the film exists only near the screen, plays only on it, and rests with less motion preferred",
 );
 const presence = code.find(([f]) => f === "src/three/usePresence.ts")?.[1] ?? "";
@@ -205,9 +207,9 @@ console.log("");
 const canvases = code.filter(([f, t]) => f.startsWith("src/components/") && /@\/three\/scenes\//.test(t) && /dynamic\(/.test(t)).map(([f]) => path.basename(f, ".tsx"));
 const stages = code.flatMap(([f, t]) => (t.match(/<Stage\b/g) ?? []).map(() => f));
 const threeScenes = code.filter(([f]) => f.startsWith("src/three/scenes/")).map(([f]) => path.basename(f, ".tsx"));
-check(canvases.sort().join() === "Opening,Partner" && stages.length === 2 && threeScenes.sort().join() === "HeroPhone,Kiosk", "Three.js in two places only: the hero's phone and the QIWI terminal", canvases.join(", "));
+check(canvases.sort().join() === "Opening,Partner" && stages.length === 2 && threeScenes.sort().join() === "HeroPhone,Kiosk", "Three.js in two places only: the hero's phone and the StartPay terminal", canvases.join(", "));
 const heavy = code.filter(([f, t]) => f.startsWith("src/components/") && !/\/(Opening|Partner)\.tsx$/.test(f) && /from ["'](three|@react-three|@\/three\/(Stage|scenes))/.test(t)).map(([f]) => f);
-const drawnOn = code.filter(([, t]) => /<canvas\b/.test(t)).map(([f]) => path.basename(f, ".tsx")).sort();
+const drawnOn = code.filter(([f, t]) => f.startsWith("src/components/") && /<canvas\b|createElement\("canvas"\)/.test(t)).map(([f]) => path.basename(f, ".tsx")).sort();
 check(heavy.length === 0 && drawnOn.join() === "CityMap,Reparam", "two small canvases without it: the light in Reparăm and the map", [...heavy, ...drawnOn].join(", "));
 const bakery = code.filter(([, t]) => /from ["']sharp["']|require\(["']sharp/.test(t)).map(([f]) => f);
 check(bakery.length === 0, "sharp is used by scripts only, never by the site", bakery.join(", "));
@@ -215,10 +217,12 @@ check(bakery.length === 0, "sharp is used by scripts only, never by the site", b
 // The hero's four acts. Their timing is part of the design, so a change here must be made on purpose.
 const timeline = source("src/components/sections/opening/timeline.ts");
 const acts = [...timeline.matchAll(/\{ id: "(\w+)", name: "[^"]+", from: ([\d.]+), at: ([\d.]+) \}/g)].map(([, id, from, at_]) => ({ id, from: Number(from), at: Number(at_) }));
-const inMenu = sections.filter(({ within }) => within === "acasa").map(({ id }) => id);
+/** The page from top to bottom. */
+const CHAPTERS = ["acasa", "servicii", "despre", "startpay", "premii", "status", "locatie", "marci", "recenzii", "contact"];
+const places_ = [...CHAPTERS, ...acts.slice(1).map(({ id }) => id)];
 check(
-  acts.length === 4 && acts.slice(1).map(({ id }) => id).join() === specialties.map(({ id }) => id).join() && inMenu.join() === specialties.map(({ id }) => id).join() && acts.every(({ from, at: goal }, i) => goal >= from && goal < (acts[i + 1]?.from ?? 9)),
-  "the hero plays four acts, and the menu leads into each",
+  acts.length === 4 && acts.slice(1).map(({ id }) => id).join() === specialties.map(({ id }) => id).join() && acts.every(({ from, at: goal }, i) => goal >= from && goal < (acts[i + 1]?.from ?? 9)),
+  "the hero plays four acts",
   acts.map(({ id }) => id).join(", "),
 );
 check(
@@ -226,10 +230,18 @@ check(
   "the hero's acts, turns and cases keep their timing",
 );
 
+// The first screen: a title on either side of the phone, the call above it, and nothing in the corners
+const actsCss = source("src/components/sections/opening/Acts.module.css");
+check(/writing-mode: vertical-rl/.test(actsCss) && /\{hero\.left\}/.test(heroControls) && /\{hero\.right\}/.test(heroControls) && heroControls.indexOf("<CallLink") < heroControls.indexOf("<h1") && !/<Logo\b|styles\.(brand|motto)/.test(heroControls), "the phone stands between two upright titles, with the call above it");
+check(!srcFiles.some((f) => /nav\/Dial|useActiveSection/.test(f)) && !/position: fixed/.test(source("src/components/nav/Anchors.tsx")) && !/data-dial/.test(all), "no floating menu");
+
 // Reparăm: five evenings, and nothing of the dial
+const reparam = source("src/components/sections/reparam/Reparam.tsx");
+check(/document\.createElement\("canvas"\)/.test(reparam) && /canvas\.remove\(\)/.test(reparam) && !/<canvas\b/.test(reparam), "every light of Reparăm gets a canvas of its own: a released one never comes back");
+check(/\(flat \|\| i === now\.bare\) && <Image data-lit/.test(reparam) && /onClick=\{turn\}/.test(reparam) && /Vezi după reparație/.test(reparam) && !/mouse-ul/.test(all), "the repaired device is shown with the light or without it, at the press of a button");
 const gone = code.filter(([f, t]) => /Showcase|Platter|Carousel|ShownSlot|DeviceDrawing|SwapDial/.test(`${f}${t.replace(/SHOWCASE/g, "")}`)).map(([f]) => f);
 const old = srcFiles.filter((f) => /\/(refine|DeviceDrawing)\.|procedural\/(?!smartphone)|\/specialties\//.test(f));
-check(gone.length + old.length === 0 && !sections.some(({ id }) => id in moved) && Object.values(moved).every((id) => sections.some((one) => one.id === id)), "nothing is left of the 3D dial and its props", [...gone, ...old].join(", "));
+check(gone.length + old.length === 0 && !places_.some((id) => id in moved) && Object.values(moved).every((id) => places_.includes(id)), "nothing is left of the 3D dial and its props", [...gone, ...old].join(", "));
 check(
   devices.map(({ name }) => name).join() === "iPhone și telefoane,Tablete,Console PS5,PC și laptopuri,Audio, TV și GPS" && devices.every(({ scene, before, after, sight, repairs }) => rooms.some(({ id }) => id === scene) && before && after && sight && repairs) && /Laptopuri: display, tastatură, porturi, mufe\. Curățăm și refacem lipiturile plăcii video/.test(devices.find(({ id }) => id === "desktop").repairs),
   "Reparăm tells five evenings, each with a room, and still says what is repaired",
@@ -325,22 +337,28 @@ const coats = ["Main", "UltraWide", "Telephoto"].map((lens) => phone.find(({ mat
 check(coats.every(Boolean) && new Set(coats).size === 3, "the phone has three different rear lenses", coats.join(", "));
 check([phone, terminal].every((parts) => parts.some(({ name, attributes }) => name === "Screen" && "TEXCOORD_0" in attributes)), "phone and terminal have a display the page can draw on");
 const has = (parts, names) => names.filter((name) => !parts.some((one) => one.name === name));
-const lacking = [...has(shell, ["Shell", "Lip", "Seat", "Logo", "Groove", "Tray", "TraySlot"]), ...has(terminal, ["Screen", "Sign", "LabelCash", "LabelCard", "LabelReceipt", "BillGlow", "CardGlow", "ReceiptGlow", "ShelfGlow", "Nfc1", "Nfc2", "Nfc3", "Qiwi", "Badge", "Sides"])];
+const lacking = [...has(shell, ["Shell", "Lip", "Seat", "Logo", "Groove", "Tray", "TraySlot"]), ...has(terminal, ["Screen", "Sign", "LabelCash", "LabelCard", "LabelReceipt", "BillGlow", "CardGlow", "ReceiptGlow", "ShelfGlow", "Nfc1", "Nfc2", "Nfc3", "StartPay", "Plinth", "Sides"])];
 check(lacking.length === 0, "case and terminal have every part the page works with", lacking.join(", "));
 const metal = shell.find(({ material }) => material.name === "LogoFace")?.material.pbrMetallicRoughness ?? {};
 check(metal.baseColorTexture && Math.abs(metal.metallicFactor - 0.62) < 0.01, "the logo in the cases is the brushed metal of the hero's processor");
-// The terminal is QIWI's: its mark, its orange, and nobody else's name
+// The terminal is StartPay's: its mark, its orange, and nobody else's name
 const theirs = terminal.filter(({ name, material }) => /^(Logo|Groove|Mark|Word)/.test(name) || /^Logo/.test(material.name ?? ""));
 const kiosk = await readFile(at("scripts/models/kiosk.py"), "utf8");
-check(theirs.length === 0 && !/inlay|logo-paths/.test(kiosk) && !modelParts["payment-terminal"].some((file) => file.includes("logo-paths")), "no PROFYGSM on the terminal, only QIWI", theirs.map(({ name }) => name).join(", "));
+check(theirs.length === 0 && !/inlay|logo-paths/.test(kiosk) && !modelParts["payment-terminal"].some((file) => file.includes("logo-paths")), "no PROFYGSM on the terminal, only StartPay", theirs.map(({ name }) => name).join(", "));
 const coat = (name) => terminal.find(({ material }) => material.name === name)?.material.pbrMetallicRoughness;
-const [yellow, navy, enamel] = ["Yellow", "Navy", "QiwiFace"].map((name) => coat(name)?.baseColorFactor ?? [0, 0, 0]);
-check(yellow[0] > 0.6 && yellow[1] > 0.35 && yellow[2] < 0.05 && navy[2] > navy[0] && navy[0] < 0.05 && enamel[0] > 0.9 && enamel[1] < 0.3 && coat("Yellow").roughnessFactor >= 0.5, "a matte yellow cabinet with navy sides and an orange mark");
+const [front, sides, enamel] = ["Coat", "Side", "StartFace"].map((name) => coat(name)?.baseColorFactor ?? [0, 0, 0]);
+check([front, sides].every(([r, g, b]) => r > 0.75 && g > 0.1 && g < 0.3 && b < 0.02) && Math.min(...enamel.slice(0, 3)) > 0.85 && coat("Coat").roughnessFactor >= 0.5, "a matte orange cabinet with a white mark");
 const light = (hex) => [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
 const contrast = (a, b) => (Math.max(light(a), light(b)) + 0.05) / (Math.min(light(a), light(b)) + 0.05);
 const display = source("src/three/terminalScreen.ts");
-const words = display.match(/const DEEP = "(#\w{6})"/)?.[1] ?? "#ffffff";
-check(/pen\.fillStyle = QIWI_ORANGE;\s*pen\.fillRect\(0, 0, WIDE, HEAD\)/.test(display) && !/#0a84e6|#1465da|#0049b7/.test(display) && contrast(QIWI_ORANGE, words) > 4.5, "the display's header is QIWI's orange, and its words can be read", `${contrast(QIWI_ORANGE, words).toFixed(1)}:1`);
+check(/pen\.fillStyle = INK;\s*pen\.fillRect\(0, 0, WIDE, HEAD\)/.test(display) && /wordmark\(pen,/.test(display) && Object.values(startpayPaths).every((d) => /^M[MLHVCAZ\d .-]+Z$/.test(d)), "the display's header carries StartPay's own wordmark on its ink");
+const pairs = [[START_INK, "#ffffff"], [START_INK, START_LOGO], [START_ORANGE, START_INK]].map(([a, b]) => contrast(a, b));
+check(pairs.every((ratio) => ratio > 4.5), "and its words can be read", pairs.map((ratio) => `${ratio.toFixed(1)}:1`).join(", "));
+// The company had another name until 2023. Spelled so that this line does not find itself.
+const FORMER = /q[i]wi/i;
+const everyFile = [...srcFiles, ...publicFiles, ...(await list("scripts"))];
+const former = (await Promise.all(everyFile.map(async (f) => (FORMER.test(f) || FORMER.test((await readFile(at(f))).toString("latin1")) ? f : null)))).filter(Boolean);
+check(former.length === 0 && paymentPartner.name === "StartPay" && paymentPartner.label === "Partener StartPay", "the terminal's former name is in no source, script, picture or model", former.join(", "));
 check(synced.case.bytes < 350 * KB, "the case weighs less than 350 KB", `${(synced.case.bytes / KB).toFixed(0)} KB`);
 console.log("");
 
@@ -352,11 +370,14 @@ const ruled = [
 ].filter(Boolean);
 check(ruled.length === 0, "no divider lines between sections", ruled.join(", "));
 
-// The order of the page, and of the dial
+// The order of the page
 const page = source("src/app/page.tsx");
 const order = ["<Opening", "<Reparam", "<Story", "<Partner", "<Awards", "<StatusFlow", "<Location", "<Brands", "<Reviews", "<Contact"].map((tag) => page.indexOf(tag));
-const ids = sections.filter(({ within }) => !within).map(({ id }) => id);
-check(order.every((at_, i) => at_ > (order[i - 1] ?? 0)) && ids.join() === "acasa,servicii,despre,qiwi,premii,status,locatie,marci,recenzii,contact", "ten chapters in one order, on the page and in the dial, with the reviews right before the end");
+const ids = CHAPTERS.filter((id) => new RegExp(`id="${id}"`).test(all));
+check(order.every((at_, i) => at_ > (order[i - 1] ?? 0)) && ids.length === CHAPTERS.length, "ten chapters in one order, with the reviews right before the end");
+
+const tale = source("src/components/sections/story/Story.tsx");
+check(history.map(({ year }) => year).join() === "1998,2000,2012,2018,Azi" && /de azi\.$/.test(story.note) && /\{story\.note\}/.test(tale) && !srcFiles.some((f) => /story\/(Ribbon|shape)/.test(f)), "the story holds five years, and says that its photographs are of today");
 
 const brands = `${source("src/components/sections/Brands.tsx")}${source("src/components/sections/Brands.module.css")}`;
 check(!/<button|play-state|:hover|onPointer|paused/i.test(brands) && /infinite/.test(brands), "Mărci glides without a stop or a button");
@@ -460,7 +481,7 @@ const html = await readFile(at(".next/server/app/index.html"), "utf8").catch(() 
 if (html) {
   const goals = new Set([...html.matchAll(/\sid="([^"]+)"/g)].map(([, id]) => id));
   const lost = [...new Set([...html.matchAll(/href="#([^"]+)"/g)].map(([, id]) => id))].filter((id) => !goals.has(id));
-  check(lost.length === 0 && sections.every(({ id }) => goals.has(id)), "every link inside the page has somewhere to go", lost.join(", "));
+  check(lost.length === 0 && places_.every((id) => goals.has(id)), "every link inside the page has somewhere to go", lost.join(", "));
   const first = new Set(
     [...html.matchAll(/<script[^>]+src="\/_next\/([^"?]+)[^>]*>/g)].filter((m) => !/nomodule/i.test(m[0])).map((m) => m[1]),
   );
@@ -469,7 +490,7 @@ if (html) {
     // Strings that survive minification and belong to one library or to this project.
     ["Three.js", /THREE\.WebGLRenderer|R3F:|WebGLRenderer: |EXT_meshopt|DRACOLoader|KTX2Loader|MeshoptDecoder/],
     ["motion", /framer-motion|motionValue|useMotionValue/],
-    ["own", /dial-list|status-notice|Înapoi la meniu|data-jumping|jumpend/],
+    ["own", /Înapoi la meniu|data-jumping|jumpend|Vezi după reparație/],
   ];
   const size = { first: {}, later: {} };
   for (const file of new Set([...first, ...chunks])) {

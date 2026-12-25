@@ -1,160 +1,332 @@
+/* Everything stands on the middle of the page, from the question to the call. */
 .status {
   display: grid;
-  gap: clamp(2.5rem, 5vw, 5.5rem);
+  /* Never as wide as the row of large words. */
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  overflow-x: clip;
+  text-align: center;
 }
 
 .head {
-  display: flex;
-  gap: 2rem;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.head h2 {
-  max-width: 13ch;
-  font-size: clamp(2.8rem, 5.3vw, 5.6rem);
-  line-height: 1.03;
-  letter-spacing: -0.06em;
-}
-
-.call { max-width: 26rem; }
-.call p, .detail p {
-  margin-bottom: 1.35rem;
-  color: var(--navy-soft);
-  font-size: var(--lead);
-  line-height: 1.5;
-  text-wrap: pretty;
+  display: grid;
+  gap: 1.25rem;
+  justify-items: center;
 }
 
 .caption {
   display: flex;
+  gap: 0.7rem;
   align-items: center;
-  gap: 0.8rem;
   color: var(--navy-soft);
   font-size: var(--small);
 }
 
 .caption b {
-  padding: 0.25rem 0.7rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: 2rem;
   background: #dce8f8;
   color: var(--sign);
-  border-radius: 2rem;
   font-weight: 600;
 }
 
+/* ---- The stage it is at, as large as the page allows, between the one before and the one after */
+.reel {
+  width: 100%;
+  margin-top: clamp(2.25rem, 4.6vw, 4.5rem);
+  padding-block: 0.4rem;
+  overflow: clip;
+  cursor: grab;
+  mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent);
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.reel:active {
+  cursor: grabbing;
+}
+
+.row {
+  position: relative;
+  left: 50%;
+  display: flex;
+  gap: 0.52em;
+  width: max-content;
+  font-size: clamp(3rem, min(7.6vw, 15svh), 9.5rem);
+  font-weight: 620;
+  font-stretch: 114%;
+  letter-spacing: -0.05em;
+  line-height: 1.16;
+  transform: translate3d(var(--at, -50%), 0, 0);
+}
+
+.row span {
+  color: var(--navy);
+  opacity: 0.13;
+  white-space: nowrap;
+}
+
+.row span[data-on="true"] {
+  opacity: 1;
+}
+
+/* ---- The five stops */
 .steps {
   position: relative;
   display: grid;
   grid-template-columns: repeat(5, 1fr);
-  margin: 2rem 0;
+  max-width: 66rem;
+  margin-top: clamp(1.75rem, 3.4vw, 3.25rem);
+  /* Room for what happens at a stop, which lies under the line whichever stop it is. */
+  padding-bottom: 7.5rem;
 }
 
-.steps::before, .steps::after {
+.steps::before,
+.steps::after {
   position: absolute;
-  top: 1.25rem;
+  top: 1.375rem;
   left: 10%;
   width: 80%;
   height: 2px;
+  margin-top: -1px;
   background: var(--hair);
   content: "";
 }
 
 .steps::after {
-  background: var(--blue);
+  background: var(--navy);
   transform: scaleX(var(--progress));
-  transform-origin: left;
+  transform-origin: 0 50%;
 }
 
 .steps button {
   position: relative;
   z-index: 1;
   display: grid;
-  align-content: start;
   justify-items: center;
-  gap: 1.3rem;
-  padding: 0.8rem 0.3rem;
+  width: 100%;
+  min-height: 4.75rem;
   color: var(--navy-soft);
   font-size: var(--body);
-  font-weight: 550;
+  font-weight: 500;
+  line-height: 1.25;
   text-align: center;
 }
 
 .steps i {
-  width: 1rem;
-  height: 1rem;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+}
+
+.steps i::before {
+  width: 0.875rem;
+  height: 0.875rem;
   border: 2px solid #939ab6;
   border-radius: 50%;
   background: var(--bench);
-  box-shadow: 0 0 0 5px var(--bench);
-}
-.steps [data-complete="true"] i { background: var(--blue); border-color: var(--blue); }
-.steps [aria-pressed="true"], .steps button:hover { color: var(--navy); font-weight: 700; }
-.steps button:hover i { border-color: var(--navy); }
-.steps [aria-pressed="true"] i {
-  background: var(--yellow);
-  border: 0.24rem solid var(--navy);
-  transform: scale(1.65);
+  box-shadow: 0 0 0 6px var(--bench);
+  content: "";
 }
 
-.detail {
-  display: flex;
-  justify-content: center;
-  gap: clamp(1.25rem, 4vw, 4rem);
+.steps [data-complete="true"] i::before {
+  border-color: var(--navy);
+  background: var(--navy);
+}
+
+.steps [data-on="true"] i::before {
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 0.34rem solid var(--navy);
+  background: var(--yellow);
+}
+
+.steps [data-on="true"] button {
+  color: var(--navy);
+  font-weight: 680;
+}
+
+.text {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: grid;
   align-items: center;
-  min-height: 11rem;
+  height: 6.5rem;
+  visibility: hidden;
+  opacity: 0;
 }
-.detail > span {
-  color: var(--sign);
-  font-size: clamp(5rem, 9.5vw, 9rem);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.08em;
-  line-height: 1;
+
+.text p {
+  max-width: 46ch;
+  margin-inline: auto;
+  font-size: clamp(1.125rem, 1.5vw, 1.5rem);
+  font-weight: 450;
+  letter-spacing: -0.014em;
+  line-height: 1.42;
 }
-.detail div { width: min(100%, 33rem); }
-.detail p { margin: 0.65rem 0 0; }
+
+.steps [data-on="true"] .text {
+  visibility: visible;
+  opacity: 1;
+}
+
+/* ---- And for a real repair */
+.call {
+  display: grid;
+  gap: 1.35rem;
+  justify-items: center;
+  margin-top: clamp(1.25rem, 2.4vw, 2.25rem);
+}
+
+.call p {
+  max-width: 44ch;
+  color: var(--navy-soft);
+  font-size: var(--lead);
+}
+
+@media (hover: hover) {
+  .steps button:hover {
+    color: var(--navy);
+  }
+
+  .steps li:not([data-on="true"]) button:hover i::before {
+    border-color: var(--navy);
+  }
+
+  .row span:not([data-on="true"]):hover {
+    opacity: 0.28;
+  }
+}
 
 @media (prefers-reduced-motion: no-preference) {
-  .steps::after, .steps i { transition: transform 460ms var(--ease-lock), background 200ms; }
-  .detail div { animation: reveal 440ms var(--ease-lock); }
-}
-
-@keyframes reveal {
-  from { opacity: 0; transform: translateY(0.7rem); }
-}
-
-@media (max-width: 760px) {
-  .head { display: grid; gap: 1.2rem; }
-  .head h2 { font-size: min(11vw, 3.8rem); }
-  .call { display: grid; }
-  .call p { font-size: 1rem; }
-  .example { display: grid; grid-template-columns: 44% 1fr; gap: 1.2rem 1rem; }
-  .caption { grid-column: 1 / -1; }
-  .steps { grid-template-columns: 1fr; grid-template-rows: repeat(5, 1fr); margin: 0; min-height: 17rem; }
-  .steps::before, .steps::after { top: 10%; left: 0.43rem; height: 80%; width: 2px; }
-  .steps::after { transform: scaleY(var(--progress)); transform-origin: top; }
-  .steps button {
-    display: flex;
-    align-items: center;
-    gap: 0.85rem;
-    padding: 0;
-    font-size: clamp(0.8rem, 3.6vw, 1rem);
-    line-height: 1.25;
-    text-align: left;
+  .row[data-live] {
+    transition: transform 760ms var(--ease-lock);
   }
-  .steps i { flex: none; }
-  .detail { display: block; padding-block: 0.5rem; }
-  .detail > span { font-size: 3.5rem; }
-  .detail h3 { margin-top: 1rem; font-size: 1.22rem; }
-  .detail p { font-size: 0.94rem; }
+
+  .row span {
+    transition: opacity 320ms linear;
+  }
+
+  .steps::after {
+    transition: transform 640ms var(--ease-lock);
+  }
+
+  .text {
+    transform: translate3d(0, 0.6rem, 0);
+    transition:
+      opacity 120ms linear,
+      transform 0s linear 120ms,
+      visibility 0s linear 120ms;
+  }
+
+  .steps [data-on="true"] .text {
+    transform: none;
+    transition:
+      opacity 300ms linear 140ms,
+      transform 560ms var(--ease-lock) 140ms;
+  }
 }
-@media (max-width: 359px), (max-width: 760px) and (max-height: 610px) {
-  .status { gap: 1.65rem; }
-  .head { gap: 0.9rem; }
-  .call p { font-size: 0.91rem; margin-bottom: 0.9rem; }
-  .example { gap: 0.65rem; grid-template-columns: 43% 1fr; }
-  .detail > span { font-size: 2.45rem; }
-  .detail h3 { margin-top: 0.55rem; font-size: 1.05rem; }
-  .detail p { font-size: 0.83rem; margin-top: 0.5rem; }
-  .steps { min-height: 15rem; }
+
+/* ---- A phone: the stops go down the middle, and the chosen one opens where it stands */
+@media (max-width: 760px) {
+  .reel {
+    display: none;
+  }
+
+  .steps {
+    grid-template-columns: 100%;
+    margin-top: 1.5rem;
+    padding: 0;
+  }
+
+  .steps::before,
+  .steps::after {
+    display: none;
+  }
+
+  .steps li {
+    position: relative;
+  }
+
+  /* The way from one stop to the next. */
+  .steps li + li::before {
+    display: block;
+    width: 2px;
+    height: 1.1rem;
+    margin-inline: auto;
+    background: var(--hair-strong);
+    content: "";
+  }
+
+  .steps li[data-complete="true"] + li::before {
+    background: var(--navy);
+  }
+
+  .steps i {
+    display: none;
+  }
+
+  .steps button {
+    display: block;
+    min-height: 3.1rem;
+    padding: 0.3rem 0.5rem;
+    font-size: 1.3125rem;
+    font-weight: 560;
+    font-stretch: 106%;
+    letter-spacing: -0.028em;
+  }
+
+  .steps [data-complete="true"] button {
+    color: var(--navy);
+  }
+
+  .steps [data-on="true"] button {
+    font-size: clamp(2.125rem, 10.4vw, 3.25rem);
+    font-weight: 640;
+    font-stretch: 112%;
+    letter-spacing: -0.045em;
+    line-height: 1.06;
+  }
+
+  /* As high as it needs to be when it is open, and nothing when it is not. */
+  .text {
+    position: static;
+    grid-template-rows: 0fr;
+    height: auto;
+    transform: none;
+  }
+
+  .text p {
+    max-width: 30ch;
+    min-height: 0;
+    overflow: hidden;
+    color: var(--navy-soft);
+    font-size: 1.0625rem;
+  }
+
+  .steps [data-on="true"] .text {
+    grid-template-rows: 1fr;
+    padding-block: 0.5rem 0.9rem;
+  }
+
+  .call {
+    margin-top: 2.75rem;
+  }
+}
+
+@media (max-width: 760px) and (prefers-reduced-motion: no-preference) {
+  .text,
+  .steps [data-on="true"] .text {
+    transform: none;
+  }
+
+  .steps [data-on="true"] .text {
+    transition:
+      grid-template-rows 420ms var(--ease-lock),
+      opacity 300ms linear 90ms;
+  }
 }

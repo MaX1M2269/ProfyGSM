@@ -1,5 +1,3 @@
-import { paymentPartner, specialties } from "./services.ts";
-
 /** Verified business facts. Everything on the page reads from here. */
 
 /**
@@ -61,21 +59,6 @@ export const closedDates: readonly string[] = [
   "11-30", // Sfântul Andrei
   "12-01", // Ziua Națională
   "12-25", "12-26", // Crăciunul
-];
-
-/** `within`: a place inside another section, listed under it. The hero plays the three specialties. */
-export const sections: readonly { id: string; label: string; within?: string }[] = [
-  { id: "acasa", label: "Acasă" },
-  ...specialties.map(({ id, title }) => ({ id, label: title, within: "acasa" })),
-  { id: "servicii", label: "Reparăm" },
-  { id: "despre", label: "Povestea" },
-  { id: "qiwi", label: paymentPartner.label },
-  { id: "premii", label: "Premii" },
-  { id: "status", label: "Status reparație" },
-  { id: "locatie", label: "Locație" },
-  { id: "marci", label: "Mărci" },
-  { id: "recenzii", label: "Recenzii" },
-  { id: "contact", label: "Contact" },
 ];
 
 /** Places that were on the page once. Old links to them lead to what took over. */

@@ -18,7 +18,8 @@
   --lift-high: 0 2px 4px rgb(33 39 86 / 0.06), 0 34px 80px -24px rgb(33 39 86 / 0.32);
   --round: clamp(1.25rem, 1.9vw, 2rem);
 
-  /* Type: Plus Jakarta Sans for words, Geist Mono for years, numbers and readouts. */
+  /* Type: Mona Sans for words, numbers and years, Geist Mono for small readouts. `--wide` is how far headings open up. */
+  --wide: 112%;
   --display: clamp(2.125rem, 3.75vw, 4.25rem);
   --heading: clamp(1.5rem, 2.2vw, 2.5rem);
   --title: clamp(1.1875rem, 1.45vw, 1.5rem);
@@ -45,7 +46,8 @@
    * so the logo lands on the processor and the 3D phone takes over at the same size.
    * Width, corners and thickness are those of raw_GSM/smartphone.glb.
    */
-  --phone: min(78svh, 118vw);
+  /* Clear of the call above it and of the four names below. */
+  --phone: min(76svh, 118vw);
   --phone-ratio: 0.486;
   --phone-width: calc(var(--phone) * var(--phone-ratio));
 
@@ -68,10 +70,10 @@
   }
 }
 
-/* Keep the first view clear of the call and section controls. */
+/* Between the call and the four names, and slim enough for a title on either side. */
 @media (max-width: 899px) and (orientation: portrait) {
   :root {
-    --phone: min(100svh - 20rem - env(safe-area-inset-bottom), 60svh, 125vw);
+    --phone: min(100svh - 12.5rem - env(safe-area-inset-bottom), 134vw);
   }
 }
 

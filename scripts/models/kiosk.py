@@ -1,11 +1,11 @@
-"""The payment terminal of Partener QIWI, rebuilt on the plan of raw_GSM/payment-terminal.glb.
+"""The payment terminal of Partener StartPay, rebuilt on the plan of raw_GSM/payment-terminal.glb.
 
 Kept: its footprint, its height, the tilted display over a shelf, and what it has: a slot for notes,
 a contactless pad, a receipt slot, a service door, a lock and vents at the back.
-New: everything one sees. A face folded from steel in warm signal yellow, between two deep navy sides
-with a ribbon of brushed metal at each seam, one sheet of dark glass for the display, and hardware with
-real depth. It carries one name only, QIWI's, in its own orange on a navy plate: src/components/brand/
-qiwi-paths.ts, the same lines the page draws.
+New: everything one sees, after the terminals photographed on startpay.ro. A cabinet in StartPay's orange
+from side to side, one sheet of black glass for the display, black mouths for notes and receipts, and a
+dark foot that spreads out under it. It carries one name only, StartPay's, in white on the door:
+src/components/brand/startpay-paths.ts, the same lines the page draws.
 
 Parts the page works with keep a name of their own: Screen, Sign, LabelCash, LabelCard and
 LabelReceipt take a picture; BillGlow, Nfc1 to Nfc3, CardGlow, ReceiptGlow and ShelfGlow are lights.
@@ -32,12 +32,15 @@ discard(*parts.values())
 
 POWDER = grain_pictures("Powder", 22, streak=0.0, size=512)
 STEEL = brushed("Brushed", seed=12)
-# Brand navy, #212756: the numbers are darker and duller than that, and give it under src/three/studio.ts.
-NAVY = material("Navy", "#1D2142", 0.5, 0.1, specular=0.9, grain=(*POWDER, 0.16))
-# Powder coat, not plastic: a yellow with some ochre in it, that takes the light softly and mirrors nothing.
-YELLOW = material("Yellow", "#DDB000", 0.6, 0.0, specular=0.46, grain=(*POWDER, 0.2))
-DOOR = material("Door", "#D9AB00", 0.58, 0.0, specular=0.46, grain=(*POWDER, 0.2))
-REAR = material("Rear", "#1A1E3D", 0.5, 0.1, specular=0.9, grain=(*POWDER, 0.16))
+# StartPay's orange, #FF7900: the numbers are deeper than that, and give it under src/three/studio.ts.
+# Powder coat, not plastic: it takes the light softly and mirrors nothing.
+COAT = material("Coat", "#F87200", 0.56, 0.0, specular=0.5, grain=(*POWDER, 0.2))
+SIDE_COAT = material("Side", "#EE6900", 0.56, 0.0, specular=0.5, grain=(*POWDER, 0.2))
+DOOR = material("Door", "#F67000", 0.55, 0.0, specular=0.5, grain=(*POWDER, 0.2))
+REAR = material("Rear", "#DE6000", 0.56, 0.0, specular=0.5, grain=(*POWDER, 0.18))
+#: Black round everything that is glass or has a mouth, and the foot.
+TRIM = material("Trim", "#14161B", 0.38, 0.15, specular=0.8)
+FOOT = material("FootCoat", "#26292F", 0.5, 0.2, specular=0.8, grain=(*POWDER, 0.16))
 METAL = tinted(material("Brushed", "#A9ADB6", 0.32, 0.95, grain=(STEEL[1], STEEL[2], 0.55)), STEEL[0], linear("#C6C9D0"))
 CHROME = material("Polished", "#D9DCE2", 0.16, 1.0)
 GLASS = material("Glass", "#04050A", 0.14, specular=0.7)
@@ -45,14 +48,15 @@ SATIN = material("Satin", "#12141B", 0.42, 0.2)
 RUBBER = material("Rubber", "#0C0D12", 0.8)
 VOID = material("Void", "#020204", 0.9)
 SCREEN = material("Screen", "#0E1A3A", 0.12)
-SIGN = material("Sign", "#FF8C00", 0.2)
-LABELS = {name: material(name, "#1D2142", 0.5) for name in ("LabelCash", "LabelCard", "LabelReceipt")}
+SIGN = material("Sign", "#0F1A28", 0.2)
+LABELS = {name: material(name, "#FFFFFF", 0.5) for name in ("LabelCash", "LabelCard", "LabelReceipt")}
 lamp = lambda name, colour, power=1.0: material(name, "#0A0D16", 0.3, glow=(colour, power))
-BILL, SHELF, CARD, PAPER = lamp("BillGlow", "#3BE6A0"), lamp("ShelfGlow", "#FF9A2E"), lamp("CardGlow", "#FFA53D"), lamp("ReceiptGlow", "#FFA53D")
+# As on the real ones: blue where notes go in, green where the receipt comes out.
+BILL, SHELF, CARD, PAPER = lamp("BillGlow", "#2F6BFF"), lamp("ShelfGlow", "#FFD9B0"), lamp("CardGlow", "#FFB066"), lamp("ReceiptGlow", "#35E04A")
 WAVES = [lamp(f"Nfc{i}", "#FFE2BD") for i in (1, 2, 3)]
-#: QIWI's orange, #FF8C00, as it comes out under src/three/studio.ts. Enamel, so a little smoother than the coat.
-ORANGE = material("QiwiFace", "#FF7400", 0.52, 0.0, specular=0.4)
-RIM = material("QiwiEdge", "#D96400", 0.34, 0.0, specular=0.9)
+#: The mark on the door. Enamel, so a little smoother than the coat.
+WHITE = material("StartFace", "#F6F7F8", 0.46, 0.0, specular=0.4)
+RIM = material("StartEdge", "#DCDFE3", 0.4, 0.0, specular=0.6)
 
 # ------------------------------------------------------------------ the cabinet, from its side
 
@@ -104,12 +108,12 @@ def slab(name, outline, left, right, made, edge):
 
 
 CORE, RIBBON, CHEEK = 243.0, 251.0, 262.0
-cabinet = [slab("Core", soft(inset(SIDE, 3.2)), -CORE, CORE, YELLOW, 0)]
+cabinet = [slab("Core", soft(inset(SIDE, 3.2)), -CORE, CORE, COAT, 0)]
 ribbons, cheeks = [], []
 for side in (-1, 1):
     a, b, c = sorted((side * CORE, side * RIBBON)), sorted((side * RIBBON, side * CHEEK)), None
-    ribbons.append(slab("Ribbon", soft(SIDE, 12), *a, METAL, 1.1))
-    cheeks.append(slab("Cheek", soft(inset(SIDE, 5.5)), *b, NAVY, 4.5))
+    ribbons.append(slab("Ribbon", soft(SIDE, 12), *a, SIDE_COAT, 1.6))
+    cheeks.append(slab("Cheek", soft(inset(SIDE, 5.5)), *b, SIDE_COAT, 4.5))
 box_uv(join("Cabinet", cabinet), 46)
 box_uv(join("Sides", cheeks), 46)
 box_uv(join("Ribbons", ribbons), 60)
@@ -166,7 +170,7 @@ front, tilted, shelf = Plane(base[1][:2], base[2][:2]), Plane(base[5][:2], base[
 # The display: one sheet of glass in a slim metal frame, with the picture and the lit sign under it
 GLASS_TALL, MARGIN = 452.0, (tilted.long - 452.0) / 2 + 3
 middle = (0, MARGIN + GLASS_TALL / 2)
-rim = tilted.plate("Rim", 462, GLASS_TALL + 10, 21, middle, -2, 4.4, METAL, edge=1.4, steps=9)
+rim = tilted.plate("Rim", 462, GLASS_TALL + 10, 21, middle, -2, 4.4, TRIM, edge=1.4, steps=9)
 glass = tilted.plate("Glass", 452, GLASS_TALL, 17, middle, 0, 6.4, GLASS, edge=1.6, steps=9)
 tilted.picture("Screen", 424, 318, 7, (0, MARGIN + 18 + 159), 6.55, SCREEN)
 tilted.picture("Sign", 424, 62, 7, (0, MARGIN + 18 + 318 + 20 + 31), 6.55, SIGN)
@@ -176,7 +180,7 @@ join("Eye", [
 ])
 
 # The shelf: a metal nose, and a line of light under it
-nose = shelf.plate("Nose", CORE * 2 - 10, 9, 4.4, (0, shelf.long * 0.62), -1, 2.2, METAL, edge=1.0, steps=5)
+nose = shelf.plate("Nose", CORE * 2 - 10, 9, 4.4, (0, shelf.long * 0.62), -1, 2.2, SIDE_COAT, edge=1.0, steps=5)
 light = Plane(base[2][:2], base[3][:2])
 light.plate("ShelfGlow", 420, 5, 2.4, (0, light.long * 0.62), -1, 0.9, SHELF, edge=0.4, steps=4)
 
@@ -190,7 +194,7 @@ TOP = DOOR_AT[1] + DOOR_TALL / 2
 UPPER, LOWER, LEFT, RIGHT = TOP - 132, TOP - 306, -112.0, 112.0
 
 # Notes: a metal mouth whose throat narrows to a lit slot
-cash = front.plate("CashBezel", 184, 108, 20, (RIGHT, UPPER), ON - 1, ON + 15, METAL, edge=3, hollow=(15, 11, SATIN), steps=9)
+cash = front.plate("CashBezel", 184, 108, 20, (RIGHT, UPPER), ON - 1, ON + 15, TRIM, edge=3, hollow=(15, 11, SATIN), steps=9)
 join("CashSlot", [
     front.plate("CashLip", 138, 44, 12, (RIGHT, UPPER), ON + 3, ON + 11, SATIN, edge=3.4, hollow=(11, 7, VOID)),
     front.plate("CashStep", 108, 4.4, 2, (RIGHT, UPPER), ON + 3, ON + 7, RUBBER, edge=0.8, steps=3),
@@ -198,7 +202,7 @@ join("CashSlot", [
 join("BillGlow", [front.plate("BillLine", 112, 3.0, 1.4, (RIGHT, UPPER + dy), ON + 4, ON + 8.2, BILL, edge=0.5, steps=3) for dy in (-8.4, 8.4)])
 
 # The receipt: the twin of the mouth beside it, with a tray to catch the paper
-receipt = front.plate("ReceiptBezel", 184, 108, 20, (LEFT, UPPER), ON - 1, ON + 15, METAL, edge=3, hollow=(15, 11, SATIN), steps=9)
+receipt = front.plate("ReceiptBezel", 184, 108, 20, (LEFT, UPPER), ON - 1, ON + 15, TRIM, edge=3, hollow=(15, 11, SATIN), steps=9)
 join("ReceiptSlot", [
     front.plate("ReceiptMouth", 132, 13, 4, (LEFT, UPPER + 14), ON + 3, ON + 6.5, VOID, edge=0.8, steps=4),
     front.plate("ReceiptTear", 132, 3.2, 1.4, (LEFT, UPPER + 5.4), ON + 3, ON + 9.5, CHROME, edge=0.7, steps=3),
@@ -207,7 +211,7 @@ join("ReceiptSlot", [
 front.plate("ReceiptGlow", 112, 2.6, 1.2, (LEFT, UPPER + 25.5), ON + 3, ON + 6.2, PAPER, edge=0.5, steps=3)
 
 # Contactless and card: a glass pad, three waves of light, and the slot under them
-pad = front.plate("PadBezel", 184, 150, 26, (RIGHT, LOWER), ON - 1, ON + 9, METAL, edge=2.6, steps=9)
+pad = front.plate("PadBezel", 184, 150, 26, (RIGHT, LOWER), ON - 1, ON + 9, TRIM, edge=2.6, steps=9)
 front.plate("Pad", 172, 138, 20, (RIGHT, LOWER), ON, ON + 11.5, GLASS, edge=2, steps=9)
 HEART = (RIGHT - 15, LOWER + 20)
 for i, name in enumerate(("Nfc1", "Nfc2", "Nfc3")):
@@ -250,44 +254,47 @@ join("Lock", [
     front.plate("LockKey", 2.4, 9, 1.1, KEY, ON, ON + 5.7, VOID, edge=0.2, steps=3),
 ])
 
-# QIWI's mark: enamel on a navy plate, let into the door. It is made to look along +Y, so it is turned round and leaned with the door.
-PLATE_AT = (0, DOOR_AT[1] - DOOR_TALL / 2 + 184)
-front.plate("BadgeGap", 291, 219, 24, PLATE_AT, ON - 1, ON + 0.35, VOID, edge=0.2, steps=9)
-box_uv(front.plate("Badge", 286, 214, 21.5, PLATE_AT, ON, ON + 4.2, NAVY, edge=1.8, steps=9), 46)
-text = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../src/components/brand/qiwi-paths.ts"), encoding="utf8").read()
-# Its own 1000 units, carried over into the ones logo.py works in.
-unit = MIDDLE * 2 / 1000
-lines = {name: [[(x * unit, y * unit) for x, y in line] for line in flatten(d, 5.0)] for name, d in re.findall(r'(\w+):\s*"(M[^"]+)"', text)}
+# StartPay's mark in white enamel, straight on the door: the ring over the name and its line. It is made to
+# look along +Y, so it is turned round and leaned with the door.
+MARK_AT = (0, DOOR_AT[1] - DOOR_TALL / 2 + 186)
+text = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../src/components/brand/startpay-paths.ts"), encoding="utf8").read()
+drawn = dict(re.findall(r'(\w+):\s*"(M[^"]+)"', text))
+
+
+def carried(name, width, middle, fine):
+    """The lines of one path, from their own units into the ones logo.py works in."""
+    unit = MIDDLE * 2 / width
+    return [[(x * unit, (y - middle) * unit + MIDDLE) for x, y in line] for line in flatten(drawn[name], fine)]
+
+
+RING, NAME = 150.0, 268.0
 mark = [
-    raised("Ring", lines["ring"] + lines["tail"], 176, (0, 0), 0, 2.2, 0.5),
-    raised("Letters", [line for name in ("q", "i1", "w", "i2") for line in lines[name]], 176, (0, 0), 0, 2.2, 0.28),
+    raised("Ring", carried("ring", 1000, 500, 7.0) + carried("bar", 1000, 500, 7.0), RING, (0, 58), 0, 1.7, 0.4),
+    raised("Name", carried("start", 490.4, 68, 1.6) + carried("pay", 490.4, 68, 1.6), NAME, (0, -44), 0, 1.7, 0.3),
+    raised("Line", carried("tagline", 490.4, 68, 1.3), NAME, (0, -44), 0, 1.0, 0.1),
 ]
 for item in mark:
     item.data.materials.clear()
-    item.data.materials.append(ORANGE)
+    item.data.materials.append(WHITE)
     item.data.materials.append(RIM)
     for one in item.data.polygons:
         one.material_index = 0 if one.normal.y > 0.98 else 1
         one.use_smooth = False
-place = front.at(PLATE_AT[0], PLATE_AT[1], ON + 4.15)
+place = front.at(MARK_AT[0], MARK_AT[1], ON - 0.05)
 lean = math.atan2(front.up.x, front.up.y)
 turn = Matrix.Translation(Vector(place) * MM) @ Matrix.Rotation(-lean, 4, "X") @ Matrix.Rotation(math.pi, 4, "Z")
 for item in mark:
     item.data.transform(turn)
     item.data.update()
-join("Qiwi", mark)
+join("StartPay", mark)
 
 # ------------------------------------------------------------------ what it stands on, and its back
 
-ground = Plane((-150, 0), (-150, 82))
-plinth = [
-    outward(skin("Plinth", [[(x, y + 11, z) for x, y in rounded(490, 322, 18, steps=6)] for z in (8, 86)], SATIN)),
-    outward(skin("Kick", [[(x, y + 11, z) for x, y in rounded(494, 326, 20, steps=6)] for z in (16, 21)], METAL)),
-]
-for sx in (-1, 1):
-    for y in (-118, 140):
-        plinth.append(outward(skin("Foot", [[(sx * 205 + r * math.cos(k * math.pi / 10), y + r * math.sin(k * math.pi / 10), z) for k in range(20)] for r, z in ((22, 0), (24, 3), (24, 9))], RUBBER)))
-box_uv(join("Plinth", plinth), 60)
+# A foot of dark steel that spreads out to all sides, wide enough that nobody can tip it over.
+SPREAD = [(604, 446, 40, 0), (612, 454, 44, 3), (612, 454, 44, 9), (604, 446, 40, 14), (566, 406, 30, 46), (540, 380, 20, 76), (534, 374, 17, 84)]
+foot = outward(skin("Plinth", [[(x, y + 9, z) for x, y in rounded(wide, deep, turn, steps=9)] for wide, deep, turn, z in SPREAD], FOOT))
+smooth(foot, 40)
+box_uv(foot, 60)
 
 rear = Plane((185, 82), (185, TALL))
 rear.out = Vector((1, 0))
@@ -347,7 +354,7 @@ world.light_settings.distance = 0.16
 # Words are printed on the door: they throw no shade.
 for name in LABELS:
     bpy.data.objects[name].hide_render = True
-occlude("Cabinet", YELLOW, 1024)
+occlude("Cabinet", COAT, 1024)
 occlude("Door", DOOR, 768)
 
 export(given["to"], quality=82)

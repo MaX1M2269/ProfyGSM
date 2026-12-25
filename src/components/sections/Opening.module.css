@@ -27,7 +27,7 @@
 }
 
 /*
- * Where each act lies, for the dial, for links and for turning a phone round. The middle of the
+ * Where each act lies, for links and for turning a phone round. The middle of the
  * screen decides which act it is, half a screen below the place a jump scrolls to.
  */
 .place {
@@ -144,7 +144,7 @@
 @media (max-width: 899px) and (orientation: portrait) {
   .opening {
     /* At most. Opening.tsx measures the room between the two and puts the phone in the middle of it. */
-    --act-scale: 0.78;
+    --act-scale: 0.96;
     --act-stacked: 1;
   }
 }

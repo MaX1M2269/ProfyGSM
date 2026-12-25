@@ -134,7 +134,7 @@
   .index button:hover { color: var(--navy); box-shadow: inset 0 -2px var(--navy); }
 }
 .index button[aria-pressed="true"] span { opacity: 1; }
-.index button[aria-pressed="true"] svg { color: #b54800; }
+.index button[aria-pressed="true"] svg { color: #d65a00; }
 
 .instructions {
   position: relative;
@@ -180,7 +180,7 @@
   font-size: 0.85rem;
 }
 
-.instructions li[aria-current] span { background: #ff9700; border-color: transparent; color: var(--ink); }
+.instructions li[aria-current] span { background: #ff7900; border-color: transparent; color: var(--ink); }
 .instructions li[data-done="true"] span { background: var(--navy); color: white; }
 .buttons { display: grid; align-content: start; justify-items: start; min-height: 6rem; }
 .buttons button:first-child { min-width: 14rem; }
@@ -221,7 +221,7 @@
   .index button span { display: none; }
   .instructions { grid-area: 4 / 1; margin: 0; padding: 0; }
   .instructions ol { gap: 0.65rem; margin-block: 1.25rem; }
-  .buttons { margin-right: 4.5rem; justify-items: stretch; }
+  .buttons { justify-items: stretch; }
   .buttons button:first-child { padding: 0.6rem; min-width: 0; }
 }
 
@@ -244,10 +244,11 @@
   overflow: visible;
 }
 
-/* ---- The body: an upright cabinet in signal yellow between navy sides, with a lit sign, a large display and a panel for cash, card and receipt */
+/* ---- The body: an upright cabinet in StartPay's orange, with a dark sign, a large display and a panel for cash, card and receipt */
 .kiosk {
-  --coat: #e9b91c;
-  --orange: #ff8c00;
+  --coat: #f56f0a;
+  --orange: #ff7900;
+  --start-ink: #0f1a28;
   --wall: clamp(0.75rem, 2.6vw, 2.5rem);
   position: relative;
   width: min(100% - 2 * var(--margin), 100rem, 132svh);
@@ -256,22 +257,21 @@
   border-radius: clamp(1.25rem, 2.6vw, 2.5rem) clamp(1.25rem, 2.6vw, 2.5rem) 0.5rem 0.5rem;
   /* Folded at both sides: the outer strips turn away from the light */
   background:
-    linear-gradient(90deg, #2b3268, var(--navy) 0.7rem, transparent 0.75rem, transparent calc(100% - 0.75rem), #1a1f45 calc(100% - 0.7rem), #141838),
-    linear-gradient(180deg, #f4cb45, var(--coat) 9%, var(--coat) 74%, #f0c332 78%, #cf9f0c 97%, #a87f05);
+    linear-gradient(90deg, #ffa24f, #d95c00 0.7rem, transparent 0.75rem, transparent calc(100% - 0.75rem), #c95200 calc(100% - 0.7rem), #a84400),
+    linear-gradient(180deg, #ff9438, var(--coat) 9%, var(--coat) 74%, #ff8420 78%, #d65a00 97%, #ad4700);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5);
   transform-origin: 50% 100%;
 }
 
-/* Lit from behind */
 .sign {
   display: grid;
   place-items: center;
   height: clamp(2.75rem, 6svh, 4rem);
   margin-bottom: clamp(0.6rem, 1.3vw, 1.2rem);
   border-radius: clamp(0.6rem, 1.4vw, 1.35rem);
-  background: linear-gradient(180deg, #ffa22e, var(--orange) 60%);
-  box-shadow: 0 0 0 3px #0c0e14, inset 0 1px 0 rgb(255 255 255 / 0.4);
-  color: var(--navy-deep);
+  background: #0a0d12;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+  color: var(--white);
   font-size: clamp(1.0625rem, 1.7vw, 1.625rem);
   font-weight: 700;
   letter-spacing: -0.025em;
@@ -297,26 +297,20 @@
   min-height: clamp(2.75rem, 5.2cqi, 3.75rem);
   padding-inline: clamp(1rem, 2.4cqi, 2rem);
   border-radius: 0.75rem 0.75rem 0 0;
-  background: var(--orange);
-  color: var(--navy-deep);
+  background: var(--start-ink);
+  box-shadow: inset 0 -3px var(--orange);
+  color: var(--white);
   font-size: var(--small);
 }
 
-.bar strong {
-  font-size: clamp(1.125rem, 2.1cqi, 1.625rem);
-  font-weight: 800;
-  letter-spacing: -0.03em;
-}
-
-.bar strong {
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
-}
-
-.bar strong svg {
-  width: 1.75rem;
+.bar > svg[data-name] {
+  width: clamp(6.5rem, 13cqi, 9rem);
   fill: currentcolor;
+  stroke: none;
+}
+
+.bar > svg[data-name] path + path {
+  fill: #ef7814;
 }
 
 .bar > svg {
@@ -475,7 +469,7 @@
   line-height: 1.02;
 }
 
-/* Navy on this orange is 6:1 */
+/* Ink on this orange is 6.9:1 */
 .about p {
   margin-top: 0.4rem;
   font-size: clamp(1rem, 1.55cqi, 1.25rem);

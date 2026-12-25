@@ -30,7 +30,7 @@
   margin-left: -0.05em;
   font-size: clamp(8rem, min(23vw, 42svh), 26rem);
   font-weight: 700;
-  letter-spacing: -0.075em;
+  letter-spacing: -0.035em;
   line-height: 0.8;
 }
 
@@ -172,6 +172,14 @@
 
   .number {
     font-size: 46vw;
+  }
+}
+
+/* A line of text is no target for a thumb: the link reaches 44px without moving the words. */
+@media (hover: none) {
+  .score a {
+    margin-block: calc(0.35rem - 0.75rem) -0.75rem;
+    padding-block: 0.75rem;
   }
 }
 

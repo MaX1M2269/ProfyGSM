@@ -181,5 +181,5 @@
   .details { grid-template-columns: 1fr; gap: 1.65rem; padding-block: 2rem; }
   .details h3 { margin-bottom: 0.4rem; }
   .ways { display: flex; gap: 2rem; }
-  .footer { display: grid; gap: 0.35rem; padding-right: 4.5rem; }
+  .footer { display: grid; gap: 0.35rem; }
 }
