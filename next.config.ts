@@ -54,7 +54,7 @@ const config: NextConfig = {
   headers: async () => [
     { source: "/:path*", headers: security },
     // Model, clip, map and picture addresses change with their content (?v=<hash>), so a copy can be kept for good.
-    ...["/models/:path*", "/videos/:path*", "/map/:path*", "/images/teardown/:path*", "/images/reparam/:path*"].map((source) => ({
+    ...["/models/:path*", "/videos/:path*", "/map/:path*", "/images/teardown/:path*"].map((source) => ({
       source,
       headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
     })),

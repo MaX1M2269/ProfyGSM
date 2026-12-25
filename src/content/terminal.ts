@@ -7,17 +7,9 @@ export const terminalWords = {
   sign: "Plăți și reîncărcări",
   kind: "Terminal de plată",
   question: "Ce vrei să plătești?",
-  back: "Înapoi la meniu",
-  pays: "Ce poți plăti",
-  how: "Cum merge",
-  show: "Arată-mi cum merge",
-  again: "Încă o dată",
   notes: "BANCNOTE",
   card: "CARD",
   receipt: "CHITANȚĂ",
-  /** On the paper that comes out. It must never pass for a real one. */
-  demo: "DEMO",
-  demoLines: ["Exemplu, fără valoare.", "Chitanța adevărată", "o primești în magazin."],
 } as const;
 
 /** Line drawings on a 24 grid. */

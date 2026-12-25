@@ -2,23 +2,7 @@
 
 import { useFrame, useThree } from "@react-three/fiber";
 import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
-import {
-  Box3,
-  type BufferAttribute,
-  DoubleSide,
-  Group,
-  type Material,
-  Mesh,
-  MeshBasicMaterial,
-  MeshStandardMaterial,
-  type Object3D,
-  type PerspectiveCamera,
-  PlaneGeometry,
-  Raycaster,
-  type Texture,
-  Vector2,
-  Vector3,
-} from "three";
+import { Group, type Material, Mesh, MeshBasicMaterial, type MeshStandardMaterial, type Object3D, type PerspectiveCamera, Raycaster, type Texture, Vector2 } from "three";
 import { terminalWords } from "@/content/terminal";
 import { land, mix, smooth, span } from "@/lib/scrub";
 import { follow, glide } from "@/lib/spring";
@@ -30,7 +14,7 @@ import { drawn, release } from "../paint";
 import { fontsReady } from "../phoneScreens";
 import { Stage } from "../Stage";
 import { type Spot, TALL, WIDE } from "../terminalLayout";
-import { createTerminal, labelPicture, receiptPicture, signPicture, type Terminal } from "../terminalScreen";
+import { createTerminal, labelPicture, signPicture, type Terminal } from "../terminalScreen";
 import { coast, type Spin, steer } from "../useDrag";
 import type { Wake } from "../wake";
 
@@ -40,14 +24,21 @@ const HEIGHT = 1.476 * UNIT;
 const FOV = 24;
 const RAD = Math.PI / 180;
 /**
- * Metres of the terminal in view: all of it with air around it; its head, to be read and pressed; and
- * its head with the slots under the shelf, while those have something to do. Up close the view hangs
- * from `TOP`, a hand above the terminal, whatever the shape of the screen.
+ * Metres of the terminal in view: all of it, its foot clear of the fade below, as it comes in and while a hand turns it;
+ * and its head with the slots under the shelf, near enough to read, once it stands. Up close the view
+ * hangs from `TOP`, a hand above the terminal, whatever the shape of the screen.
  */
-const FAR = { tall: 1.72, wide: 0.78, middle: 0.715, lift: 0.12 };
-const NEAR = { tall: 0.67, wide: 0.55, lift: 0.17 };
-const BUSY = { tall: 0.95, wide: 0.55 };
-const TOP = 1.506;
+const FAR = { tall: 1.95, wide: 0.86, middle: 0.63, lift: 0.12 };
+const NEAR = { tall: 0.93, wide: 0.55, lift: 0.17 };
+const TOP = 1.512;
+/**
+ * Phones and tablets keep the whole of it in view at all times, from the sign to the foot, and turn it in
+ * place. Its display is lettered larger there: see terminalScreen.ts.
+ */
+const WHOLE = { tall: 1.76, wide: 0.8, middle: 0.7, lift: 0.1 };
+const COMPACT = "(max-width: 1279px)";
+/** When, on its way in, it is brought close. */
+const [CLOSER, CLOSE] = [0.5, 0.96];
 /** Turned further than this the screen cannot be read, so there is no use in standing close. */
 const [READABLE, AWAY] = [22 * RAD, 48 * RAD];
 /** Seconds of life after anything has happened. Then every light holds still and the page can rest. */
@@ -58,9 +49,6 @@ export type KioskState = {
   /** 0 to 1: how far the page has brought it in, from three-quarter view and far off to its front. */
   come: number;
   still: boolean;
-  open: boolean;
-  /** See detail() in terminalScreen.ts. */
-  step: number;
   /** Counts how often it has been asked to face the visitor again, however far it was turned. */
   home: number;
   /** The place under the pointer or the focus, and the last one pressed. */
@@ -69,8 +57,6 @@ export type KioskState = {
 };
 /** Turns a place on the page into a place on the display, or says that there is none. */
 export type Probe = (x: number, y: number) => { x: number; y: number } | null;
-
-const PAPER = { wide: 0.108, long: 0.157, parts: 26 };
 
 function furnish(root: Object3D, terminal: Terminal) {
   const find = (name: string) => {
@@ -115,47 +101,9 @@ function furnish(root: Object3D, terminal: Terminal) {
     }
   });
 
-  // The paper: a strip that comes out of the slot, forwards at first, and then bends down under its own weight
-  const glow = find("ReceiptGlow");
-  const slot = new Box3().setFromObject(glow, true).getCenter(new Vector3());
-  const print = receiptPicture();
-  const paper = new Mesh(new PlaneGeometry(PAPER.wide, 1, 1, PAPER.parts), new MeshStandardMaterial({ map: print, roughness: 0.82, side: DoubleSide }));
-  paper.position.set(slot.x, slot.y - 0.0125, slot.z - 0.004);
-  paper.frustumCulled = false;
-  paper.visible = false;
-  own.push({ material: paper.material, pictures: [print] });
-  let printed = -1;
-  const feed = (share: number) => {
-    if (share === printed) return;
-    printed = share;
-    paper.visible = share > 0.002;
-    if (!paper.visible) return;
-    const long = PAPER.long * share;
-    const place = paper.geometry.attributes.position as BufferAttribute;
-    const uv = paper.geometry.attributes.uv as BufferAttribute;
-    let [y, z] = [0, 0];
-    for (let i = 0; i <= PAPER.parts; i++) {
-      const gone = (long * i) / PAPER.parts;
-      if (i) {
-        const angle = mix(0.12, 1.5, smooth(span(gone, 0, 0.058)));
-        y -= (Math.sin(angle) * long) / PAPER.parts;
-        z += (Math.cos(angle) * long) / PAPER.parts;
-      }
-      for (const side of [0, 1]) {
-        place.setXYZ(i * 2 + side, (side - 0.5) * PAPER.wide, y, z);
-        // Its foot comes out first, so what it says can be read from top to bottom.
-        uv.setXY(i * 2 + side, side, 1 - (long - gone) / PAPER.long);
-      }
-    }
-    place.needsUpdate = uv.needsUpdate = true;
-    paper.geometry.computeVertexNormals();
-  };
-
   const lamps = Object.fromEntries(["BillGlow", "ReceiptGlow", "CardGlow", "ShelfGlow", "Nfc1", "Nfc2", "Nfc3"].map((name) => [name, find(name).material]));
   return {
     screen,
-    paper,
-    feed,
     lamp: (name: string, strength: number) => {
       lamps[name]!.emissiveIntensity = strength;
     },
@@ -164,7 +112,6 @@ function furnish(root: Object3D, terminal: Terminal) {
         pictures.forEach((picture) => picture.dispose());
         material.dispose();
       }
-      paper.geometry.dispose();
     },
   };
 }
@@ -172,7 +119,7 @@ function furnish(root: Object3D, terminal: Terminal) {
 type Props = {
   state: RefObject<KioskState>;
   /** The words on the display: when they change, it is drawn again. */
-  words: { clock: string; at: number; step: number };
+  words: { clock: string; at: number };
   spin: RefObject<Spin>;
   /** Hands the page a way to look up what lies under a finger, or takes it back. */
   onProbe: (probe: Probe | null) => void;
@@ -186,9 +133,11 @@ function Terminal3D({ state, words, spin, onProbe, onReady }: Props) {
   const get = useThree((three) => three.get);
   const invalidate = useThree((three) => three.invalidate);
   const turn = useRef<Group>(null);
+  // Asked again whenever the canvas changes size, as it does when a tablet is turned.
+  const compact = useMemo(() => size.width > 0 && matchMedia(COMPACT).matches, [size]);
   const [made, setMade] = useState<{ model: Group; parts: ReturnType<typeof furnish>; terminal: Terminal } | null>(null);
   const said = useRef(words);
-  const life = useRef({ near: { at: 0, speed: 0 }, busy: { at: 0, speed: 0 }, page: { at: 0, speed: 0 }, spot: 0, awake: 0, time: 0, touch: 0, ripple: 1, paper: 0, held: null as number | null, pulled: false, step: 0, home: 0, asked: false });
+  const life = useRef({ near: { at: 0, speed: 0 }, spot: 0, awake: 0, time: 0, touch: 0, ripple: 1, held: null as number | null, pulled: false, home: 0, asked: false });
 
   useEffect(() => {
     if (!extras.terminal) return;
@@ -200,11 +149,11 @@ function Terminal3D({ state, words, spin, onProbe, onReady }: Props) {
       // Its pictures are drawn one to a frame, so none of them holds up a scroll.
       const pause = () => new Promise((done) => requestAnimationFrame(done));
       await pause();
-      const terminal = await createTerminal(isLean(), said.current, pause);
+      const terminal = createTerminal(isLean(), said.current);
       const parts = furnish(file, terminal);
       const model = new Group();
       model.scale.setScalar(UNIT);
-      model.add(file, parts.paper);
+      model.add(file);
       undo = () => {
         parts.dispose();
         terminal.dispose();
@@ -283,29 +232,26 @@ function Terminal3D({ state, words, spin, onProbe, onReady }: Props) {
       own.held = null;
       own.pulled = false;
     }
-    const close = Number(now.open);
-    const wanted = own.pulled ? 0 : close * (1 - smooth(span(Math.abs(off), READABLE, AWAY)));
+    const close = now.still ? 1 : smooth(span(now.come, CLOSER, CLOSE));
+    const wanted = compact ? close : own.pulled ? 0 : close * (1 - smooth(span(Math.abs(off), READABLE, AWAY)));
     if (now.still) own.near = { at: wanted, speed: 0 };
     else moving = glide(own.near, wanted, wanted > own.near.at ? 3.6 : 5.2, dt) || moving;
-    const working = now.open && now.step >= 2 ? 1 : 0;
-    if (now.still) own.busy = { at: working, speed: 0 };
-    else moving = glide(own.busy, working, 4.2, dt) || moving;
 
     // The camera: from a view of the whole cabinet to a place where a customer would stand
     const near = own.near.at;
     const view = ({ tall: high, wide }: { tall: number; wide: number }) => Math.max(high, wide / aspect);
-    const head = mix(view(NEAR), view(BUSY), own.busy.at);
+    const goal = compact ? WHOLE : NEAR;
+    const head = view(goal);
     const tall = mix(view(FAR), head, near) * UNIT;
-    const middle = mix(FAR.middle, TOP - head / 2, near) * UNIT;
+    const middle = mix(FAR.middle, compact ? WHOLE.middle : TOP - head / 2, near) * UNIT;
     const reach = tall / 2 / Math.tan((FOV / 2) * RAD);
-    camera.position.set(0, middle + mix(FAR.lift, NEAR.lift, near) * reach, reach);
+    camera.position.set(0, middle + mix(FAR.lift, goal.lift, near) * reach, reach);
     camera.lookAt(0, middle, 0);
 
     // Something happened: a few seconds of life, then the lights hold still
-    const event = hand.held || now.touch.id !== own.touch || now.step !== own.step || now.come < 1;
+    const event = hand.held || now.touch.id !== own.touch || now.come < 1;
     if (now.touch.id !== own.touch) own.ripple = 0;
     own.touch = now.touch.id;
-    own.step = now.step;
     own.awake = event ? AWAKE : Math.max(0, own.awake - dt);
     const alive = now.still ? 0 : smooth(Math.min(1, own.awake / 1.6));
     if (alive > 0) {
@@ -314,37 +260,26 @@ function Terminal3D({ state, words, spin, onProbe, onReady }: Props) {
     }
     const sway = Math.sin(own.time * 0.8) * 0.035 * alive * (1 - near * 0.6) * (hand.held ? 0 : 1);
     const come = now.still ? 1 : land(span(now.come, 0, 0.92));
-    turn.current!.rotation.y = mix(-50 * RAD, -12 * RAD, come) * (1 - near) + hand.angle + sway;
+    turn.current!.rotation.y = mix(-50 * RAD, -12 * RAD, come) * (1 - near * 0.62) + hand.angle + sway;
 
     if (made) {
       const { terminal, parts } = made;
-      if (now.still) own.page = { at: Number(now.open), speed: 0 };
-      else moving = glide(own.page, Number(now.open), 13, dt) || moving;
       own.spot = follow(own.spot, now.spot ? 1 : 0, 18, dt);
       if (Math.abs(own.spot - (now.spot ? 1 : 0)) > 0.004) moving = true;
       own.ripple = Math.min(1, own.ripple + dt * 2.4);
       if (own.ripple < 1) moving = true;
-      terminal.show({ page: own.page.at, spot: now.spot, marked: own.spot, touch: now.touch, ripple: now.still ? 1 : own.ripple, glare: 0.1 - turn.current!.rotation.y * 0.55 });
+      terminal.show({ spot: now.spot, marked: own.spot, touch: now.touch, ripple: now.still ? 1 : own.ripple, glare: 0.1 - turn.current!.rotation.y * 0.55 });
 
-      // Its lights: calm while it waits, busy when it is their turn
-      const pays = now.open && now.step === 2;
-      const prints = now.open && now.step >= 3;
-      const beat = (speed: number, phase = 0) => 0.5 + 0.5 * Math.sin(own.time * speed + phase);
-      parts.lamp("BillGlow", 0.75 + (pays ? 1.4 * beat(7) : 0.35 * beat(2.2) * alive));
+      // Its lights breathe while it waits.
+      const beat = (speed: number) => 0.5 + 0.5 * Math.sin(own.time * speed);
+      parts.lamp("BillGlow", 0.75 + 0.35 * beat(2.2) * alive);
       parts.lamp("ShelfGlow", 0.85 + 0.25 * beat(1.4) * alive);
-      parts.lamp("CardGlow", 0.7 + (pays ? 1.2 * beat(7, 1.4) : 0));
-      parts.lamp("ReceiptGlow", 0.7 + (prints && own.paper < 1 ? 1.5 * beat(11) : 0));
+      parts.lamp("CardGlow", 0.7);
+      parts.lamp("ReceiptGlow", 0.7);
       for (const i of [0, 1, 2]) {
-        const wave = Math.max(0, Math.sin(own.time * (pays ? 5.4 : 2.6) - i * 0.85)) ** 2;
+        const wave = Math.max(0, Math.sin(own.time * 2.6 - i * 0.85)) ** 2;
         parts.lamp(`Nfc${i + 1}`, mix(0.72, 0.28 + 1.25 * wave, alive));
       }
-      const goal = prints ? 1 : 0;
-      const was = own.paper;
-      own.paper = now.still ? goal : goal ? Math.min(1, own.paper + dt / 1.5) : Math.max(0, own.paper - dt * 6);
-      if (own.paper !== was) moving = true;
-      // It comes in short jerks, the way a small printer feeds.
-      const lines = own.paper * 14;
-      parts.feed(own.paper >= 1 ? 1 : (Math.floor(lines) + smooth(span(lines % 1, 0.25, 0.8))) / 14);
     }
     if (moving) invalidate();
   });

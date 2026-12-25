@@ -1,202 +1,118 @@
 "use client";
 
-import Image from "next/image";
-import { type CSSProperties, useCallback, useEffect, useRef, useState } from "react";
-import { scenes } from "@/content/scenes.generated";
+import Image, { type StaticImageData } from "next/image";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
+import audioAfter from "@/assets/shop/reparam-audio-dupa.jpg";
+import audioBefore from "@/assets/shop/reparam-audio-inainte.jpg";
+import consoleAfter from "@/assets/shop/reparam-consola-dupa.jpg";
+import consoleBefore from "@/assets/shop/reparam-consola-inainte.jpg";
+import laptopAfter from "@/assets/shop/reparam-laptop-dupa.jpg";
+import laptopBefore from "@/assets/shop/reparam-laptop-inainte.jpg";
+import tabletAfter from "@/assets/shop/reparam-tableta-dupa.jpg";
+import tabletBefore from "@/assets/shop/reparam-tableta-inainte.jpg";
+import phoneAfter from "@/assets/shop/reparam-telefon-dupa.jpg";
+import phoneBefore from "@/assets/shop/reparam-telefon-inainte.jpg";
 import { devices, promise } from "@/content/services";
-import { jumpTo } from "@/lib/jump";
-import { createScrub, mix, type Scrub, smooth, span } from "@/lib/scrub";
-import { follow } from "@/lib/spring";
-import { isLean } from "@/three/budget";
-import { useStage } from "@/three/useStage";
-import { createLight, type Light } from "./light";
+import { createScrub, mix, smooth, span } from "@/lib/scrub";
 import styles from "./Reparam.module.css";
+import { frameAt, INTRO, LAST, STEP } from "./frames";
 
-/** In screens: how long the promise stands, and how long each room is held. The same numbers go into the CSS. */
-const [INTRO, EACH] = [0.6, 0.92];
-/** When, in the time of one room, its light comes on, and where a jump lands: just after. */
-const [WAKES, AWAKE, LANDS] = [0.24, 0.68, 0.8];
-/** The words follow once the display is on and the light has begun to spread. */
-const TOLD = 0.5;
-/** Seconds the light takes when it is asked for by hand. */
-const TURN = 0.95;
-const rooms = devices.map(({ scene }) => scenes.find(({ id }) => id === scene)!);
-const jumping = () => "jumping" in document.documentElement.dataset;
+const photos: Record<(typeof devices)[number]["slot"], [StaticImageData, StaticImageData]> = {
+  telefon: [phoneBefore, phoneAfter],
+  tableta: [tabletBefore, tabletAfter],
+  consola: [consoleBefore, consoleAfter],
+  laptop: [laptopBefore, laptopAfter],
+  audio: [audioBefore, audioAfter],
+};
+/** Before, after, before, after: ten photos in the order they are seen. */
+const frames = devices.flatMap(({ slot }) => photos[slot]);
+/**
+ * What must stay in view where the frame is not the photo's own 4:5, on phones and tablets: the display that
+ * reads zero, the face over the microscope, the tip of the iron. In the order of `frames`.
+ */
+const FOCUS = ["50% 48%", "50% 50%", "50% 78%", "50% 40%", "92% 46%", "42% 34%", "40% 34%", "50% 42%", "44% 48%", "50% 88%"];
+const SIZES = "(max-width: 899px) and (orientation: portrait) 100vw, (max-height: 500px) and (max-width: 1279px) 48vw, 56vw";
 
 /**
- * Reparăm, as five evenings. In each one a device is dead, in a dark room that somebody lives in. Then
- * its display catches, and the light goes from it through the room. A mouse carries a small lamp of its
- * own, and finds what is there before that.
+ * Ce reparăm: five things the shop repairs, each as two of its own photographs. The scroll position alone
+ * decides what is seen. A photo is held, then the next one is drawn up over it from below, so whatever
+ * place the page stops at shows two clean pictures and never a blend of both. The way back is the way there.
  *
  * The section rises over the hero, which is still held under it, so there is no empty page between the
- * two. The scroll position decides which room it is and when its light comes on; choosing a name just
- * scrolls there. The button turns the light of one room on or off by hand, without moving the page, and
- * what it said holds until the room changes.
- *
- * The rooms are pictures from scripts/scenes, and light.ts lets the light into them. Whenever that light
- * is not there, because WebGL is missing, lost or still loading, the lit picture fades in over the dark
- * one instead, so a repaired device is always seen repaired.
+ * two. Nothing here takes hold of a finger or a wheel, and there is nothing to press.
  */
 export function Reparam() {
   const track = useRef<HTMLElement>(null);
-  const pin = useRef<HTMLDivElement>(null);
-  /** Holds the canvas. Each light gets a new one: a canvas whose context was released never gets it back. */
-  const glass = useRef<HTMLDivElement>(null);
-  const light = useRef<Light | null>(null);
-  const scrub = useRef<Scrub | null>(null);
-  const { show, supported, life, onLost } = useStage(track);
-  /** What the button last said about this room, how bright it was then, and how far the light has come since. */
-  const asked = useRef<{ on: boolean; from: number; way: number } | null>(null);
-  /** How much light is on in the room on screen, from 0 to 1. */
-  const level = useRef(0);
-  /** `bare` is the last room that had to be shown without the light. */
-  const [now, setNow] = useState({ index: -1, told: false, bare: -1 });
-
-  useEffect(() => {
-    if (!show) return;
-    const canvas = document.createElement("canvas");
-    glass.current!.append(canvas);
-    const made = createLight(canvas, rooms, isLean(), () => scrub.current?.refresh(), onLost);
-    light.current = made;
-    made?.want(0);
-    scrub.current?.refresh();
-    return () => {
-      light.current = null;
-      made?.destroy();
-      canvas.remove();
-      scrub.current?.refresh();
-    };
-  }, [life, onLost, show]);
+  /** The photo on screen, or -1 while the promise stands, and the furthest one asked for so far. */
+  const [now, setNow] = useState({ frame: -1, far: 0 });
 
   useEffect(() => {
     const box = track.current!;
-    const held = pin.current!;
-    const fills = [...held.querySelectorAll<HTMLElement>("[data-fill]")];
-    const title = held.querySelector<HTMLElement>("[data-title]")!;
+    const pin = box.firstElementChild as HTMLElement;
+    const sheets = [...pin.querySelectorAll<HTMLElement>("[data-sheet]")];
+    const title = pin.querySelector<HTMLElement>("[data-title]")!;
     const still = matchMedia("(prefers-reduced-motion: reduce)");
-    const eye = { x: 0, y: 0, toX: 0, toY: 0 };
-    const hand = { x: 0.3, y: 0.5, toX: 0.3, toY: 0.5, strength: 0, on: 0 };
+    const compact = matchMedia("(max-width: 1279px)");
     let screen = 1;
-    let shown = -1;
-    /** How far a room that has just been fetched has come in. */
-    let arrived = 0;
 
-    const draw = (px: number, dt: number) => {
+    const draw = (px: number) => {
       const quiet = still.matches;
-      const at = px / screen - INTRO;
-      const index = Math.min(rooms.length - 1, Math.max(0, Math.floor(at / EACH)));
-      const time = Math.min(1, Math.max(0, at / EACH - index));
-      const last = index === rooms.length - 1;
+      const screens = px / screen;
+      const at = quiet ? Math.round(frameAt(screens)) : frameAt(screens);
 
       // It comes up over the hero with rounded shoulders, and fills the screen as it arrives.
-      const rise = quiet ? 1 : span(px, -screen, 0);
-      held.style.clipPath = rise < 1 ? `inset(0 round ${mix(3.5, 0, smooth(rise)).toFixed(2)}rem ${mix(3.5, 0, smooth(rise)).toFixed(2)}rem 0 0)` : "none";
-      const gone = span(at, -0.22, 0.02);
+      const rise = quiet ? 1 : smooth(span(px, -screen, 0));
+      const round = mix(3.5, 0, rise).toFixed(2);
+      pin.style.clipPath = rise < 1 ? `inset(0 round ${round}rem ${round}rem 0 0)` : "none";
+      // A thumb may stop anywhere, so on phones and tablets the promise is gone before the first story stands in its place.
+      const early = compact.matches ? 0.11 : 0;
+      const gone = span(screens, INTRO - 0.24 - early, INTRO - 0.02 - early);
       title.style.opacity = (1 - gone).toFixed(3);
-      title.style.transform = quiet ? "none" : `translate3d(0, ${(-gone * 3.5).toFixed(2)}rem, 0)`;
+      title.style.transform = quiet ? "none" : `translate3d(0, ${(-gone * 3).toFixed(2)}rem, 0)`;
       title.style.visibility = gone === 1 ? "hidden" : "visible";
 
-      for (const one of [eye, hand]) {
-        one.x = follow(one.x, one.toX, one === eye ? 3.2 : 7, dt);
-        one.y = follow(one.y, one.toY, one === eye ? 3.2 : 7, dt);
-      }
-      hand.strength = quiet ? 0 : follow(hand.strength, hand.on, 5, dt);
-      const swaying = Math.abs(eye.x - eye.toX) + Math.abs(eye.y - eye.toY) + Math.abs(hand.x - hand.toX) + Math.abs(hand.y - hand.toY) + Math.abs(hand.strength - hand.on) > 0.003;
-
-      const room = light.current;
-      const ready = Boolean(room?.has(index));
-      if (index !== shown) {
-        shown = index;
-        arrived = ready ? 0 : 1;
-        asked.current = null;
-      }
-      if (room && !jumping()) room.want(index);
-      arrived = quiet || !dt ? 1 : Math.min(1, arrived + dt / 0.9);
-      const own = asked.current;
-      if (own) own.way = quiet ? 1 : Math.min(1, own.way + dt / TURN);
-      const on = own ? mix(own.from, Number(own.on), smooth(own.way)) : quiet ? Number(time > 0.45) : smooth(span(time, WAKES, AWAKE)) * smooth(arrived);
-      level.current = on;
-      if (ready) {
-        // Between two rooms the power is out for a moment.
-        const dusk = (index ? span(time, 0, 0.075) : 1) * (last ? 1 : 1 - span(time, 0.95, 0.998));
-        room!.draw({ index, light: on, fade: quiet ? 1 : dusk * smooth(Math.min(1, arrived * 2.4)), push: quiet ? 0.97 : mix(0.97, 0.915, time), eye, hand });
-      }
-      glass.current!.dataset.ready = String(ready);
-
-      fills.forEach((fill, i) => {
-        fill.style.transform = `scaleX(${(i < index ? 1 : i > index ? 0 : span(time, 0, 0.96)).toFixed(4)})`;
+      sheets.forEach((sheet, i) => {
+        const up = i ? smooth(span(at, i - 1, i)) : 1;
+        const over = smooth(span(at, i, i + 1));
+        sheet.style.clipPath = up < 1 ? `inset(${((1 - up) * 100).toFixed(2)}% 0 0)` : "none";
+        sheet.style.visibility = up > 0 && over < 1 ? "visible" : "hidden";
+        // It gives way a little as it is covered, and leans in while it is held.
+        (sheet.firstElementChild as HTMLElement).style.transform = quiet ? "none" : `translate3d(0, ${(mix(7, 0, up) - over * 5).toFixed(2)}%, 0) scale(1.03)`;
       });
-      if (!jumping()) {
-        // By hand the words answer at once. By scrolling they wait for the light.
-        const next = { index: at < -0.06 ? -1 : index, told: own ? own.on : on > TOLD };
-        setNow((old) => {
-          const bare = ready ? old.bare : index;
-          return old.index === next.index && old.told === next.told && old.bare === bare ? old : { ...next, bare };
-        });
-      }
-      return swaying || arrived < 1 || Boolean(own && own.way < 1);
-    };
 
-    const onMove = (event: PointerEvent) => {
-      if (event.pointerType !== "mouse" || still.matches) return;
-      const { left, top, width, height } = glass.current!.getBoundingClientRect();
-      if (event.clientY > top + height) return onLeave();
-      [hand.toX, hand.toY] = [(event.clientX - left) / width, (event.clientY - top) / height];
-      // The first touch of the lamp lights up where the mouse is, instead of flying in.
-      if (hand.strength < 0.05) [hand.x, hand.y] = [hand.toX, hand.toY];
-      [eye.toX, eye.toY, hand.on] = [hand.toX * 2 - 1, hand.toY * 2 - 1, 1];
-      scrub.current?.refresh();
+      const frame = screens < INTRO - 0.12 ? -1 : Math.round(at);
+      setNow((old) => {
+        const far = Math.max(old.far, Math.ceil(at));
+        return old.frame === frame && old.far === far ? old : { frame, far };
+      });
     };
-    const onLeave = () => {
-      [eye.toX, eye.toY, hand.on] = [0, 0, 0];
-      scrub.current?.refresh();
-    };
-    const current = createScrub(box, draw, {
-      measure: () => {
-        screen = held.offsetHeight;
-        light.current?.resize();
-      },
-    });
-    scrub.current = current;
-    held.addEventListener("pointermove", onMove, { passive: true });
-    held.addEventListener("pointerleave", onLeave);
-    addEventListener("jumpend", current.refresh);
-    return () => {
-      current.destroy();
-      scrub.current = null;
-      held.removeEventListener("pointermove", onMove);
-      held.removeEventListener("pointerleave", onLeave);
-      removeEventListener("jumpend", current.refresh);
-    };
+    // Without what is added for a phone browser's own bars: see .track in the styles.
+    const measure = () => (screen = pin.offsetHeight - Number.parseFloat(getComputedStyle(pin).paddingBottom));
+    return createScrub(box, draw, { measure }).destroy;
   }, []);
 
-  const choose = useCallback((index: number) => {
-    asked.current = null;
-    jumpTo(() => track.current!.getBoundingClientRect().top + scrollY + (INTRO + (index + LANDS) * EACH) * pin.current!.offsetHeight);
-  }, []);
-  const turn = () => {
-    asked.current = { on: !now.told, from: level.current, way: 0 };
-    setNow((old) => ({ ...old, told: !old.told }));
-    scrub.current?.refresh();
-  };
-
-  const flat = !supported;
+  const shown = Math.floor(Math.max(0, now.frame) / 2);
+  const told = now.frame % 2 === 1;
   return (
-    <section id="servicii" ref={track} className={styles.track} style={{ "--intro": INTRO, "--each": EACH, "--rooms": rooms.length } as CSSProperties} aria-label="Reparăm">
-      <div ref={pin} className={styles.pin} data-told={now.told} data-intro={now.index < 0}>
-        <div className={styles.rooms} aria-hidden="true">
-          {rooms.map(({ id, stins, salvat, focus, blur }, i) => (flat || i === Math.max(0, now.index)) && (
-            <div key={id} data-on={i === Math.max(0, now.index)}>
-              <Image src={stins.large} alt="" fill sizes="(max-aspect-ratio: 16/9) 178vh, 100vw" placeholder="blur" blurDataURL={blur} style={{ objectPosition: `${Math.min(100, (focus.x * 2 - 0.5) * 100)}% ${focus.y * 100}%` }} />
-              {(flat || i === now.bare) && <Image data-lit src={salvat.large} alt="" fill sizes="(max-aspect-ratio: 16/9) 178vh, 100vw" style={{ objectPosition: `${Math.min(100, (focus.x * 2 - 0.5) * 100)}% ${focus.y * 100}%` }} />}
+    <section
+      id="servicii"
+      ref={track}
+      className={styles.track}
+      style={{ "--intro": INTRO, "--step": STEP, "--last": LAST } as CSSProperties}
+      aria-label="Ce reparăm"
+    >
+      <div className={styles.pin} data-told={told} data-intro={now.frame < 0}>
+        <div className={styles.photos} aria-hidden="true">
+          {frames.map((photo, i) => (
+            <div key={photo.src} data-sheet data-after={i % 2 === 1} className={styles.sheet} style={{ "--focus": FOCUS[i] } as CSSProperties}>
+              {/* The two that come next are fetched ahead; the others wait until the page gets near them. */}
+              <div>{i <= now.far + 2 && <Image src={photo} alt="" fill sizes={SIZES} placeholder="blur" />}</div>
             </div>
           ))}
-          <div ref={glass} className={styles.canvas} />
         </div>
-        <div className={styles.shade} />
 
         <h2 data-title className={styles.title}>
-          <span className="hidden">Reparăm. </span>
+          <span className="hidden">Ce reparăm. </span>
           {promise.map((line) => (
             <span key={line}>{line} </span>
           ))}
@@ -204,7 +120,7 @@ export function Reparam() {
 
         <div className={styles.stories}>
           {devices.map(({ id, name, before, after, sight, repairs }, i) => (
-            <article key={id} data-on={i === now.index}>
+            <article key={id} data-on={now.frame >= 0 && i === shown}>
               <h3>{name}</h3>
               <p className="hidden">{sight}</p>
               <p className={styles.before}>{before}</p>
@@ -213,30 +129,6 @@ export function Reparam() {
             </article>
           ))}
         </div>
-
-        {now.index >= 0 && (
-          <button type="button" data-turn className={styles.state} onClick={turn}>
-            <i aria-hidden="true" />
-            {now.told ? "Vezi înainte" : "Vezi după reparație"}
-            <span aria-hidden="true">↔</span>
-          </button>
-        )}
-
-        <ul className={styles.names} aria-label="Ce reparăm">
-          {devices.map(({ id, name, tiny }, i) => (
-            <li key={id}>
-              <button type="button" aria-current={i === now.index ? "step" : undefined} onClick={() => choose(i)}>
-                <span className={styles.full}>{name}</span>
-                <span className={styles.tiny} aria-hidden="true">
-                  {tiny ?? name}
-                </span>
-                <i>
-                  <b data-fill />
-                </i>
-              </button>
-            </li>
-          ))}
-        </ul>
       </div>
     </section>
   );

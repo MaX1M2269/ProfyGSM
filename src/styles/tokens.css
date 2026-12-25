@@ -18,7 +18,7 @@
   --lift-high: 0 2px 4px rgb(33 39 86 / 0.06), 0 34px 80px -24px rgb(33 39 86 / 0.32);
   --round: clamp(1.25rem, 1.9vw, 2rem);
 
-  /* Type: Mona Sans for words, numbers and years, Geist Mono for small readouts. `--wide` is how far headings open up. */
+  /* Type: Special Gothic for headings and years, Mona Sans for words, Geist Mono for small readouts. `--wide` is how far headings open up. */
   --wide: 112%;
   --display: clamp(2.125rem, 3.75vw, 4.25rem);
   --heading: clamp(1.5rem, 2.2vw, 2.5rem);

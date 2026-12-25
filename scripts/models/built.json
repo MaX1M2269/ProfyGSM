@@ -15,8 +15,8 @@
   "case": {
     "source": "raw_GSM/smartphone.glb",
     "sourceSha256": "4f8fa8ec68b0706038fdfe455c4e9e3bb294ba402fe6922986a12f283891a816",
-    "recipe": "cb9850172130",
-    "sha256": "137915e1ec13a689d6b9365727f55c71aad7fbe3913829026a4798affd0afaa8"
+    "recipe": "78501ed810bd",
+    "sha256": "1dd59d81eb599465c6d784f6584455b577993d5d3f9262c6c947daee237ccea0"
   },
   "hero": {
     "frameSha256": "eee4ca053586b0885176e4793afff51f906b5a5a49d9e7cc75291b64e9f9ccde",

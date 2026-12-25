@@ -1,8 +1,6 @@
 export const story = {
   title: "Reparăm în Iași din 1998",
   text: "Povestea magazinului, de la primul banc de lucru până astăzi.",
-  /** The pictures stand beside years they were not taken in, so the page says what they are. */
-  note: "Fotografiile arată magazinul și atelierul de azi.",
 };
 
 /** The shop's own history, as told on profygsm.ro. It names the shop, never a person. */
@@ -37,25 +35,39 @@ export const history = [
 /** Where "Azi" stands on the scale of years. Written down, not read from the clock: the page is built once. Update it with the year in the footer. */
 export const today = 2026;
 
-/** Exactly what the diploma and the trophy in the photo say. */
+/**
+ * Exactly what the framed certificate and the trophy in the photo say. It is a ranking of companies by
+ * their official financial results, so nothing here may call it a prize for quality. The trophy and the
+ * 2017 diploma both rest on the results of 2016: never write "three years in a row".
+ */
 export const trophy = {
   title: "Top 10k Business Awards",
   place: "Locul 1 la nivel județean",
-  detail: "Ediția a VIII-a, clasa CAEN 9512, pentru anul 2016",
-  alt: "Trofeul și diploma Top 10k Business Awards, ediția a VIII-a: locul 1 la nivel județean, PROFYGSM TEAM SRL",
+  facts: [
+    { name: "Ediția", value: "a VIII-a" },
+    { name: "Anul evaluat", value: "2016" },
+    { name: "Categoria", value: "CAEN 9512, repararea echipamentelor de comunicații" },
+    { name: "Acordat firmei", value: "PROFYGSM TEAM SRL" },
+    { name: "Emis la", value: "5 octombrie 2017" },
+  ],
+  basis: "Clasamentul e făcut pe baza datelor oficiale publicate de Ministerul Finanțelor Publice și Registrul Comerțului.",
+  zoom: "Deschide fotografia certificatului și a trofeului la mărime mare",
+  alt: "Trofeul și certificatul înrămat Top 10k Business Awards, ediția a VIII-a: locul 1 la nivel județean, PROFYGSM TEAM SRL",
 };
 
 export const diplomas = [
   {
     id: "2015",
     title: "Top Afaceri România 2015",
-    text: "Locul 1 în județul Iași, la repararea echipamentelor de comunicații.",
+    text: "Locul 1 în județul Iași, domeniul 9512",
     alt: "Diplomă înrămată: Locul 1 în Top Afaceri România 2015, PROFYGSM TEAM SRL",
   },
   {
     id: "2017",
     title: "Top Afaceri România 2017",
-    text: "Locul 1 în județul Iași, la repararea echipamentelor de comunicații.",
+    text: "Locul 1 în județul Iași, domeniul 9512",
     alt: "Diplomă înrămată: Locul 1 în Top Afaceri România 2017, PROFYGSM TEAM SRL",
   },
 ] as const;
+
+export const since = "Reparăm în Iași din 1998. Diplomele sunt pe peretele magazinului.";

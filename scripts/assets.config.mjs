@@ -5,8 +5,11 @@
  * of originals. scripts/verify.mjs fails on anything else, so no stock photo
  * can slip in.
  *   raw_GSM   files handed over by the shop, clips and 3D models included
- *   raw_site  files the shop published on profygsm.ro; `url` records the page file
+ *   raw_site  files the shop published on profygsm.ro
+ * `url` is where the shop itself published that very file. Each was compared by checksum with
+ * the copy fetched from the site on 23 December 2026, and scripts/originals.sha256 keeps the sum.
  */
+const UPLOADS = "https://www.profygsm.ro/wp-content/uploads/";
 export const RAW_DIRS = ["raw_GSM", "raw_site"];
 export const OUT_DIR = "src/assets/shop";
 
@@ -14,6 +17,7 @@ export const photos = [
   // Povestea magazinului: four frames of 4:5, the shape of the picture beside the years
   {
     source: "raw_GSM/Electronics.jpg",
+    url: `${UPLOADS}2018/05/ADI_9446-min.jpg`,
     output: "story-rafturi.jpg",
     width: 1400,
     crop: { left: 1392, top: 30, width: 2960, height: 3700 },
@@ -21,6 +25,7 @@ export const photos = [
   },
   {
     source: "raw_GSM/Person working on electronics.jpg",
+    url: `${UPLOADS}2018/05/ADI_9353-min.jpg`,
     output: "story-banc.jpg",
     width: 1400,
     crop: { left: 0, top: 640, width: 3840, height: 4800 },
@@ -28,6 +33,7 @@ export const photos = [
   },
   {
     source: "raw_GSM/Number 14.jpg",
+    url: `${UPLOADS}2018/03/DSC_2022.jpg`,
     output: "story-tejghea.jpg",
     width: 1400,
     crop: { left: 1060, top: 0, width: 3200, height: 4000 },
@@ -35,14 +41,108 @@ export const photos = [
   },
   {
     source: "raw_GSM/Person working.jpg",
+    url: `${UPLOADS}2018/05/ADI_9359-min.jpg`,
     output: "story-microscop.jpg",
     width: 1400,
     crop: { left: 0, top: 600, width: 3699, height: 4624 },
     jpeg: { quality: 82 },
   },
+  // Ce reparăm: a before and an after for each of the five, 4:5. A better photo of the shop's own takes a
+  // slot by changing its source here; nothing else has to change.
+  {
+    source: "raw_site/IMG_7604-01-min.jpeg",
+    url: `${UPLOADS}2018/04/IMG_7604-01-min.jpeg`,
+    // A shattered iPhone on the bench mat, as it came in
+    output: "reparam-telefon-inainte.jpg",
+    width: 1600,
+    crop: { left: 16, top: 545, width: 2720, height: 3400 },
+    jpeg: { quality: 82 },
+  },
+  {
+    source: "raw_site/IMG_7630-01-min.jpeg",
+    url: `${UPLOADS}2018/04/IMG_7630-01-min.jpeg`,
+    // The same iPhone with new glass
+    output: "reparam-telefon-dupa.jpg",
+    width: 1600,
+    crop: { left: 209, top: 334, width: 2644, height: 3305 },
+    jpeg: { quality: 82 },
+  },
+  {
+    source: "raw_site/IMG-20180226-WA0005-01-min.jpeg",
+    url: `${UPLOADS}2018/04/IMG-20180226-WA0005-01-min.jpeg`,
+    // An iPad with its lower corners smashed
+    output: "reparam-tableta-inainte.jpg",
+    width: 1600,
+    crop: { left: 0, top: 0, width: 1200, height: 1500 },
+    jpeg: { quality: 82 },
+  },
+  {
+    source: "raw_site/IMG-20180226-WA0001-01-min.jpeg",
+    url: `${UPLOADS}2018/04/IMG-20180226-WA0001-01-min.jpeg`,
+    // The same iPad with a new touchscreen
+    output: "reparam-tableta-dupa.jpg",
+    width: 1600,
+    crop: { left: 0, top: 75, width: 1200, height: 1500 },
+    jpeg: { quality: 82 },
+  },
+  {
+    source: "raw_site/ADI_9445-min.jpg",
+    url: `${UPLOADS}2018/05/ADI_9445-min.jpg`,
+    // The bench power supply, reading no current
+    output: "reparam-consola-inainte.jpg",
+    width: 1600,
+    crop: { left: 740, top: 0, width: 3029, height: 3787 },
+    jpeg: { quality: 82 },
+  },
+  {
+    source: "raw_site/ADI_9366.jpg",
+    url: `${UPLOADS}2018/05/ADI_9366.jpg`,
+    // A technician at the microscope
+    output: "reparam-consola-dupa.jpg",
+    width: 1600,
+    crop: { left: 540, top: 0, width: 1826, height: 2283 },
+    jpeg: { quality: 82 },
+  },
+  {
+    source: "raw_site/ADI_9411-min.jpg",
+    url: `${UPLOADS}2018/05/ADI_9411-min.jpg`,
+    // The soldering station, a red laptop open behind it
+    output: "reparam-laptop-inainte.jpg",
+    width: 1600,
+    crop: { left: 1050, top: 0, width: 3072, height: 3840 },
+    jpeg: { quality: 82 },
+  },
+  {
+    source: "raw_site/LRM_EXPORT_20180330_154905.jpg",
+    url: `${UPLOADS}2018/04/LRM_EXPORT_20180330_154905.jpg`,
+    // A board under the microscope, live on the monitor
+    output: "reparam-laptop-dupa.jpg",
+    width: 1600,
+    crop: { left: 300, top: 0, width: 960, height: 1200 },
+    jpeg: { quality: 82 },
+  },
+  {
+    source: "raw_GSM/R6019.jpg",
+    url: `${UPLOADS}2018/05/ADI_9393-min.jpg`,
+    // A soldering tip on the legs of a chip
+    output: "reparam-audio-inainte.jpg",
+    width: 1600,
+    crop: { left: 1500, top: 0, width: 3072, height: 3840 },
+    jpeg: { quality: 82 },
+  },
+  {
+    source: "raw_GSM/Person.jpg",
+    url: `${UPLOADS}2018/05/ADI_9396-min.jpg`,
+    // A gloved hand soldering the same kind of board
+    output: "reparam-audio-dupa.jpg",
+    width: 1600,
+    crop: { left: 0, top: 700, width: 3840, height: 4800 },
+    jpeg: { quality: 82 },
+  },
   // Premii
   {
     source: "raw_GSM/PROFYGSM Top 10k Trophy.jpg",
+    url: `${UPLOADS}2018/05/ADI_9456-min.jpg`,
     output: "award-trophy.jpg",
     width: 3010,
     crop: { left: 400, top: 2870, width: 3010, height: 2660 },
@@ -50,12 +150,14 @@ export const photos = [
   },
   {
     source: "raw_GSM/PROFYGSM TEAM SRL award.jpg",
+    url: `${UPLOADS}2018/05/ADI_9447-min.jpg`,
     output: "award-2015.jpg",
     width: 1400,
     crop: { left: 806, top: 3320, width: 700, height: 560 },
   },
   {
     source: "raw_GSM/PROFYGSM TEAM SRL award.jpg",
+    url: `${UPLOADS}2018/05/ADI_9447-min.jpg`,
     output: "award-2017.jpg",
     width: 1400,
     crop: { left: 1142, top: 2806, width: 650, height: 520 },
@@ -127,26 +229,6 @@ export const hero = {
 };
 
 /**
- * The five night rooms use paired illustrations in scripts/scenes/plates. Omit
- * 'screen' to rebuild a scene from its original Blender models instead.
- * 'screen' lists the display corners clockwise in normalized coordinates.
- * `focus` is the device: the part of the picture that every screen must show, however narrow.
- */
-export const SCENE_OUT = "public/images/reparam";
-export const SCENE_RECORD = "scripts/scenes/built.json";
-export const sceneParts = ["scripts/scenes/room.py", "scripts/scenes/stins.py", "scripts/scenes/screens.mjs"];
-export const sceneSizes = { large: { width: 1600, quality: 90 }, small: { width: 960, quality: 84 } };
-/** Kilobytes, for all of them. A visitor fetches one size only, and only the rooms close by. */
-export const sceneBudget = 4096;
-export const scenes = [
-  { id: "telefon", focus: { x: 0.738, y: 0.5 }, screen: [[0.651,0.16],[0.823,0.16],[0.823,0.837],[0.651,0.837]], broken: true, models: { smartphone: { source: "raw_GSM/smartphone.glb", script: "scripts/models/smartphone.py" } } },
-  { id: "tableta", focus: { x: 0.682, y: 0.516 }, screen: [[0.49,0.37],[0.788,0.337],[0.885,0.635],[0.554,0.705]], broken: true, models: { tablet: { source: "raw_GSM/tablet.glb" } } },
-  { id: "consola", focus: { x: 0.76, y: 0.5 }, screen: [[0.83,0.08],[1,0],[1,0.733],[0.83,0.705]], broken: false, models: { console: { source: "raw_GSM/console.glb", script: "scripts/models/console.py" } } },
-  { id: "laptop", focus: { x: 0.673, y: 0.496 }, screen: [[0.484,0.212],[0.835,0.228],[0.835,0.6],[0.484,0.6]], broken: true, models: { laptop: { source: "raw_GSM/laptop.glb" }, desktop: { source: "raw_GSM/desktop.glb" } } },
-  { id: "audio", focus: { x: 0.665, y: 0.5 }, screen: [[0.6,0.33],[0.824,0.34],[0.824,0.41],[0.6,0.41]], broken: false, models: { audio: { source: "raw_GSM/audio.glb" } } },
-];
-
-/**
  * 3D models: put or replace the .glb files in raw_GSM (subfolders are fine) and run
  *   npm run sync-assets
  * A file belongs to a slot when its name, without case, spaces, dashes or digits at the
@@ -161,7 +243,7 @@ export const modelSlots = {
 };
 /** Slots with no original of their own: the case is made to measure for the phone. */
 export const borrowedModels = { case: "smartphone" };
-/** Originals that are not shown in 3D. They stay in raw_GSM and are not copied; most stand in the rooms of Reparăm. */
+/** Originals that are not shown in 3D. They stay in raw_GSM and are not copied. */
 export const unusedModels = {
   tablet: ["ipad", "tableta"],
   console: ["ps", "playstation", "consola"],

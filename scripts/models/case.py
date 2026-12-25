@@ -138,10 +138,12 @@ inlay(SIZE, centre, BACK + 0.09, FACE, EDGE, GAP)
 # ------------------------------------------------------------------ the SIM tray, on the left rail under the keys
 
 RAIL = -WIDE / 2
-TRAY = material("TrayMetal", "#5A2C37", 0.34, 0.65)
-SLED = material("TraySled", "#15161B", 0.5, 0.2)
-CARD = material("TrayCard", "#E9EBEF", 0.45)
-CONTACT = material("TrayContact", "#D0A757", 0.28, 0.9)
+TRAY = material("TrayMetal", "#7A3B49", 0.3, 0.85)
+EDGED = material("TrayEdge", "#B98792", 0.22, 0.9)
+WELL = material("TrayWell", "#2A161B", 0.62, 0.35)
+CARD = material("TrayCard", "#F1F2F5", 0.42)
+CONTACT = material("TrayContact", "#D9AE5C", 0.24, 0.95)
+GROOVE = material("TrayGroove", "#7D5B22", 0.5, 0.7)
 SLOT = material("TraySlot", "#0A0608", 0.6)
 AT, DEPTH = 58.0, -1.7
 
@@ -151,12 +153,52 @@ def plate(name, tall, deep, radius, inner, outer, made):
     return outward(skin(name, [[(x, DEPTH + y, AT + z) for y, z in face] for x in (outer, inner)], made))
 
 
+def sheet(name, near, far, tall, front, back, radius, made, *, bevel=0.0, cut=0.0):
+    """Lies flat behind the display's glass, seen from the front: from `near` to `far` millimetres inside the
+    rail, `front` and `back` measured from the middle of the slot. `cut` takes a corner off, as on a SIM."""
+    wide = far - near
+
+    def outline(less):
+        points = [(x, z) for x, z in rounded(wide - 2 * less, tall - 2 * less, max(0.05, radius - less), steps=6, fullness=2)]
+        if cut:
+            limit = wide / 2 + tall / 2 - cut - less
+            points = [(x - max(0, (x + z) - limit) / 2, z - max(0, (x + z) - limit) / 2) for x, z in points]
+        return points
+
+    loops = [(bevel, front), (0, front + bevel), (0, back)] if bevel else [(0, front), (0, back)]
+    middle = RAIL + (near + far) / 2
+    return outward(skin(name, [[(middle + x, DEPTH + y, AT + z) for x, z in outline(less)] for less, y in loops], made))
+
+
+# A frame of metal with the card let into it: 12.3 by 8.8 mm, its corner cut, its contacts in six fields.
+def frame(near, far, tall, wall, front, back):
+    bars = [
+        (near, far, AT + tall / 2 - wall, AT + tall / 2), (near, far, AT - tall / 2, AT - tall / 2 + wall),
+        (near, near + wall, AT - tall / 2, AT + tall / 2), (far - wall, far, AT - tall / 2, AT + tall / 2),
+    ]
+    made = []
+    for i, (x0, x1, z0, z1) in enumerate(bars):
+        face = lambda less: [(RAIL + x0 + less, z0 + less), (RAIL + x1 - less, z0 + less), (RAIL + x1 - less, z1 - less), (RAIL + x0 + less, z1 - less)]
+        made.append(outward(skin(f"TrayBar{i}", [[(x, DEPTH + y, z) for x, z in face(less)] for less, y in ((0.14, front), (0, front + 0.14), (0, back))], [TRAY, EDGED], [1, 0], sharp=20)))
+    return made
+
+
+pads = [
+    sheet(f"TrayPad{row}{column}", 4.05 + column * 2.45, 6.3 + column * 2.45, 1.95, -0.47, -0.3, 0.35, CONTACT, bevel=0.05)
+    for row in range(3) for column in range(2)
+]
+for i, pad in enumerate(pads):
+    for vertex in pad.data.vertices:
+        vertex.co.z += (1 - i // 2) * 2.2 * MM
+
 plate("TraySlot", 15.6, 3.0, 1.5, RAIL + 0.4, RAIL - 0.012, SLOT)
 join("Tray", [
     plate("TrayPlate", 15.2, 2.6, 1.3, RAIL + 0.9, RAIL - 0.05, TRAY),
-    plate("TrayBody", 12.9, 1.2, 0.5, RAIL + 15, RAIL + 0.85, SLED),
-    plate("TrayChip", 9.0, 1.34, 0.3, RAIL + 13.4, RAIL + 1.5, CARD),
-    plate("TrayGold", 5.6, 1.42, 0.3, RAIL + 9.4, RAIL + 2.6, CONTACT),
+    *frame(0.85, 12.4, 14.4, 0.85, -0.66, 0.62),
+    sheet("TrayWell", 1.6, 11.7, 12.9, -0.02, 0.5, 0.4, WELL),
+    sheet("TrayCard", 2.05, 10.85, 12.3, -0.36, 0.0, 0.8, CARD, bevel=0.09, cut=1.7),
+    sheet("TrayGroove", 3.8, 9.0, 6.9, -0.41, -0.3, 0.6, GROOVE),
+    *pads,
 ])
 
 foot = min((v.co.z for item in bpy.data.objects if item.type == "MESH" for v in item.data.vertices)) / MM

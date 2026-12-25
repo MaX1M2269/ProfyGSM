@@ -61,11 +61,11 @@ export const synced: Record<"smartphone" | "payment-terminal" | "case", SyncedMo
     "sha256": "06da82fe3dac50b5c581aafc75ab98b92a1347f04c4a18df1d361bc803633f19"
   },
   "case": {
-    "url": "/models/case.glb?v=137915e1ec",
+    "url": "/models/case.glb?v=1dd59d81eb",
     "source": "raw_GSM/smartphone.glb",
     "rebuilt": true,
-    "bytes": 318008,
-    "triangles": 11925,
+    "bytes": 332576,
+    "triangles": 12949,
     "size": [
       0.0749,
       0.153,
@@ -79,6 +79,6 @@ export const synced: Record<"smartphone" | "payment-terminal" | "case", SyncedMo
       "image/webp"
     ],
     "screen": false,
-    "sha256": "137915e1ec13a689d6b9365727f55c71aad7fbe3913829026a4798affd0afaa8"
+    "sha256": "1dd59d81eb599465c6d784f6584455b577993d5d3f9262c6c947daee237ccea0"
   },
 };

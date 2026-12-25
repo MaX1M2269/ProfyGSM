@@ -23,6 +23,19 @@
   pointer-events: none;
 }
 
+/*
+ * Safari on iPhone and iPad colours its own bars like whatever is fixed to the edges of the screen, and keeps
+ * that colour after the intro has gone. The intro only ever plays at the top of the page, so there it can
+ * simply lie on the page instead.
+ */
+@media (hover: none) {
+  .intro {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 100lvh;
+  }
+}
+
 :global(html[data-intro]) .intro {
   display: block;
 }

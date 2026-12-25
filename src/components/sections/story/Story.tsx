@@ -49,14 +49,16 @@ export function Story() {
     const pin = box.firstElementChild as HTMLElement;
     const pictures = [...box.querySelectorAll<HTMLElement>("[data-picture]")];
     const strips = [...box.querySelectorAll<HTMLElement>("[data-wheel]")];
+    const counter = strips[0]!.parentElement!;
     const word = box.querySelector<HTMLElement>("[data-word]")!;
     const mark = box.querySelector<HTMLElement>("[data-mark]")!;
     const past = box.querySelector<HTMLElement>("[data-run]")!;
     const query = matchMedia(HELD);
     let screen = 1;
     let still = true;
-    /** How wide each figure of each wheel is. */
+    /** How wide each figure of each wheel is, and how wide all four may be together. */
     let widths: number[][] = [];
+    let room = 1;
 
     const draw = (px: number) => {
       if (still) return;
@@ -70,6 +72,8 @@ export function Story() {
         const wide = widths[place]!;
         left += mix(wide[Math.floor(turn)]!, wide[Math.ceil(turn)]!, turn % 1);
       });
+      // Three round zeros are wider than any other year. Only while it does not fit is the counter drawn smaller.
+      counter.style.transform = left > room ? `scale(${(room / left).toFixed(4)})` : "none";
       word.style.transform = `translate3d(0, ${((1 - smooth(span(at, last - 0.8, last))) * 105).toFixed(2)}%, 0)`;
       pictures.forEach((picture, i) => {
         // Each picture draws up over the one before it, which gives way a little as it is covered.
@@ -89,6 +93,8 @@ export function Story() {
       screen = pin.offsetHeight;
       still = !query.matches;
       widths = strips.map((strip) => ([...strip.children] as HTMLElement[]).map((figure) => figure.offsetWidth));
+      // Its own column, and a little of the air before the picture.
+      room = counter.offsetWidth + (Number.parseFloat(getComputedStyle(pin).columnGap) || 0) * 0.3;
       setHeld(!still);
       if (!still) return;
       for (const picture of pictures) {
@@ -112,7 +118,7 @@ export function Story() {
     };
   }, []);
 
-  const go = (to: number) => jumpTo(() => track.current!.getBoundingClientRect().top + scrollY + to * EACH * innerHeight + 1);
+  const go = (to: number) => jumpTo(() => track.current!.getBoundingClientRect().top + scrollY + to * EACH * (track.current!.firstElementChild as HTMLElement).offsetHeight + 1);
 
   return (
     <section
@@ -184,7 +190,6 @@ export function Story() {
             ))}
           </ul>
         </div>
-        <p className={styles.note}>{story.note}</p>
       </div>
     </section>
   );

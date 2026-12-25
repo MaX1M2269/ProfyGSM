@@ -1,14 +1,16 @@
 /**
  * Strict checks that need no browser. Run `npm run build` first: the last ones read the finished build.
  *   - every original in raw_GSM and raw_site, 3D models included, is byte-for-byte unchanged
- *   - every image on the site comes from raw_GSM, from profygsm.ro, or from the scenes of scripts/scenes, and
- *     each of those was made by today's scripts from the originals on record (no stock, nothing remote)
+ *   - every photograph on the site is the shop's own: a crop of an original on record that the shop itself
+ *     published on profygsm.ro (no stock, nothing generated, nothing remote)
  *   - the three 3D models are made from today's original by today's script, at most 750 KB, standing on the ground
- *   - Three.js runs in two places, the hero and the StartPay terminal. Reparăm's light and the map are small canvases of their own
+ *   - Three.js runs in two places, the hero and the StartPay terminal. The map is a small canvas of its own
  *   - the hero shows today's 3D phone, its one call line dials the shop, and its four acts keep their timing
- *   - Reparăm tells five evenings, rises over the hero without a gap, and shows a repaired device whether or not its light runs
- *   - the story holds five years and says that its photographs are of today; the floating menu is gone
- *   - the timeline has five stages and says that it is an example
+ *   - Ce reparăm shows a before and an after for each of five things, by the scroll alone, and rises over the hero without a gap
+ *   - on phones and tablets a swipe always moves the page, the terminal is seen whole, and no canvas leaves a hole
+ *   - the story holds five years; the floating menu is gone
+ *   - the timeline has five stages, marks none as the visitor's own, and leads to the call
+ *   - nothing on the page sounds like a draft, a demonstration or an excuse: what was taken out stays out
  *   - the terminal carries StartPay's name and no other, its former one is nowhere in the project, and its words can be read
  *   - the map is real, has every landmark, and is only fetched when Locație comes near
  *   - reviews are word for word what they were, and every highlight is part of one
@@ -24,22 +26,21 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { gzipSync } from "node:zlib";
-import { devices, journey, paymentPartner, paymentServices, promise, sample, specialties } from "../src/content/services.ts";
+import { devices, journey, paymentPartner, paymentServices, promise, specialties } from "../src/content/services.ts";
+import { COUNT, frameAt, INTRO, LAST, STEP } from "../src/components/sections/reparam/frames.ts";
 import { googleRating, reviews } from "../src/content/reviews.ts";
 import { map, places, position } from "../src/content/iasi.generated.ts";
-import { scenes as rooms } from "../src/content/scenes.generated.ts";
 import { START_INK, START_LOGO, START_ORANGE, startpayPaths } from "../src/components/brand/startpay-paths.ts";
-import { history, story } from "../src/content/history.ts";
+import { diplomas, history, story, trophy } from "../src/content/history.ts";
 import { openNow } from "../src/lib/openNow.ts";
 import { cases, casesNote } from "../src/content/hero.ts";
 import { closedDates, links, moved, site, statusAppLive } from "../src/content/site.ts";
-import { offered, terminalWords } from "../src/content/terminal.ts";
+import { offered } from "../src/content/terminal.ts";
 import { synced } from "../src/three/models.generated.ts";
 import { clips as film, poster } from "../src/content/clips.generated.ts";
-import { CLIP_OUT, clipBudget, clips, filmPoster, hero, interimModels, logo, modelBudget, OUT_DIR, modelParts, photos, RAW_DIRS, rebuiltModels, SCENE_OUT, sceneBudget, scenes, smallOutput } from "./assets.config.mjs";
+import { CLIP_OUT, clipBudget, clips, filmPoster, hero, interimModels, logo, modelBudget, OUT_DIR, modelParts, photos, RAW_DIRS, rebuiltModels, smallOutput } from "./assets.config.mjs";
 import { builtPages, hashOf, inlineScripts } from "./csp.mjs";
 import { findClips } from "./sync-clips.mjs";
-import { plates, readScenes, recipeOfScene } from "./sync-scenes.mjs";
 import { checksum, findModels, inspect, readHeader, readRecord, recipeOf } from "./sync-models.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -84,10 +85,9 @@ check(unrecorded.length === 0, "every original is recorded with a checksum", unr
 const sources = [...photos.map((p) => p.source), logo.source];
 const missing = sources.filter((f) => !known.has(f));
 check(missing.length === 0, "every image traces to a recorded original", missing.join(", "));
-const untraced = photos.filter(
-  (p) => p.source.startsWith("raw_site/") && !p.url?.startsWith("https://www.profygsm.ro/wp-content/uploads/"),
-);
-check(untraced.length === 0, "every raw_site photo names its page on profygsm.ro", untraced.map((p) => p.source).join(", "));
+const UPLOADS = "https://www.profygsm.ro/wp-content/uploads/";
+const untraced = photos.filter(({ url }) => !url?.startsWith(UPLOADS));
+check(untraced.length === 0, `all ${photos.length} photos are files the shop published on profygsm.ro`, untraced.map((p) => p.source).join(", "));
 
 // The certificate must always be a direct crop of the recorded camera original.
 const award = photos.find(({ output }) => output === "award-trophy.jpg");
@@ -104,7 +104,6 @@ const approved = new Set([
   hero.dropIn,
   filmPoster,
   "src/app/icon.svg",
-  ...Object.values(await readScenes()).flatMap(({ files }) => Object.keys(files).map((file) => path.join(SCENE_OUT, file))),
 ]);
 const strangers = [...srcFiles, ...publicFiles].filter((f) => IMAGE.test(f) && !approved.has(f));
 check(strangers.length === 0, "no stock or unknown image files", strangers.join(", "));
@@ -210,7 +209,7 @@ const threeScenes = code.filter(([f]) => f.startsWith("src/three/scenes/")).map(
 check(canvases.sort().join() === "Opening,Partner" && stages.length === 2 && threeScenes.sort().join() === "HeroPhone,Kiosk", "Three.js in two places only: the hero's phone and the StartPay terminal", canvases.join(", "));
 const heavy = code.filter(([f, t]) => f.startsWith("src/components/") && !/\/(Opening|Partner)\.tsx$/.test(f) && /from ["'](three|@react-three|@\/three\/(Stage|scenes))/.test(t)).map(([f]) => f);
 const drawnOn = code.filter(([f, t]) => f.startsWith("src/components/") && /<canvas\b|createElement\("canvas"\)/.test(t)).map(([f]) => path.basename(f, ".tsx")).sort();
-check(heavy.length === 0 && drawnOn.join() === "CityMap,Reparam", "two small canvases without it: the light in Reparăm and the map", [...heavy, ...drawnOn].join(", "));
+check(heavy.length === 0 && drawnOn.join() === "CityMap", "one small canvas without it: the map", [...heavy, ...drawnOn].join(", "));
 const bakery = code.filter(([, t]) => /from ["']sharp["']|require\(["']sharp/.test(t)).map(([f]) => f);
 check(bakery.length === 0, "sharp is used by scripts only, never by the site", bakery.join(", "));
 
@@ -235,39 +234,50 @@ const actsCss = source("src/components/sections/opening/Acts.module.css");
 check(/writing-mode: vertical-rl/.test(actsCss) && /\{hero\.left\}/.test(heroControls) && /\{hero\.right\}/.test(heroControls) && heroControls.indexOf("<CallLink") < heroControls.indexOf("<h1") && !/<Logo\b|styles\.(brand|motto)/.test(heroControls), "the phone stands between two upright titles, with the call above it");
 check(!srcFiles.some((f) => /nav\/Dial|useActiveSection/.test(f)) && !/position: fixed/.test(source("src/components/nav/Anchors.tsx")) && !/data-dial/.test(all), "no floating menu");
 
-// Reparăm: five evenings, and nothing of the dial
+// Ce reparăm: ten states, each a recorded crop of an original the shop published, and nothing to press
 const reparam = source("src/components/sections/reparam/Reparam.tsx");
-check(/document\.createElement\("canvas"\)/.test(reparam) && /canvas\.remove\(\)/.test(reparam) && !/<canvas\b/.test(reparam), "every light of Reparăm gets a canvas of its own: a released one never comes back");
-check(/\(flat \|\| i === now\.bare\) && <Image data-lit/.test(reparam) && /onClick=\{turn\}/.test(reparam) && /Vezi după reparație/.test(reparam) && !/mouse-ul/.test(all), "the repaired device is shown with the light or without it, at the press of a button");
+const states = devices.flatMap(({ slot }) => ["inainte", "dupa"].map((state) => `reparam-${slot}-${state}.jpg`));
+const unproven = [];
+for (const output of states) {
+  const photo = photos.find((one) => one.output === output);
+  if (!photo || !known.has(photo.source) || !photo.url?.startsWith(UPLOADS) || !photo.crop || !reparam.includes(`@/assets/shop/${output}`)) {
+    unproven.push(output);
+    continue;
+  }
+  // Made again from the original, it has to be the very same file: nothing may be painted into one of them.
+  const again = await sharp(at(photo.source)).rotate().extract(photo.crop).resize({ width: photo.width, withoutEnlargement: true }).jpeg({ mozjpeg: true, ...photo.jpeg }).toBuffer();
+  if (!again.equals(await readFile(at(OUT_DIR, output)).catch(() => Buffer.alloc(0)))) unproven.push(output);
+}
+check(states.length === 10 && new Set(states).size === 10 && unproven.length === 0, "Ce reparăm: a before and an after for all five, each a direct crop of a shop photo proven on profygsm.ro", unproven.join(", "));
+check(new Set(states.map((output) => photos.find((one) => one.output === output)?.source)).size === 10, "ten different photos, none shown twice");
+const held = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].every((k) => [0, 0.25, 0.5].every((later) => Math.abs(frameAt(INTRO + k * STEP + later) - k) < 1e-9));
+const seenAll = new Set(Array.from({ length: 4000 }, (_, i) => Math.round(frameAt((i / 4000) * (INTRO + 9 * STEP + LAST)))));
+check(COUNT === 10 && held && LAST >= 0.5 && seenAll.size === 10, "the scroll passes every one of the ten, and holds each for at least half a screen");
+check(!/<button|onClick|onWheel|onTouch|preventDefault|setPointerCapture/.test(reparam) && !/touch-action|overscroll/.test(source("src/components/sections/reparam/Reparam.module.css")), "nothing in it to press, and nothing takes hold of a finger or a wheel");
 const gone = code.filter(([f, t]) => /Showcase|Platter|Carousel|ShownSlot|DeviceDrawing|SwapDial/.test(`${f}${t.replace(/SHOWCASE/g, "")}`)).map(([f]) => f);
 const old = srcFiles.filter((f) => /\/(refine|DeviceDrawing)\.|procedural\/(?!smartphone)|\/specialties\//.test(f));
 check(gone.length + old.length === 0 && !places_.some((id) => id in moved) && Object.values(moved).every((id) => places_.includes(id)), "nothing is left of the 3D dial and its props", [...gone, ...old].join(", "));
 check(
-  devices.map(({ name }) => name).join() === "iPhone și telefoane,Tablete,Console PS5,PC și laptopuri,Audio, TV și GPS" && devices.every(({ scene, before, after, sight, repairs }) => rooms.some(({ id }) => id === scene) && before && after && sight && repairs) && /Laptopuri: display, tastatură, porturi, mufe\. Curățăm și refacem lipiturile plăcii video/.test(devices.find(({ id }) => id === "desktop").repairs),
-  "Reparăm tells five evenings, each with a room, and still says what is repaired",
+  devices.map(({ name }) => name).join() === "iPhone și telefoane,Tablete,Console PS5,PC și laptopuri,Audio, TV și GPS" && devices.every(({ before, after, sight, repairs }) => before && after && sight && repairs) && /Laptopuri: display, tastatură, porturi, mufe\. Curățăm și refacem lipiturile plăcii video/.test(devices.find(({ id }) => id === "desktop").repairs),
+  "it still says what is repaired, for all five",
 );
 const told = [...promise, ...devices.flatMap(({ before, after }) => [before, after])].join(" ");
 check(!/\b(voastr\w*|vostru|voi|dumneavoastră|dvs|\w+(ați|eți|iți))\b/i.test(told), "its stories speak to one person, as the rest of the site does", told.match(/\b(voastr\w*|vostru|voi|\w+(ați|eți|iți))\b/i)?.[0] ?? "");
 check(/height: calc\(\(var\(--run\) \* var\(--beat\) \+ 2\) \* 100svh\)/.test(source("src/components/sections/Opening.module.css")) && /margin-top: -100svh/.test(source("src/components/sections/reparam/Reparam.module.css")), "Reparăm rises over the hero, which is still held: no empty page between them");
-const shots = await readScenes();
-const staleRooms = [];
-let roomBytes = 0;
-for (const scene of scenes) {
-  const made = shots[scene.id];
-  const entry = rooms.find(({ id }) => id === scene.id);
-  const whole = made && entry && made.recipe === (await recipeOfScene(scene)) && (scene.screen
-    ? made.sources.join() === plates(scene.id).join() && made.sources.every((file) => existsSync(at(file)))
-    : Object.values(scene.models).every(({ source: from }) => known.has(from)));
-  const files = await Promise.all(Object.entries(made?.files ?? {}).map(async ([file, { sha256, bytes }]) => {
-    roomBytes += bytes;
-    return checksum(await readFile(at(SCENE_OUT, file)).catch(() => Buffer.alloc(0))) === sha256 && JSON.stringify(entry).includes(`${file}?v=${sha256.slice(0, 10)}`);
-  }));
-  if (!whole || files.length !== 5 || !files.every(Boolean)) staleRooms.push(scene.id);
-}
-check(staleRooms.length === 0 && rooms.length === 5, "its rooms were made by today's scripts from recorded originals", staleRooms.length ? `npm run sync-scenes: ${staleRooms.join(", ")}` : `${(roomBytes / KB).toFixed(0)} KB in all`);
-check(roomBytes / KB < sceneBudget, "the rooms stay within their budget", `${(roomBytes / KB).toFixed(0)} of ${sceneBudget} KB`);
+// Phones and tablets: what a finger does, and what a browser's own bars take away
+const kioskScene = source("src/three/scenes/Kiosk.tsx");
+const sheetCss = source("src/components/sections/location/Location.module.css");
+const upDown = /touch-action: pan-y pinch-zoom/;
+check([source("src/components/sections/Opening.module.css"), source("src/components/sections/Partner.module.css"), sheetCss].every((text) => upDown.test(text)) && !/touch-action: none|overscroll-behavior: none/.test(all), "a swipe up or down over the phone, the terminal and the map belongs to the page");
+const whole = Number(kioskScene.match(/const WHOLE = \{ tall: ([\d.]+)/)?.[1]);
+check(whole > synced["payment-terminal"].size[1] * 1.08 && /compact \? WHOLE : NEAR/.test(kioskScene), "below a desktop the whole terminal is in view, foot and all", `${whole} m for ${synced["payment-terminal"].size[1]} m`);
+check(/losses\.current\.length >= LOSSES/.test(source("src/three/useStage.ts")) && /\{late && \(/.test(source("src/components/sections/Partner.tsx")), "a late, failed or lost canvas leaves a flat terminal in its place, never a blank one");
+const tallest = code.filter(([f, t]) => f.endsWith(".css") && t.split("\n").some((line, i, lines) => /\b100vh\b/.test(line) && !/\b100[ds]vh\b/.test(lines[i + 1] ?? ""))).map(([f]) => f);
+check(tallest.length === 0, "no height counts on a screen without a browser's bars", tallest.join(", "));
+check(/@media \(hover: none\) \{\s*\.intro \{\s*position: absolute/.test(source("src/components/intro/Intro.module.css")), "on touch screens the intro is not fixed, or Safari would keep its bars navy");
+check(/links\.mapCredit/.test(source("src/components/sections/location/Location.tsx")) && !/\.note[^{}]*\{[^}]*display: none/.test(sheetCss.replace(/\.note span/g, "")), "the map names OpenStreetMap on every screen");
 const looks = source("src/three/cases.ts");
-check(cases.length === 4 && cases.every(({ id }) => new RegExp(`\\b${id}: \\{ color`).test(looks)) && /nu produse din stoc/.test(casesNote) && /\{casesNote\}/.test(source("src/components/sections/opening/Acts.tsx")), "four cases, each with a look of its own, and a note that they are illustrations");
+check(cases.length === 4 && cases.every(({ id }) => new RegExp(`\\b${id}: \\{ color`).test(looks)) && !/Obsidian|Bleumarin|Fumuriu|Carbon/.test(casesNote) && /\{casesNote\}/.test(source("src/components/sections/opening/Acts.tsx")), "four cases, each with a look of its own, and a note that never says these four are for sale");
 const early = source("src/three/early.ts");
 check(!/from ["']three/.test(`${early}${timeline}${source("src/three/pose.ts")}${source("src/three/framing.ts")}${source("src/three/terminalLayout.ts")}`) && /whenIdle\(/.test(source("src/components/sections/Opening.tsx")), "the hero's models are fetched in the first quiet moment, by code without Three.js");
 // Whole @keyframes blocks, each to its own closing brace: a still filter elsewhere in the file is fine
@@ -377,13 +387,16 @@ const ids = CHAPTERS.filter((id) => new RegExp(`id="${id}"`).test(all));
 check(order.every((at_, i) => at_ > (order[i - 1] ?? 0)) && ids.length === CHAPTERS.length, "ten chapters in one order, with the reviews right before the end");
 
 const tale = source("src/components/sections/story/Story.tsx");
-check(history.map(({ year }) => year).join() === "1998,2000,2012,2018,Azi" && /de azi\.$/.test(story.note) && /\{story\.note\}/.test(tale) && !srcFiles.some((f) => /story\/(Ribbon|shape)/.test(f)), "the story holds five years, and says that its photographs are of today");
+check(history.map(({ year }) => year).join() === "1998,2000,2012,2018,Azi" && !("note" in story) && /încercăm să fim cei mai Profy/.test(history.at(-1).text) && /history\.map/.test(tale) && !srcFiles.some((f) => /story\/(Ribbon|shape)/.test(f)), "the story holds five years, and ends with the shop's own words");
 
 const brands = `${source("src/components/sections/Brands.tsx")}${source("src/components/sections/Brands.module.css")}`;
 check(!/<button|play-state|:hover|onPointer|paused/i.test(brands) && /infinite/.test(brands), "Mărci glides without a stop or a button");
 const flow = source("src/components/sections/StatusFlow.tsx");
-check(journey.map(({ name }) => name).join() === "Predare aparat,Diagnostic & Piese,În lucru,Verificare finală,Gata de ridicare" && /journey\.map/.test(flow) && /onClick=\{\(\) => setStage\(i\)\}/.test(flow) && /onKeyDown=\{navigate\}/.test(flow) && /<CallLink/.test(flow), "all five timeline stages support press, keyboard and a direct call");
-check(sample.mark === "Exemplu" && /\{sample\.mark\}/.test(flow) && /\{sample\.device\}/.test(flow) && !/<input|<form|fetch\(|StatusAction|links\.statusApp/.test(flow), "the timeline says that it is an example, and looks nothing up");
+check(journey.map(({ name }) => name).join() === "Predare aparat,Diagnostic & Piese,În lucru,Verificare finală,Gata de ridicare" && /journey\.map/.test(flow) && /<CallLink/.test(flow), "all five stages are there to be read, with a direct call beside them");
+check(!/<input|<form|fetch\(|StatusAction|links\.statusApp|aria-current/.test(flow), "the timeline looks nothing up, and marks no stage as the visitor's own");
+const honours = source("src/components/sections/Awards.tsx");
+check(trophy.place === "Locul 1 la nivel județean" && ["a VIII-a", "2016", "PROFYGSM TEAM SRL", "5 octombrie 2017"].every((value) => trophy.facts.some((fact) => fact.value === value)) && trophy.facts.some(({ value }) => value.startsWith("CAEN 9512")) && !/ani la rând|consecutiv|cel mai bun/i.test(JSON.stringify([trophy, diplomas])), "the award says what the certificate says, and no more");
+check(diplomas.map(({ id }) => id).join() === "2015,2017" && !/\shidden=|aria-expanded/.test(honours) && /aria-label=\{trophy\.zoom\}/.test(honours), "both diplomas are always in sight, and the photo opens without a label on it");
 const users = code.filter(([f, t]) => f !== "src/components/StatusAction.tsx" && /import .*StatusAction/.test(t)).map(([f]) => f);
 check(existsSync(at("src/components/StatusAction.tsx")) && users.length === 0, "StatusAction is kept for later and shown nowhere", users.join(", "));
 
@@ -400,8 +413,9 @@ check(["directions", "waze", "appleMaps"].every((key) => new RegExp(`links\\.${k
 check((cityMap.match(/fetch\(/g) ?? []).length === 1 && /if \(!mounted \|\| city\.current\) return;/.test(cityMap) && !code.some(([f, t]) => f !== "src/components/sections/location/CityMap.tsx" && /map\.url/.test(t)), "the city is fetched once, and only when Locație comes near");
 check(!/<iframe|maps\/embed|maps\.googleapis/.test(all), "no embedded map service");
 const panel = source("src/components/sections/partner/Panel.tsx");
-check(offered.length === 6 && /Înapoi la meniu/.test(terminalWords.back) && /\{say\.back\}/.test(panel) && /say\.back/.test(source("src/three/terminalScreen.ts")), "six services on the terminal's screen, each with a way back, in 3D and as ordinary buttons");
-check(terminalWords.demo === "DEMO" && /fără valoare/.test(terminalWords.demoLines[0]), "the paper from the terminal says that it is no receipt");
+const shownOn = source("src/three/terminalScreen.ts");
+check(offered.length === 6 && offered.every(({ pays }) => pays.length > 0) && /onChoose\(i\)/.test(panel) && /offered\.forEach/.test(shownOn) && /pays\.join/.test(shownOn), "six services, chosen on the terminal's screen or by ordinary buttons, with what each covers");
+check(paymentServices.every((service) => !("steps" in service)) && !/receipt(Picture|s)|demonstrat/i.test(`${panel}${shownOn}${source("src/components/sections/Partner.tsx")}`), "nobody is taught how to use a payment terminal");
 const leaked = code.filter(([f, t]) => f !== "src/content/services.ts" && /needsConfirmation/.test(t)).map(([f]) => f);
 check(leaked.length === 0, "notes about what is still to be confirmed never reach the page", leaked.join(", "));
 
@@ -431,6 +445,18 @@ check(["01-01", "01-02", "05-01", "08-15", "11-30", "12-01", "12-25", "12-26"].e
 const end = source("src/components/sections/Contact.tsx");
 check(/<OpenNow \/>/.test(end) && /<PhoneNumber \/>/.test(end) && /<CopyNumber \/>/.test(end) && /links\.privacy/.test(end) && /© 2026/.test(end) && /clipboard\.writeText\(site\.phone\.display\)/.test(source("src/components/sections/CopyNumber.tsx")), "the page ends with the number, a way to copy it, and whether anybody is there");
 
+// What was taken out stays out: in the source, and further down in the finished page.
+const BANNED = [
+  "Exemplu", "Fotografiile arată", "Arată-mi cum merge", "Cum merge", "Înapoi la meniu", "Încă o dată", "Pasul ", "DEMO", "fără valoare", "Chitanța adevărată",
+  "Mărește fotografia", "Ascunde diplomele", "Vezi și diplomele", "Vezi înainte", "Vezi după", "nu produse din stoc", "Ilustrații", "Trage ca să rotești, atinge", "Se încarcă",
+  "nu merge momentan", "model 3D", "de probă", "orientativ", "simulare", "ilustrativ", "demonstrativ", "provizoriu", "în curând", "prima ei aniversare",
+];
+const banned = (text) => BANNED.filter((words) => text.includes(words));
+// The words a visitor can meet are in strings and in the markup; comments and imports are not among them.
+const spoken = code.filter(([f]) => /\.tsx?$/.test(f)).map(([f, t]) => [f, t.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\s)\/\/.*$/gm, "").replace(/^\s*needsConfirmation:.*$/gm, "")]);
+const relapsed = spoken.flatMap(([f, t]) => banned(t).map((words) => `${words} in ${f}`));
+check(relapsed.length === 0, "nothing sounds like a draft, a demonstration or an excuse", relapsed.join(", "));
+
 // Links
 const VERIFIED = {
   statusApp: "https://www.profygsm.ro/client/start.html",
@@ -449,7 +475,7 @@ check(tabs.length === 0, "every link to a new tab is noopener and noreferrer", t
 const chatty = code.filter(([, t]) => /console\.(log|debug|info)|debugger/.test(t)).map(([f]) => f);
 const secrets = [...code, ["next.config.ts", await readFile(at("next.config.ts"), "utf8")]].filter(([, t]) => /(gh[pousr]_\w{20,}|sk-[\w-]{20,}|AKIA[0-9A-Z]{16}|AIza[\w-]{30,}|-----BEGIN)/.test(t)).map(([f]) => f);
 check(chatty.length + secrets.length === 0, "no debug output and nothing that looks like a key", [...chatty, ...secrets].join(", "));
-const PUBLIC = /^public\/(images\/(teardown|story|reparam)\/[\w-]+\.webp|images\/hero-teardown\.webp|models\/(smartphone|case|payment-terminal)\.glb|videos\/story-[\w-]+\.mp4|map\/iasi\.bin|decoders\/.+)$/;
+const PUBLIC = /^public\/(images\/(teardown|story)\/[\w-]+\.webp|images\/hero-teardown\.webp|models\/(smartphone|case|payment-terminal)\.glb|videos\/story-[\w-]+\.mp4|map\/iasi\.bin|decoders\/.+)$/;
 const odd = publicFiles.filter((f) => !PUBLIC.test(f));
 check(odd.length === 0, "public/ holds only what the page shows", odd.join(", "));
 
@@ -490,7 +516,7 @@ if (html) {
     // Strings that survive minification and belong to one library or to this project.
     ["Three.js", /THREE\.WebGLRenderer|R3F:|WebGLRenderer: |EXT_meshopt|DRACOLoader|KTX2Loader|MeshoptDecoder/],
     ["motion", /framer-motion|motionValue|useMotionValue/],
-    ["own", /Înapoi la meniu|data-jumping|jumpend|Vezi după reparație/],
+    ["own", /data-jumping|jumpend|Așa a ajuns la noi|Ce vrei să plătești/],
   ];
   const size = { first: {}, later: {} };
   for (const file of new Set([...first, ...chunks])) {
@@ -505,7 +531,11 @@ if (html) {
   console.log(`  later, Three.js and scenes: ${line((size.later["Three.js"] ?? 0) + (size.later.own ?? 0))}`);
   check(!size.first["Three.js"], "no Three.js in the first load", line(size.first["Three.js"]));
   check((size.first.own ?? 0) < 45 * KB, "own JavaScript under 45 KB");
-  check(!html.includes("iasi.bin") && !/<link[^>]+(reparam|\.glb)/.test(html), "neither the city, nor the rooms, nor a model is asked for by the first load");
+  check(!html.includes("iasi.bin") && !/<link[^>]+(reparam|\.glb)/.test(html), "neither the city, nor the photos of Ce reparăm, nor a model is asked for by the first load");
+  const words = html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, " ");
+  const scripts = await Promise.all(chunks.map((file) => readFile(at(".next", file), "utf8")));
+  const back = [...banned(words), ...banned(scripts.filter((text) => kinds[2][1].test(text) || /createTerminal|Rețea deblocată/.test(text)).join("\n"))];
+  check(back.length === 0, "none of the words taken out is in the finished page or its scripts", [...new Set(back)].join(", "));
 
   // The headers of the finished build, and whether each inline script of each page may run under them
   const manifest = JSON.parse(await readFile(at(".next/routes-manifest.json"), "utf8"));

@@ -63,7 +63,7 @@ export function Location() {
             ))}
           </dl>
           <p className={styles.note}>
-            Distanțe în linie dreaptă.{" "}
+            <span>Distanțe în linie dreaptă. </span>
             <a href={links.mapCredit} target="_blank" rel="noopener noreferrer">
               © OpenStreetMap
             </a>

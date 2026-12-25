@@ -83,6 +83,7 @@ export function Teardown({ picture, die }: { picture: string; die: string }) {
 function Front() {
   return (
     <svg
+      data-front
       className={styles.front}
       viewBox="0 0 486 1000"
       aria-hidden="true"

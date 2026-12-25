@@ -15,7 +15,7 @@ import { useDrag } from "@/three/useDrag";
 import { useStage } from "@/three/useStage";
 import { useWake } from "@/three/wake";
 import { Acts } from "./opening/Acts";
-import { actAt, ACTS, caseAt, displayAt, freeAt, looseAt, midTurn, pulseAt, RUN, stillAt, trayAt, turnAt } from "./opening/timeline";
+import { actAt, ACTS, caseAt, displayAt, freeAt, LAST_TURN, looseAt, midTurn, pulseAt, RUN, stillAt, trayAt, turnAt } from "./opening/timeline";
 import styles from "./Opening.module.css";
 
 const loadScene = () => import("@/three/scenes/HeroPhone");
@@ -97,12 +97,15 @@ export function Opening({ picture, die, warm }: { picture: string; die: string; 
     const fills = [...rail.querySelectorAll<HTMLElement>("[data-fill]")];
     const [names, copies] = ["[data-name]", "[data-copy]"].map((part) => [...held.querySelectorAll<HTMLElement>(part)]) as [HTMLElement[], HTMLElement[]];
     const grip = held.querySelector<HTMLElement>("[data-grip]")!;
+    const front = phone.querySelector<SVGElement>("[data-front]")!;
     const still = matchMedia("(prefers-reduced-motion: reduce)");
     const tilt = { x: 0, y: 0, toX: 0, toY: 0 };
     let screen = 1;
     let beat = 1;
     let tall = 1;
+    /** Where the phone stands in the second and third act, and in the last one, which has more to say under it. */
     let acts = { scale: 1, middle: 0.5 };
+    let dressed = acts;
     let middle = 0;
     let solid = 0;
     let asked = -1;
@@ -112,17 +115,25 @@ export function Opening({ picture, die, warm }: { picture: string; die: string; 
       const number = (name: string) => Number.parseFloat(css.getPropertyValue(name));
       screen = held.offsetHeight;
       beat = number("--beat") * screen;
-      acts = { scale: number("--act-scale"), middle: number("--act-middle") };
+      acts = dressed = { scale: number("--act-scale"), middle: number("--act-middle") };
       tall = phone.offsetHeight;
       // With the title above it and the words below, the phone gets the room that is really between them:
       // a browser's own bars take a good part of a small screen.
       const stacked = number("--act-stacked") === 1;
       if (stacked) {
         const from = Math.max(...names.map((name) => name.offsetTop + name.offsetHeight)) + screen * 0.012;
-        const to = Math.min(...copies.map((copy) => copy.offsetTop)) - screen * 0.018;
-        // In its case, and seen at an angle, it is a little larger than itself.
-        acts = { scale: Math.min(acts.scale, (to - from) / (tall * 1.055)), middle: (from + to) / 2 / screen };
-        Object.assign(grip.style, { top: `${from.toFixed(0)}px`, height: `${(to - from).toFixed(0)}px` });
+        const most = acts.scale;
+        const room = (...under: HTMLElement[]) => {
+          const to = Math.min(...under.map((copy) => copy.offsetTop)) - screen * 0.018;
+          // In its case, and seen at an angle, it is a little larger than itself.
+          return { to, scale: Math.min(most, (to - from) / (tall * 1.055)), middle: (from + to) / 2 / screen };
+        };
+        // The display is there to be read, so it is as large as the few words under it allow. The cases need more
+        // room, and the phone gives way to them while it turns.
+        acts = room(...copies.slice(0, -1));
+        const last = room(copies.at(-1)!);
+        dressed = last;
+        Object.assign(grip.style, { top: `${from.toFixed(0)}px`, height: `${(last.to - from).toFixed(0)}px` });
       } else Object.assign(grip.style, { top: "", height: "" });
       middle = place.offsetTop + place.clientHeight / 2;
       view.current!.style.perspective = `${phoneOnStage(place.clientWidth, place.clientHeight).focal.toFixed(1)}px`;
@@ -170,10 +181,12 @@ export function Opening({ picture, die, warm }: { picture: string; die: string; 
       const swaying = Math.abs(tilt.x - tilt.toX) + Math.abs(tilt.y - tilt.toY) > 0.01;
       const loose = quiet ? 0 : mix(1, 0.6, later);
 
-      const y = mix(screen / 2, acts.middle * screen, later);
-      const scale = mix(1, acts.scale, later) * (quiet ? 1 : 1 - 0.045 * midTurn(at));
+      const ends = quiet ? Number(poster.act === 3) : smooth(span(at, ...LAST_TURN));
+      const y = mix(screen / 2, mix(acts.middle, dressed.middle, ends) * screen, later);
+      const scale = mix(1, mix(acts.scale, dressed.scale, ends), later) * (quiet ? 1 : 1 - 0.045 * midTurn(at));
       if (swaying) phone.style.setProperty("--glint", `${(52 + tilt.y * 6).toFixed(1)}%`);
       const pitch = -tilt.x * loose;
+      front.style.visibility = seen > 0.004 && Math.cos(angle * RAD) < 0 ? "visible" : "hidden";
       if (seen > 0.004) {
         // At rest the chip lies exactly in the screen's plane, where the intro left it.
         const base = -PHONE_DEPTH.back * tall * (1 - smooth(span(angle, 0, 60)));

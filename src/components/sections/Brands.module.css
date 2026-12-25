@@ -85,3 +85,45 @@
     display: none;
   }
 }
+
+/* Listed on a phone or tablet: full rows, twelve names and ten, with none left over on a line of its own. */
+@media (prefers-reduced-motion: reduce) and (max-width: 1279px) {
+  .rows {
+    gap: 1.75rem;
+    width: min(100% - 2 * var(--margin), 48rem);
+    margin-inline: auto;
+  }
+
+  .row ul {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .row:nth-child(2) ul {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .row li {
+    padding: 0.28em 0;
+    font-size: clamp(1.1875rem, 5.4vw, 1.625rem);
+    text-align: center;
+  }
+
+  .row li::after {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) and (min-width: 641px) and (max-width: 1279px) {
+  .row ul {
+    grid-template-columns: repeat(6, 1fr);
+  }
+
+  .row:nth-child(2) ul {
+    grid-template-columns: repeat(5, 1fr);
+  }
+
+  .row li {
+    font-size: clamp(1.25rem, 2.7vw, 1.5rem);
+  }
+}

@@ -54,20 +54,23 @@ blockquote {
 h1,
 h2,
 h3 {
+  font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
   font-weight: 640;
   font-stretch: var(--wide);
   line-height: 1.08;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.022em;
+  /* Its spaces are narrow for signs; a sentence needs a little more. */
+  word-spacing: 0.06em;
 }
 
 h2 {
   font-size: var(--display);
-  letter-spacing: -0.038em;
+  letter-spacing: -0.028em;
 }
 
 h3 {
   font-size: var(--heading);
-  letter-spacing: -0.03em;
+  letter-spacing: -0.022em;
 }
 
 ul,
@@ -84,9 +87,11 @@ a {
   color: inherit;
 }
 
+/* A tap acts at once: no wait for a second one. Pinching to zoom stays, everywhere. */
 a,
 button {
   -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
 }
 
 button {

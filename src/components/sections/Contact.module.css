@@ -183,3 +183,48 @@
   .ways { display: flex; gap: 2rem; }
   .footer { display: grid; gap: 0.35rem; }
 }
+
+/* ---- Below a desktop */
+@media (max-width: 1279px) {
+  .footer {
+    padding-right: 0;
+  }
+}
+
+@media (max-width: 1040px) and (min-width: 701px) {
+  .ways {
+    display: flex;
+    gap: 2.25rem;
+  }
+
+  .details {
+    gap: 2.25rem clamp(2rem, 6vw, 4rem);
+  }
+}
+
+@media (max-width: 700px) {
+  .main {
+    min-height: 3.75rem;
+    font-size: 1.0625rem;
+  }
+
+  .details {
+    font-size: 1.0625rem;
+  }
+}
+
+@media (hover: none) {
+  .main:active {
+    background: var(--white);
+  }
+
+  .copy:active,
+  .link:active,
+  .ways a:active {
+    color: var(--yellow);
+  }
+
+  .ways a {
+    min-width: 2.75rem;
+  }
+}

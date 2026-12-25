@@ -9,6 +9,8 @@ import { release } from "./paint";
 /** public/models/case.glb stands on the ground with its own rim, this far under the phone's: see scripts/models/case.py. */
 const FOOT = 0.0014794;
 const MM = 0.001;
+/** How far the SIM tray comes out: enough to see the whole card in it. */
+const TRAY = 10.9 * MM;
 /** Half of the phone's width: the edge a case hinges on while it comes off. */
 const HINGE = 36 * MM;
 
@@ -199,7 +201,7 @@ export async function createHeroPhone(phone: Group, gl: WebGLRenderer): Promise<
       displays.set(pose.on, pose.open, pose.tests, pose.clock);
       const [drawer] = tray;
       for (const part of tray) part.visible = pose.on > 0;
-      if (drawer) drawer.position.x = -6.4 * MM * pose.tray;
+      if (drawer) drawer.position.x = -TRAY * pose.tray;
       return wardrobe?.step(pose.wear, pose.loose, pose.still, dt) ?? false;
     },
     knock: () => wardrobe?.knock() ?? 0,

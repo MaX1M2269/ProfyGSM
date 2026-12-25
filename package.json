@@ -12,7 +12,6 @@
     "sync-assets": "node scripts/prepare-assets.mjs",
     "draw-hero": "node scripts/draw-teardown.mjs",
     "sync-map": "node scripts/sync-map.mjs",
-    "sync-scenes": "node scripts/sync-scenes.mjs",
     "verify": "node scripts/verify.mjs"
   },
   "dependencies": {

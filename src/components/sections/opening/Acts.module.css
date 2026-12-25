@@ -2,7 +2,7 @@
 .call {
   position: absolute;
   z-index: 1;
-  top: max(clamp(0.6rem, 2.1svh, 1.5rem), env(safe-area-inset-top));
+  top: max(clamp(0.6rem, 2.1svh, 1.5rem), env(safe-area-inset-top) + 0.4rem);
   right: 0;
   left: 0;
   width: max-content;
@@ -20,7 +20,7 @@
   height: 100%;
   font-size: clamp(1.75rem, min(6.6svh, 5.4vw), 5.25rem);
   font-weight: 600;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.028em;
   line-height: 1;
 }
 
@@ -87,7 +87,7 @@
   overflow: clip;
   font-size: clamp(1.75rem, min(6.6svh, 5.4vw), 5.25rem);
   font-weight: 600;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.028em;
   line-height: 1;
 }
 
@@ -242,6 +242,26 @@
   }
 }
 
+/* A finger has no hover: what it presses answers while it is down. */
+@media (hover: none) {
+  .cases button:active,
+  .rail button:active {
+    color: var(--navy);
+  }
+
+  .cases button:active i {
+    transform: scale(0.9);
+  }
+}
+
+/* ---- A tablet on its side, or a small window: the words end where the page does */
+@media (max-width: 1279px) {
+  .copy {
+    margin-left: clamp(1.5rem, 3.4vw, 2.5rem);
+    width: min(100% - var(--margin) - clamp(1.5rem, 3.4vw, 2.5rem), 25rem);
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .titles .side > span {
     transition:
@@ -329,7 +349,7 @@
   .act {
     grid-template-rows: auto 1fr auto;
     grid-template-columns: 100%;
-    padding: calc(max(clamp(0.6rem, 2.1svh, 1.5rem), env(safe-area-inset-top)) + 3.4rem + 1.6svh) var(--margin)
+    padding: calc(max(clamp(0.6rem, 2.1svh, 1.5rem), env(safe-area-inset-top) + 0.4rem) + 3.4rem + 1.6svh) var(--margin)
       calc(4.75rem + max(0px, env(safe-area-inset-bottom) - 1rem));
   }
 
@@ -414,6 +434,50 @@
   }
 }
 
+/* An upright tablet has the width for larger names, on the cases and on the rail. */
+@media (min-width: 641px) and (max-width: 899px) and (orientation: portrait) {
+  .copy {
+    gap: 1rem;
+    width: min(100%, 36rem);
+  }
+
+  .copy > p {
+    font-size: clamp(1.25rem, 2.9vw, 1.5rem);
+  }
+
+  .cases ul {
+    grid-template-columns: repeat(4, auto);
+    justify-content: center;
+    gap: 0.5rem;
+  }
+
+  .cases button {
+    display: flex;
+    gap: 0.6rem;
+    width: auto;
+    padding: 0.35rem 1rem 0.35rem 0.5rem;
+    border-radius: 99rem;
+    font-size: 0.9375rem;
+    white-space: nowrap;
+  }
+
+  .cases li:first-child button span {
+    max-width: none;
+  }
+
+  .cases p {
+    font-size: 0.875rem;
+  }
+
+  .rail {
+    gap: 1rem;
+  }
+
+  .rail button {
+    font-size: 1rem;
+  }
+}
+
 @media (max-width: 359px) {
   .rail button {
     font-size: 0.75rem;
@@ -448,24 +512,33 @@
 @media (max-height: 500px) and (orientation: landscape) and (max-width: 1279px) {
   /* The phone takes the whole height here, so the call moves beside it. */
   .call {
-    top: 0.6rem;
+    top: max(0.6rem, env(safe-area-inset-top));
     left: var(--margin);
     margin: 0;
   }
 
-  .titles,
+  /* The titles keep to what is left between the call and the rail. */
+  .side,
   .name {
-    font-size: min(1.6rem, 6.6svh);
+    padding-block: 3.6rem 3.2rem;
+  }
+
+  .titles {
+    font-size: min(1.75rem, 6.6svh);
+  }
+
+  .name {
+    font-size: min(2.5rem, 9.6svh);
   }
 
   .copy {
     gap: 0.6rem;
-    width: calc(100% - var(--margin) - 1.25rem);
-    margin-left: 1.25rem;
+    width: calc(100% - var(--margin) - 1.75rem);
+    margin: 0 0 2.6rem 1.75rem;
   }
 
   .copy > p {
-    font-size: 1rem;
+    font-size: clamp(0.9375rem, 4.6svh, 1.1875rem);
     line-height: 1.38;
   }
 
@@ -474,13 +547,15 @@
   }
 
   .cases ul {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(2, auto);
+    justify-content: start;
+    gap: 0.25rem clamp(0.1rem, 1.4vw, 1rem);
   }
 
   .cases button {
     gap: 0.4rem;
-    padding: 0.25rem 0.5rem 0.25rem 0.3rem;
-    font-size: 0.8125rem;
+    padding: 0.25rem 0.7rem 0.25rem 0.3rem;
+    font-size: clamp(0.75rem, 1.7vw, 0.875rem);
   }
 
   .cases i {
@@ -492,7 +567,38 @@
     font-size: 0.75rem;
   }
 
+  /* Two of the four names on either side of the phone, which stands in the gap between them. */
   .rail {
-    display: none;
+    bottom: max(0.35rem, env(safe-area-inset-bottom));
+    display: grid;
+    grid-template-columns: 1fr 1fr calc(var(--phone-width) + 1.5rem) 1fr 1fr;
+    gap: 0.75rem;
+    width: calc(100% - 2 * var(--margin));
+  }
+
+  .rail li:nth-child(3) {
+    grid-column: 4;
+  }
+
+  .rail button {
+    gap: 0.3rem;
+  }
+}
+
+/* Wide enough for the titles to stand between the call and the phone, with the whole height to themselves. */
+@media (max-height: 500px) and (orientation: landscape) and (min-width: 780px) and (max-width: 1279px) {
+  .side,
+  .name {
+    justify-items: end;
+    padding: 0.5rem 1.9rem 3rem 0;
+  }
+
+  .side:nth-of-type(3) {
+    justify-items: start;
+    padding: 0.5rem 0 3rem 1.9rem;
+  }
+
+  .titles {
+    font-size: min(1.85rem, 7.3svh);
   }
 }

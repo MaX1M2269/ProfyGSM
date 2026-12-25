@@ -1,17 +1,18 @@
-/** Said over the first of the five rooms in Reparăm. */
+/** Said over the first photo of Ce reparăm. */
 export const promise = ["Nu reparăm doar ecrane.", "Salvăm ce contează din ele."] as const;
 
 /**
- * What the shop repairs, each told as an evening in somebody's home: `before` while the device is dead,
- * `after` once it is back. `scene` is the room it happens in (scripts/scenes), and `sight` says what is
- * to be seen there. Repairs come from profygsm.ro, except consoles, which come from the project brief.
+ * What the shop repairs. `before` stands beside the first photo of a pair and `after` beside the second:
+ * reparam-<slot>-inainte.jpg and reparam-<slot>-dupa.jpg, listed with their sources in
+ * scripts/assets.config.mjs. The phone and the tablet are each one device, before and after its repair.
+ * The other three pairs show the bench, so their words speak of the work and never of a device that is
+ * not in the photo. `sight` says what is to be seen. Repairs come from profygsm.ro, except consoles,
+ * which come from the project brief.
  */
 export const devices: {
   id: string;
   name: string;
-  /** Where five stand side by side on a phone, if `name` is too long for it. */
-  tiny?: string;
-  scene: string;
+  slot: "telefon" | "tableta" | "consola" | "laptop" | "audio";
   before: string;
   after: string;
   sight: string;
@@ -20,50 +21,46 @@ export const devices: {
   {
     id: "smartphone",
     name: "iPhone și telefoane",
-    tiny: "Telefoane",
-    scene: "telefon",
-    before: "Pozele de la prima ei aniversare sunt tot acolo.",
-    after: "Ecranul e nou. Amintirile tale sunt aceleași.",
-    sight: "Un telefon cu ecranul spart, pe noptieră. Apoi același telefon, pornit, cu poza unui tort cu o singură lumânare.",
+    slot: "telefon",
+    before: "Așa a ajuns la noi.\nÎncă pornea.",
+    after: "Același telefon, cu sticla schimbată.",
+    sight: "Un iPhone cu sticla spartă, pe bancul de lucru ProfyGSM. Apoi același telefon, cu sticla schimbată.",
     repairs: "Ecrane, baterii, mufe, carcase. Și plăci de bază care au făcut baie.",
   },
   {
     id: "tablet",
     name: "Tablete",
-    scene: "tableta",
-    before: "Desenul început cu cel mic a rămas la jumătate.",
-    after: "Diseară îl termini cu el.",
-    sight: "O tabletă spartă pe podea, între creioane cerate. Apoi pornită, cu un desen de copil pe ecran.",
+    slot: "tableta",
+    before: "Geamul s-a făcut țăndări la colțuri.",
+    after: "Aceeași tabletă, cu touchscreen nou.",
+    sight: "Un iPad cu geamul spart la colțuri. Apoi același iPad, cu geamul schimbat.",
     repairs: "Ecran, touchscreen, baterie, suport SIM și reparații la placa de bază.",
   },
   {
     id: "console",
     name: "Console PS5",
-    tiny: "PS5",
-    scene: "consola",
-    before: "Vineri seara, meciul tău s-a oprit la pauză.",
-    after: "Meciul poate continua. De unde ai rămas.",
-    sight: "Un PS5 stins, lângă un televizor negru. Apoi aprins, cu meciul pe ecran.",
-    repairs: "PlayStation, Xbox și altele. Le desfacem, le verificăm și îți spunem ce au.",
+    slot: "consola",
+    before: "Apeși pe buton și nu se întâmplă nimic.",
+    after: "O desfacem, o verificăm și îți spunem ce are.",
+    sight: "O sursă de laborator care arată zero amperi. Apoi un tehnician ProfyGSM la microscop.",
+    repairs: "PlayStation, Xbox și altele.",
   },
   {
     id: "desktop",
     name: "PC și laptopuri",
-    tiny: "PC, laptop",
-    scene: "laptop",
-    before: "Licența ta e înăuntru. Predarea e luni.",
-    after: "Fișierul se deschide. Poți respira.",
-    sight: "Un laptop cu ecranul crăpat, pe un birou plin de foi. Apoi deschis la ultimul capitol.",
+    slot: "laptop",
+    before: "Predarea e luni, iar fișierele sunt înăuntru.",
+    after: "Lucrăm pe placă, la microscop.",
+    sight: "Stația de lipit, cu un laptop roșu desfăcut în spate. Apoi o placă văzută la microscop, pe monitorul din atelier.",
     repairs: "Gaming: reparații, modding, configurare. Laptopuri: display, tastatură, porturi, mufe. Curățăm și refacem lipiturile plăcii video.",
   },
   {
     id: "audio-tv",
     name: "Audio, TV și GPS",
-    tiny: "Audio, TV",
-    scene: "audio",
+    slot: "audio",
     before: "De când a tăcut, e prea liniște la tine.",
-    after: "Apeși play și casa ta sună din nou.",
-    sight: "Căști și un radio stins, la lumina lunii. Apoi scala radioului luminează.",
+    after: "Refacem contactul, lipitură cu lipitură.",
+    sight: "Vârful unui ciocan de lipit pe pinii unui circuit. Apoi o mână cu mănușă antistatică, la lucru pe placă.",
     repairs: "Aparate audio, televizoare și GPS: mufe, acumulatori, soft și hărți.",
   },
 ];
@@ -93,16 +90,19 @@ export const brands = {
   computers: ["Lenovo", "Asus", "Acer", "Dell", "HP", "Toshiba", "BenQ", "Microsoft", "PlayStation", "Xbox"],
 } as const;
 
-/** Five selectable stages, illustrated with a screen repair. */
+/** The five stages every repair goes through, whatever the device. */
 export const journey = [
-  { id: "predare", name: "Predare aparat", text: "Ne arăți ce s-a întâmplat cu telefonul și primești un bon de service. Păstrează-l până la ridicare." },
-  { id: "diagnostic", name: "Diagnostic & Piese", text: "Verificăm ecranul și conectorii. Dacă trebuie înlocuită o piesă, căutăm una potrivită pentru modelul tău." },
-  { id: "lucru", name: "În lucru", text: "Tehnicianul desface telefonul, deconectează bateria și montează noul ecran." },
-  { id: "verificare", name: "Verificare finală", text: "Testăm imaginea, luminozitatea și răspunsul la atingere, inclusiv în colțurile ecranului." },
-  { id: "gata", name: "Gata de ridicare", text: "Telefonul e pregătit. Vino cu bonul de service și verificăm împreună noul ecran." },
+  { id: "predare", name: "Predare aparat", text: "Ne arăți aparatul, ne spui ce s-a întâmplat și primești un bon de service." },
+  { id: "diagnostic", name: "Diagnostic & Piese", text: "Îl verificăm și aflăm ce are. Dacă trebuie o piesă, o căutăm pe cea potrivită modelului tău." },
+  { id: "lucru", name: "În lucru", text: "Un tehnician îl desface și face reparația, la bancul de lucru." },
+  { id: "verificare", name: "Verificare finală", text: "Îl pornim și testăm din nou ce am reparat." },
+  { id: "gata", name: "Gata de ridicare", text: "Vii cu bonul, îl verificăm împreună și pleci cu el." },
 ] as const;
 
-export const sample = { mark: "Exemplu", device: "Înlocuirea unui ecran" } as const;
+export const journeyWords = {
+  intro: "Orice aparat trece prin aceiași cinci pași.",
+  call: "Ca să afli unde e al tău, sună-ne cu numărul de pe bonul de service.",
+} as const;
 
 /**
  * Payment-terminal partner: StartPay Services SRL, CUI 25799133, startpay.ro. The heading and
@@ -112,15 +112,16 @@ export const paymentPartner = {
   label: "Partener StartPay",
   name: "StartPay",
   intro: "Încarci creditul, plătești factura și pleci. Terminalul e în magazin.",
+  /** Both slots are on the terminal, and so is the one for the receipt. */
+  means: "Numerar sau card, cu chitanță",
 };
 
 export type PaymentService = {
   id: "credit" | "facturi" | "auto" | "paysafecard" | "jocuri" | "altele";
   name: string;
   detail: string;
-  /** What the service's own page on the terminal says: what can be paid, and how it goes. */
+  /** What can be paid, on the terminal's screen and beside it. */
   pays: string[];
-  steps: [string, string, string];
   /** Set to false to take the service off the page. */
   enabled: boolean;
   /**
@@ -136,16 +137,13 @@ export const paymentServices: PaymentService[] = [
     name: "Încărcare credit",
     detail: "Orange, Vodafone, Digi",
     pays: ["Orange", "Vodafone", "Digi"],
-    steps: ["Alegi rețeaua", "Scrii numărul de telefon și suma", "Plătești și păstrezi chitanța"],
     enabled: true,
-    needsConfirmation: "the order of the steps",
   },
   {
     id: "facturi",
     name: "Plată facturi",
     detail: "direct la terminal",
-    pays: ["Furnizorii din meniul terminalului"],
-    steps: ["Aduci factura și alegi furnizorul", "Introduci datele de pe factură", "Plătești și păstrezi chitanța"],
+    pays: ["Facturile furnizorilor din terminal"],
     enabled: true,
     needsConfirmation: "which suppliers the terminal lists, to name them here",
   },
@@ -154,25 +152,21 @@ export const paymentServices: PaymentService[] = [
     name: "Rovinietă & RCA",
     detail: "și amenzi de circulație",
     pays: ["Rovinietă", "RCA", "Amenzi de circulație"],
-    steps: ["Vii cu actele mașinii", "Alegi ce vrei să plătești", "Plătești și păstrezi chitanța"],
     enabled: true,
-    needsConfirmation: "which papers a client should bring",
   },
   {
     id: "paysafecard",
     name: "Paysafecard",
     detail: "vouchere",
     pays: ["Vouchere paysafecard"],
-    steps: ["Alegi valoarea voucherului", "Plătești la terminal", "Primești codul"],
     enabled: true,
-    needsConfirmation: "the values on sale and how the code is handed over",
+    needsConfirmation: "the values on sale",
   },
   {
     id: "jocuri",
     name: "Coduri jocuri",
     detail: "Steam și altele",
-    pays: ["Steam", "Alte platforme de jocuri"],
-    steps: ["Alegi platforma", "Alegi valoarea codului", "Plătești și primești codul"],
+    pays: ["Steam", "Alte platforme"],
     enabled: true,
     needsConfirmation: "the platforms besides Steam",
   },
@@ -180,8 +174,7 @@ export const paymentServices: PaymentService[] = [
     id: "altele",
     name: "Alte servicii",
     detail: "întreabă în magazin",
-    pays: ["Restul serviciilor din terminal"],
-    steps: ["Ne spui ce vrei să plătești", "Căutăm împreună în meniu", "Plătești și păstrezi chitanța"],
+    pays: ["Celelalte plăți din terminal"],
     enabled: true,
   },
 ];

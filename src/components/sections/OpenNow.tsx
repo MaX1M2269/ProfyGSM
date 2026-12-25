@@ -19,11 +19,16 @@ const read = () => {
   return `${open}|${now}|${next}`;
 };
 
-/** Whether somebody is at the counter at this moment, by the clock in Iași. The page is static, so only the browser knows. */
+/** Whether somebody is at the counter at this moment, by the clock in Iași. Empty until the browser knows: the page is static. */
+export function useOpenNow() {
+  const [open, now, next] = useSyncExternalStore(everyMoment, read, () => "||").split("|") as [string, string, string];
+  return { open: open === "true", now, next };
+}
+
 export function OpenNow() {
-  const [open, now, next] = useSyncExternalStore(everyMoment, read, () => "||").split("|");
+  const { open, now, next } = useOpenNow();
   return (
-    <p className={styles.status} data-open={open || undefined} role="status">
+    <p className={styles.status} data-open={now ? open : undefined} role="status">
       <i aria-hidden="true" />
       <strong>{now || "Program"}</strong>
       <span>{next || "luni – vineri 09:00 – 18:00"}</span>

@@ -432,14 +432,49 @@
   }
 }
 
+/* ---- Below a desktop */
+@media (max-width: 1279px) {
+  .card {
+    width: 24.5rem;
+  }
+
+  .views {
+    left: 67%;
+  }
+
+  /* No room for this name where it belongs: its point stays. The shop's own sign always stands. */
+  :is(.mark, .stop)[data-quiet="true"] > span {
+    visibility: hidden;
+    opacity: 0;
+  }
+}
+
+@media (hover: none) {
+  .ways a:active,
+  .views button:not([aria-pressed="true"]):active {
+    background: #e8edf5;
+  }
+
+  .ways li:first-child a:active {
+    background: var(--sign);
+  }
+
+  /* A line of text is no target for a thumb: the link reaches 44px without moving the words. */
+  .note a {
+    display: inline-block;
+    margin-block: -1rem;
+    padding: 1rem 0.25rem;
+  }
+}
+
 /* ---- Phones and tablets: the map above, the address under it */
 @media (max-width: 899px) {
   .card {
     top: auto;
     right: var(--margin);
-    bottom: 5.75rem;
+    bottom: calc(max(1.25rem, env(safe-area-inset-bottom)) + 4rem);
     width: auto;
-    padding: 1.1rem 1.2rem 1.2rem;
+    padding: 1.1rem 1.2rem 1.1rem;
     transform: none;
   }
 
@@ -449,22 +484,33 @@
   }
 
   .near,
-  .note {
+  .note span {
     display: none;
   }
 
   .ways {
+    grid-template-columns: 1.25fr 0.8fr 1.1fr;
     margin-top: 0.9rem;
   }
 
+  .note {
+    margin-top: 0.75rem;
+    font-size: 0.75rem;
+    line-height: 1.2;
+    text-align: right;
+  }
+
   .views {
-    bottom: 1.25rem;
+    right: var(--margin);
+    bottom: max(1.25rem, env(safe-area-inset-bottom));
     left: var(--margin);
     transform: none;
   }
 
   .views button {
-    padding-inline: 0.85rem;
+    flex: 1;
+    padding-inline: 0.5rem;
+    text-align: center;
   }
 
   .mark > span {
@@ -474,6 +520,48 @@
   .sign {
     left: 1.9rem;
     padding: 0.45rem 0.8rem 0.5rem;
+  }
+}
+
+/* An upright tablet: the address keeps to the left, with the distances in it, and the map runs on beside it. */
+@media (min-width: 641px) and (max-width: 899px) and (min-height: 560px) {
+  .card {
+    right: auto;
+    bottom: max(2rem, env(safe-area-inset-bottom));
+    width: 24.5rem;
+    padding: 1.6rem;
+  }
+
+  .card h2 {
+    margin-bottom: 0.9rem;
+    font-size: 2rem;
+  }
+
+  .near {
+    display: grid;
+  }
+
+  .note {
+    margin-top: 0.9rem;
+    font-size: 0.8125rem;
+    text-align: left;
+  }
+
+  .note span {
+    display: inline;
+  }
+
+  .views {
+    bottom: max(2rem, env(safe-area-inset-bottom));
+    left: auto;
+  }
+
+  .views button {
+    padding-inline: 0.8rem;
+  }
+
+  .mark > span {
+    font-size: 0.875rem;
   }
 }
 
@@ -502,6 +590,39 @@
   .sign {
     padding-inline: 0.7rem;
   }
+
+  /* The street and its number on one line, on every phone. */
+  .card address strong {
+    font-size: min(1.1875rem, 4.75vw);
+  }
+}
+
+/* A short phone with the browser's bars out: the map needs the room more, and shows the bus stop itself. */
+@media (max-width: 640px) and (max-height: 600px) {
+  .pin {
+    min-height: 0;
+  }
+
+  .card {
+    padding-block: 0.9rem;
+  }
+
+  .card h2 {
+    margin-bottom: 0.3rem;
+    font-size: 1.3125rem;
+  }
+
+  .across {
+    display: none;
+  }
+
+  .ways {
+    margin-top: 0.7rem;
+  }
+
+  .note {
+    margin-top: 0.6rem;
+  }
 }
 
 @media (max-height: 500px) and (orientation: landscape) and (max-width: 1279px) {
@@ -510,16 +631,45 @@
   }
 
   .card {
+    top: auto;
     right: auto;
-    bottom: 1rem;
-    width: 19rem;
+    bottom: max(1rem, env(safe-area-inset-bottom));
+    width: 20.5rem;
+    padding: 1.1rem 1.2rem;
+    transform: none;
   }
 
-  .across {
+  .card h2 {
+    margin-bottom: 0.5rem;
+    font-size: 1.5rem;
+  }
+
+  .card address strong {
+    font-size: 1.0625rem;
+  }
+
+  .near,
+  .note span {
     display: none;
   }
 
+  .across {
+    margin-top: 0.7rem;
+    font-size: 0.9375rem;
+  }
+
+  .ways {
+    margin-top: 0.8rem;
+  }
+
   .views {
-    left: 22rem;
+    right: auto;
+    bottom: max(1rem, env(safe-area-inset-bottom));
+    left: calc(var(--margin) + 20.5rem + (100% - 2 * var(--margin) - 20.5rem) / 2);
+    transform: translateX(-50%);
+  }
+
+  .views button {
+    padding-inline: 0.9rem;
   }
 }

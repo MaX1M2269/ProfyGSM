@@ -187,4 +187,58 @@
   .number {
     font-size: 30vw;
   }
+
+  .voices ul {
+    gap: clamp(3.5rem, 8svh, 5rem);
+  }
+
+  .voices blockquote {
+    font-size: 1.625rem;
+  }
+}
+
+/* A phone on its side: the score beside the voices, as on a wide screen, and small enough to stand there whole. */
+@media (min-width: 641px) and (max-width: 1279px) and (max-height: 559px) {
+  .reviews {
+    grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr);
+    gap: clamp(2rem, 6vw, 4rem);
+  }
+
+  .score {
+    position: sticky;
+    top: clamp(1.25rem, 8svh, 3rem);
+    gap: 1rem;
+  }
+
+  .number {
+    font-size: min(17vw, 40svh);
+  }
+
+  .score .stars {
+    width: 9.5rem;
+    margin-top: 2.4rem;
+  }
+
+  .count {
+    margin-top: 0.8rem;
+    font-size: 1.375rem;
+  }
+
+  .voices ul {
+    gap: 3.5rem;
+  }
+
+  .voices blockquote {
+    font-size: 1.375rem;
+  }
+
+  .voices li[data-size="large"] blockquote {
+    font-size: 2rem;
+  }
+}
+
+@media (hover: none) {
+  .score a:active {
+    color: var(--sign);
+  }
 }

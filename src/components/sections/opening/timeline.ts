@@ -34,6 +34,9 @@ const FLIPS = [
   [2.44, 2.86],
 ] as const;
 
+/** The turn on which the phone gets its case. */
+export const LAST_TURN = FLIPS[1];
+
 /** Quick through the edge, soft at both ends. */
 const flip = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 

@@ -31,5 +31,5 @@ export const cases = [
   { id: "carbon", name: "Carbon" },
 ] as const;
 export type CaseId = (typeof cases)[number]["id"];
-/** Said under them, because it is so. Take it out once the shop sells these. */
-export const casesNote = "Ilustrații, nu produse din stoc.";
+/** Said under them. The four are drawn for the page, so it speaks of what the shop has and never sells these. */
+export const casesNote = "Husele din magazin le alegi după modelul telefonului tău.";

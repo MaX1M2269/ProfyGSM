@@ -42,3 +42,26 @@
   background: var(--yellow);
   content: "";
 }
+
+/* On a phone the edge of the screen is too near for a mark outside the line, so it stands right after the day. */
+@media (max-width: 700px) {
+  .hours > div {
+    max-width: 21rem;
+  }
+
+  .hours > div[data-today="true"]::before {
+    display: none;
+  }
+
+  .hours > div[data-today="true"] dt::after {
+    display: inline-block;
+    width: 0.5rem;
+    height: 0.5rem;
+    margin-left: 0.6rem;
+    border-radius: 50%;
+    background: var(--yellow);
+    box-shadow: 0 0 0 1.5px rgb(33 39 86 / 0.75);
+    vertical-align: 0.08em;
+    content: "";
+  }
+}

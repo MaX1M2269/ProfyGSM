@@ -69,32 +69,49 @@ export function CityMap({ children }: { children: ReactNode }) {
   useEffect(() => {
     const [box, held, sheet] = [track.current!, pin.current!, canvas.current!];
     const pen = sheet.getContext("2d", { alpha: false })!;
-    const marks = [...held.querySelectorAll<HTMLElement>("[data-place]")].map((element) => ({ element, ...places[element.dataset.place as keyof typeof places], words: element.querySelector<HTMLElement>("[data-words]") }));
+    const marks = [...held.querySelectorAll<HTMLElement>("[data-place]")].map((element) => ({ element, ...places[element.dataset.place as keyof typeof places], words: element.querySelector<HTMLElement>("[data-words]"), sign: null as Rect | null }));
     const still = matchMedia("(prefers-reduced-motion: reduce)");
     const font = `${getComputedStyle(document.documentElement).getPropertyValue("--font-sans") || "system-ui"}, system-ui, sans-serif`;
     const size = { width: 1, height: 1, ratio: 1 };
     const anchor = { x: 0, y: 0 };
+    /** How high the part of the map is that the views are measured by: all of it, or what a low screen leaves over the address. */
+    let high = 1;
     const pan = { x: 0, y: 0, toX: 0, toY: 0 };
     let hand: { x: number; y: number } | null = null;
     let asking: { id: number; x: number; y: number } | null = null;
     let cards: DOMRect[] = [];
+    /** Phones and tablets: a name that would lie under the address, over another name or past the edge steps aside. */
+    let tight = false;
     let run = 1;
     let shown = "";
     let settle = 0;
 
+    /** Where each name lies, as seen from the point it belongs to. */
+    const readSigns = () => {
+      for (const mark of marks) {
+        const [own, words] = [mark.element.getBoundingClientRect(), mark.words?.getBoundingClientRect()];
+        mark.sign = words ? { left: words.left - own.left, right: words.right - own.left, top: words.top - own.top, bottom: words.bottom - own.top } : null;
+      }
+    };
     const measure = () => {
       const lean = matchMedia("(max-width: 899px)").matches;
+      tight = matchMedia("(max-width: 1279px)").matches;
       size.width = held.clientWidth;
       size.height = held.clientHeight;
       run = Math.max(1, box.offsetHeight - size.height);
       // Beside the address on a wide screen, above it on a narrow one.
-      anchor.x = size.width * (lean ? 0.5 : 0.6);
-      anchor.y = size.height * (lean ? 0.36 : 0.52);
+      const low = size.height < 560 && size.width > 640;
+      anchor.x = size.width * (low ? 0.68 : lean ? (size.width > 640 ? 0.5 : 0.46) : tight ? 0.67 : 0.6);
       const origin = held.getBoundingClientRect();
       cards = [...held.querySelectorAll<HTMLElement>("[data-card]")].map((card) => {
         const { x, y, width, height } = card.getBoundingClientRect();
         return new DOMRect(x - origin.x, y - origin.y, width, height);
       });
+      // On a short phone the address takes more of the screen, and the shop still has to stand clear above it.
+      const stacked = size.width <= 640;
+      high = stacked ? Math.min(size.height, (cards[0]?.top ?? size.height) / 0.53) : size.height;
+      anchor.y = high * (low ? 0.56 : lean ? 0.36 : 0.52);
+      readSigns();
       shown = "";
     };
 
@@ -121,7 +138,7 @@ export function CityMap({ children }: { children: ReactNode }) {
       const t = still.matches ? Number(at > (a.at + b.at) / 2) : smooth(span(at, a.at + REST * 0.5, b.at - REST * 0.5));
       const { x, y, tall } = mixView(a, b, t);
       const room = mix(WIDE[next - 1]!, WIDE[next]!, t);
-      const scale = Math.min(size.height / tall, size.width / room);
+      const scale = Math.min(high / tall, size.width / room);
       pan.x = follow(pan.x, pan.toX, 14, dt);
       pan.y = follow(pan.y, pan.toY, 14, dt);
       const swaying = Math.abs(pan.x - pan.toX) + Math.abs(pan.y - pan.toY) > 0.2;
@@ -139,7 +156,23 @@ export function CityMap({ children }: { children: ReactNode }) {
         if (element.dataset.edge !== edge) element.dataset.edge = edge;
       }
       const near = String(scale > 0.72);
-      if (held.dataset.near !== near) held.dataset.near = near;
+      if (held.dataset.near !== near) {
+        held.dataset.near = near;
+        // The name of the bus stop stands elsewhere from close by.
+        if (tight) readSigns();
+      }
+      if (tight) {
+        const taken: Rect[] = cards.map(({ left, top, right, bottom }) => ({ left, top, right, bottom }));
+        // The shop's own sign first, then the stop across from it, then the rest.
+        for (const { element, x: mx, y: my, sign } of [...marks].reverse()) {
+          if (!sign || element.dataset.out === "true") continue;
+          const [sx, sy] = [anchor.x + (mx - view.x) * scale, anchor.y + (my - view.y) * scale];
+          const own = { left: sx + sign.left - 3, right: sx + sign.right + 3, top: sy + sign.top - 3, bottom: sy + sign.bottom + 3 };
+          const quiet = String(own.left < 0 || own.right > size.width || taken.some((one) => own.left < one.right && own.right > one.left && own.top < one.bottom && own.bottom > one.top));
+          if (element.dataset.quiet !== quiet) element.dataset.quiet = quiet;
+          if (quiet === "false") taken.push(own);
+        }
+      }
       setNow(views.reduce((best, one, i) => (Math.abs(one.at - at) < Math.abs(views[best]!.at - at) ? i : best), 0));
 
       const key = `${view.x.toFixed(1)},${view.y.toFixed(1)},${scale.toFixed(4)},${Boolean(city.current)}`;

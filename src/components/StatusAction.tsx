@@ -9,8 +9,8 @@ const label = "Verifică reparația";
 const className = `${action.action} ${action.navy}`;
 
 /**
- * Opens the repair-tracking app. While `statusAppLive` is false in content/site.ts it says
- * so in place, with the number one tap away, instead of leading to a missing page.
+ * Opens the repair-tracking app. While `statusAppLive` is false in content/site.ts it gives the
+ * number instead, one tap away, rather than leading to a missing page.
  */
 export function StatusAction() {
   const [open, setOpen] = useState(false);
@@ -31,8 +31,7 @@ export function StatusAction() {
         {open && (
           <div>
             <p>
-              <strong>Verificarea online nu merge momentan.</strong> Sună-ne și spune-ne numărul de pe bon. Îți spunem noi în ce
-              stadiu e.
+              <strong>Sună-ne cu numărul de pe bon</strong> și îți spunem în ce stadiu e reparația.
             </p>
             <a className={`${action.action} ${action.line}`} href={site.phone.href}>
               Sună {site.phone.display}
