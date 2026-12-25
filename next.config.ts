@@ -4,22 +4,23 @@ const dev = process.env.NODE_ENV === "development";
 
 /**
  * What the page may load and run. Everything it needs is its own, so nearly every line says 'self'.
- *   'wasm-unsafe-eval'  the decoder of the 3D models is WebAssembly. This allows that, and no eval()
- *   blob:               three.js hands the pictures inside a model to the browser that way
  *   data:               the blurred previews of photos
  *   'unsafe-inline'     for scripts only until the build is finished: scripts/csp.mjs then puts the hashes
  *                       of the page's own inline scripts in its place. For styles it stays, because React
  *                       writes positions into style attributes
+ * Not here any more: 'wasm-unsafe-eval' and blob:, which only the live 3D models needed. The page shows
+ * pictures of them now. If src/three/ModelViewer.tsx ever returns to it, so must both, in script-src and
+ * in img-src and connect-src.
  * React needs eval() for its error messages in development, and the dev server a socket. Neither is in a build.
  */
 const policy = {
   "default-src": ["'self'"],
-  "script-src": ["'self'", "'unsafe-inline'", "'wasm-unsafe-eval'", ...(dev ? ["'unsafe-eval'"] : [])],
+  "script-src": ["'self'", "'unsafe-inline'", ...(dev ? ["'unsafe-eval'"] : [])],
   "style-src": ["'self'", "'unsafe-inline'"],
-  "img-src": ["'self'", "data:", "blob:"],
+  "img-src": ["'self'", "data:"],
   "font-src": ["'self'"],
   "media-src": ["'self'"],
-  "connect-src": ["'self'", "blob:", ...(dev ? ["ws:"] : [])],
+  "connect-src": ["'self'", ...(dev ? ["ws:"] : [])],
   "worker-src": ["'none'"],
   "frame-src": ["'none'"],
   "object-src": ["'none'"],
@@ -54,7 +55,7 @@ const config: NextConfig = {
   headers: async () => [
     { source: "/:path*", headers: security },
     // Model, clip, map and picture addresses change with their content (?v=<hash>), so a copy can be kept for good.
-    ...["/models/:path*", "/videos/:path*", "/map/:path*", "/images/teardown/:path*", "/images/startpay/:path*"].map((source) => ({
+    ...["/models/:path*", "/videos/:path*", "/map/:path*", "/images/reveal/:path*", "/images/teardown/:path*", "/images/startpay/:path*"].map((source) => ({
       source,
       headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
     })),

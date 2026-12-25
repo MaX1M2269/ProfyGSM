@@ -25,6 +25,14 @@ export function isFrugal() {
   return connection?.saveData === true || /2g/.test(connection?.effectiveType ?? "");
 }
 
+/** An everyday laptop or an older phone, as far as a browser says. Safari does not tell its memory. */
+export function isLight() {
+  const { deviceMemory = 8, hardwareConcurrency = 8 } = navigator as Navigator & { deviceMemory?: number };
+  return deviceMemory <= 4 || hardwareConcurrency <= 4 || isFrugal();
+}
+/** Tells the styles, which then blur less behind the glass. */
+export const markLight = () => document.documentElement.setAttribute("data-light", "");
+
 /** Runs once the browser has nothing better to do, or simply next, where it cannot say. Returns a way to call it off. */
 export function whenIdle(run: () => void): () => void {
   if (typeof window.requestIdleCallback === "function") {

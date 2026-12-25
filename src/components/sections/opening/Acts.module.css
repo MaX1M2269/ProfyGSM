@@ -3,7 +3,8 @@
   z-index: 1;
 }
 .mast {
-  top: 4.5svh;
+  --top: 4.5svh;
+  top: var(--top);
   width: 100%;
   text-align: center;
 }
@@ -11,6 +12,7 @@
   font: 745 min(17vw, 22svh)/0.94 var(--font-sans), sans-serif;
   font-stretch: 118%;
   letter-spacing: -0.032em;
+  white-space: nowrap;
   padding-right: 0.065em;
 }
 .mast p {
@@ -23,8 +25,8 @@
   font-size: clamp(1.05rem, min(1.7vw, 2.8svh), 2rem);
   letter-spacing: -0.035em;
 }
-.mast span { display: flex; align-items: center; gap: 1em; }
-.mast span::before { content: ""; width: 3.2em; height: 1px; background: var(--steel); }
+.mast p span { color: var(--ink); display: flex; align-items: center; gap: 1em; }
+.mast p span::before { content: ""; width: 3.2em; height: 3px; background: linear-gradient(90deg, var(--blue) 64%, var(--yellow) 0); }
 .copy {
   width: 32vw;
   top: 50%;
@@ -33,9 +35,18 @@
   transform: translateY(-50%);
 }
 .copy h2 {
+  color: var(--blue);
   font-size: min(6.6vw, 12svh);
   line-height: 0.98;
   letter-spacing: -0.047em;
+}
+.copy h2::after {
+  content: "";
+  display: block;
+  width: 1.15em;
+  height: 0.085em;
+  margin-top: 0.24em;
+  background: var(--yellow);
 }
 .copy p {
   max-width: 34ch;
@@ -46,11 +57,12 @@
   text-wrap: pretty;
 }
 @media (max-aspect-ratio: 1/1) {
-  .mast { top: 9svh; }
+  .mast { --top: 9svh; }
   .mast h1 { font-size: 18.5vw; font-stretch: 106%; }
   .mast p { font-size: clamp(.95rem, 3.9vw, 1.45rem); }
   .copy { width: 88%; left: 6%; top: 80%; text-align: center; }
   .copy h2 { font-size: min(11vw, 6svh); line-height: 1.04; }
+  .copy h2::after { margin-inline: auto; }
   .copy p { margin: 1rem auto 0; max-width: 45ch; font-size: clamp(.95rem, 2.1svh, 1.35rem); text-wrap: balance; }
 }
 @media (max-height: 500px) and (orientation: landscape) {
@@ -58,3 +70,33 @@
   .copy { width: 36%; left: 3%; }
   .copy h2 { font-size: 9svh; }
 }
+
+.mast h1 > span { display: inline-block; }
+.slot {
+  width: .56em;
+  height: .56em;
+  margin-inline: .044em .03em;
+  vertical-align: -.012em;
+}
+.emblem, .emblem svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  [data-loading] .emblem {
+    position: absolute;
+    top: calc(50svh - var(--top));
+    left: 50%;
+    translate: -50% -50%;
+    width: clamp(6rem, 19vmin, 12rem);
+    height: auto;
+    aspect-ratio: 1;
+    animation: home 1ms 7s forwards;
+  }
+  /* One turn takes as long as TURN in intro.ts, which picks it up from wherever it is. */
+  [data-loading] .emblem svg { animation: turn 1.1s linear infinite; will-change: transform; }
+}
+@keyframes turn { to { transform: rotate(360deg); } }
+@keyframes home { to { position: static; width: 100%; translate: none; } }

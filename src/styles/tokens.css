@@ -9,9 +9,15 @@
   --ink-glass: #282b30;
   --steel: #d3d6da;
   --etched: #151619;
-  --ice: #363b42;
-  --yellow: #fdf100; /* Original artwork only. */
+  /*
+   * The two colours of the logo, exactly: LOGO_COLORS in brand/logo-paths.ts, measured from raw_GSM/Logo.png.
+   *   blue    large headings, bars, pins and filled controls. On white it is 2.95:1, so small words are never
+   *           blue: they stay dark and are underlined with it. Words on a blue fill are dark too, 6.2:1
+   *   yellow  whatever is on, now or marked, always beside blue or under dark words. Never words on white
+   */
   --blue: #00a0e1;
+  --yellow: #fdf100;
+  --blue-soft: #e4f6fe;
   --hair: rgb(29 35 44 / 0.13);
   --hair-strong: rgb(29 35 44 / 0.25);
   --rim: inset 0 1px 0 rgb(255 255 255 / 0.85);

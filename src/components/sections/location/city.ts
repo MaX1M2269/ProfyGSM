@@ -13,13 +13,13 @@ const TILE = 420;
 const OWN = "Bd. Tudor Vladimirescu";
 const AREAS = new Set<string>(["green", "pitch", "campus", "water", "low", "tall", "shop"]);
 
-/** White streets with silver relief and a graphite route to the shop. */
+/** White streets with silver relief, and the shop in the blue of its logo. */
 const paint = {
   ground: "#f7f8f9",
-  green: "#e7eaec",
-  pitch: "#dce0e3",
+  green: "#dceee5",
+  pitch: "#cce7dc",
   campus: "rgb(100 110 123 / 0.06)",
-  water: "#c5cdd4",
+  water: "#b6e4f9",
   edge: "#d1d6db",
   road: "#ffffff",
   rail: "#a7adb3",
@@ -29,7 +29,7 @@ const paint = {
   shade: "rgb(20 23 30 / 0.12)",
   line: "rgb(60 65 70 / 0.12)",
   boulevard: "#727980",
-  route: "#272b30",
+  route: "#00a0e1",
   outline: "#ffffff",
   halo: "rgb(255 255 255 / 0.94)",
   big: "#33383d",

@@ -25,6 +25,8 @@ const mono = Geist_Mono({
   subsets: ["latin", "latin-ext"],
   variable: "--font-mono",
   display: "swap",
+  // First needed at the map, far below the first screen.
+  preload: false,
 });
 
 export const metadata: Metadata = {

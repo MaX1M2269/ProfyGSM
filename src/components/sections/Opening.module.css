@@ -19,9 +19,6 @@
   left: 50%;
   top: 50%;
   transform: translate(-50%, calc(-50% + 9.6svh));
-  mask-image: linear-gradient(to right, transparent, black 10% 90%, transparent),
-    linear-gradient(transparent, black 6% 94%, transparent);
-  mask-composite: intersect;
   will-change: transform;
 }
 .product img, .product canvas {
@@ -55,3 +52,9 @@
   .shadow { bottom: 6%; left: 8%; width: 84%; height: 9%; }
   .paper { background: linear-gradient(transparent 59%, white 68%); }
 }
+
+@media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  /* Shown after 7 seconds whatever happens, should the script that lands the logo never arrive. */
+  .scene[data-loading] [data-arrive] { visibility: hidden; animation: arrive 1ms 7s forwards; }
+}
+@keyframes arrive { to { visibility: visible; } }

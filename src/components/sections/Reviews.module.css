@@ -33,8 +33,13 @@
   line-height: 0.8;
 }
 
+/* The dark line is what makes them readable: yellow alone is not seen on white. */
 .stars {
-  fill: var(--ink);
+  overflow: visible;
+  fill: var(--yellow);
+  stroke: var(--ink);
+  stroke-width: 0.9;
+  stroke-linejoin: round;
 }
 
 .stars [data-rest] {
@@ -63,8 +68,8 @@
   margin-top: 0.35rem;
   color: var(--ink);
   font-weight: 600;
-  text-decoration-color: var(--hair-strong);
-  text-decoration-thickness: 1.5px;
+  text-decoration-color: var(--blue);
+  text-decoration-thickness: 2.5px;
   text-underline-offset: 0.32em;
 }
 
@@ -99,7 +104,7 @@
 
 
 .voices mark {
-  background: linear-gradient(transparent 56%, var(--steel) 56% 92%, transparent 92%) 0 0 / 100% 100% no-repeat;
+  background: linear-gradient(transparent 56%, var(--yellow) 56% 92%, transparent 92%) 0 0 / 100% 100% no-repeat;
   color: inherit;
 }
 
@@ -238,6 +243,6 @@
 
 @media (hover: none) {
   .score a:active {
-    color: var(--ice);
+    text-decoration-color: var(--yellow);
   }
 }

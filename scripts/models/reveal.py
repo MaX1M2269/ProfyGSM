@@ -61,8 +61,9 @@ for mat in bpy.data.materials:
 back = objects['Back']
 top = max(v.co.y for v in back.data.vertices if abs(v.co.z-0.065)<0.035)/MM
 print('Back surface', top)
-for o in inlay(20, (0, 68), top+0.02, material('Satin','#73777D',0.28,0.78),
-               material('Polish','#EBEFF3',0.18,1),material('Etch','#44474B',0.4)):
+badge = inlay(20, (0, 68), top+0.02, material('Satin','#73777D',0.28,0.78),
+               material('Polish','#EBEFF3',0.18,1),material('Etch','#44474B',0.4))
+for o in badge:
     o.parent = back
 
 studio(sun=(-4, 6, 5), window=((-4, 4, 7), 1.15, 6, -34, 8))
@@ -203,14 +204,31 @@ scene.render.image_settings.color_mode = 'RGBA'
 scene.render.image_settings.compression = 12
 scene.render.resolution_percentage = 100
 os.makedirs(given['out'],exist_ok=True)
-for frame in (map(int,given['frames'].split(',')) if 'frames' in given else range(193)):
-    path = os.path.join(given['out'],f'{frame:03}.png')
+# --cases 1 renders the last frame once for each finish in magsafe.py, seated on the phone. Same pose,
+# lens and light, so the page can blend them in place: case-1.png, case-2.png and so on.
+frames = [int(i) for i in given['frames'].split(',') if i] if 'frames' in given else range(193)
+jobs = [(f'{frame:03}', frame, None) for frame in frames]
+wear = None
+if 'cases' in given:
+    from magsafe import make_case
+    count, wear = make_case(top)
+    jobs = [(f'case-{index+1}', 192, index) for index in range(count)]
+    # The emblem lies under the shell.
+    for part in badge:
+        part.hide_render = True
+
+for name, frame, finish in jobs:
+    path = os.path.join(given['out'],name+'.png')
     if 'frames' not in given and os.path.exists(path):
         continue
-    size = int(given.get('height', 1440 if frame%24==0 else 1080))
-    scene.render.resolution_x,scene.render.resolution_y = size*3//2,size
-    scene.cycles.samples = int(given.get('samples', 28 if frame%24==0 else 10))
+    key = frame % 24 == 0
+    size = int(given.get('height', 1440 if key else 1080))
+    scene.render.resolution_x, scene.render.resolution_y = size*3//2, size
+    scene.cycles.samples = int(given.get('samples', 28 if key else 10))
     place(frame)
+    if wear:
+        wear(finish, objects['Back'].rotation_quaternion)
+
     # The display wakes up as it leaves the chassis, and sleeps as it rotates away.
     light = min(1,max(0,(frame-36)/6),max(0,(63-frame)/6))
     for mat in bpy.data.materials:

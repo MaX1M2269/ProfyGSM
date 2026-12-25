@@ -62,12 +62,14 @@
 }
 
 .steps li[data-on="true"]::after {
-  background: var(--ink);
+  background: var(--yellow);
   box-shadow:
-    0 0 0 3px var(--ground) inset,
+    0 0 0 3px var(--blue) inset,
     0 0 0 6px var(--ground);
   transform: scale(1.4);
 }
+
+.steps li[data-on="true"] h3 { color: var(--blue); }
 
 .steps h3 {
   color: var(--ink-soft);
@@ -85,7 +87,7 @@
   text-wrap: pretty;
 }
 
-.steps li[data-on="true"] :is(h3, p) {
+.steps li[data-on="true"] p {
   color: var(--ink);
 }
 

@@ -7,6 +7,10 @@
  * the finished build serves (.next/routes-manifest.json). From then on a browser runs these scripts, letter
  * for letter, and no other.
  *
+ * Vercel can take the headers over while `next build` is still running, into its own description of the site
+ * (config.json of the Build Output API). Where that file exists, it gets the same hashes. Should Vercel ever keep
+ * it somewhere else, the site still works, but with 'unsafe-inline': after a first deployment, look at the header.
+ *
  * It looks at every page that was built, whatever its address: a new route is covered by itself. A page
  * that is rendered for each request has no finished HTML to look at, so the build stops and says so.
  */
@@ -19,6 +23,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const BUILD = path.join(root, ".next");
 const MANIFEST = path.join(BUILD, "routes-manifest.json");
 const KEY = "Content-Security-Policy";
+const DEPLOYED = [".vercel/output/config.json", ".next/output/config.json"].map((file) => path.join(root, file));
 /** A server or proxy may refuse a header above 8 KB. */
 const LIMIT = 6 * 1024;
 
@@ -51,20 +56,36 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     for (const script of scripts) hashes.add(hashOf(script));
     console.log(`  ${path.relative(path.join(BUILD, "server"), file)}: ${scripts.length} inline scripts`);
   }
+  const strict = (policy) => {
+    const next = policy.replace(/script-src [^;]+/, (rule) => {
+      const sources = rule.split(" ").filter((source) => source !== "'unsafe-inline'" && !source.startsWith("'sha256-"));
+      return [...sources, ...hashes].join(" ");
+    });
+    if (next.length > LIMIT) throw new Error(`The policy has grown to ${next.length} bytes, over ${LIMIT}.`);
+    return next;
+  };
   let changed = 0;
   for (const { headers } of manifest.headers) {
     for (const header of headers) {
       if (header.key !== KEY) continue;
-      const next = header.value.replace(/script-src [^;]+/, (rule) => {
-        const sources = rule.split(" ").filter((source) => source !== "'unsafe-inline'" && !source.startsWith("'sha256-"));
-        return [...sources, ...hashes].join(" ");
-      });
-      if (next.length > LIMIT) throw new Error(`The policy has grown to ${next.length} bytes, over ${LIMIT}.`);
-      header.value = next;
+      header.value = strict(header.value);
       changed++;
     }
   }
   if (!changed) throw new Error(`No ${KEY} in the build. Is it still in next.config.ts?`);
   await writeFile(MANIFEST, JSON.stringify(manifest));
+  for (const file of DEPLOYED) {
+    const config = await readFile(file, "utf8").then(JSON.parse, () => null);
+    let found = 0;
+    for (const { headers = {} } of config?.routes ?? []) {
+      for (const name of Object.keys(headers)) {
+        if (name.toLowerCase() !== KEY.toLowerCase()) continue;
+        headers[name] = strict(headers[name]);
+        found++;
+      }
+    }
+    if (found) await writeFile(file, JSON.stringify(config));
+    if (config) console.log(`  ${path.relative(root, file)}: ${found} policies made strict`);
+  }
   console.log(`Content-Security-Policy: ${hashes.size} script hashes from ${files.length} pages, no 'unsafe-inline' for scripts.`);
 }

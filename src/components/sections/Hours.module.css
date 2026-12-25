@@ -24,6 +24,7 @@
 
 /* Today: bold, with the small mark beside it. */
 .hours > div[data-today="true"] {
+  color: var(--ink);
   font-weight: 700;
 }
 
@@ -39,7 +40,8 @@
   height: 0.55rem;
   margin-top: -0.275rem;
   border-radius: 50%;
-  background: var(--ink);
+  background: var(--yellow);
+  box-shadow: 0 0 0 2.5px var(--blue);
   content: "";
 }
 
@@ -59,7 +61,8 @@
     height: 0.5rem;
     margin-left: 0.6rem;
     border-radius: 50%;
-    background: var(--ink);
+    background: var(--yellow);
+    box-shadow: 0 0 0 2.5px var(--blue);
     vertical-align: 0.08em;
     content: "";
   }

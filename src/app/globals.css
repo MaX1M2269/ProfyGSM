@@ -107,19 +107,22 @@ button {
   cursor: pointer;
 }
 
-:focus-visible {
-  outline: 2px solid var(--ice);
-  outline-offset: 4px;
+/* The logo's blue between white and a thin dark edge, so the ring is seen on white, on blue and on film. */
+html :focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--ground), 0 0 0 6px var(--ink);
 }
 
 /* A section takes focus after a jump, only so the next Tab starts from it. */
 section:focus {
   outline: none;
+  box-shadow: none;
 }
 
 ::selection {
-  background: var(--ink);
-  color: var(--ground);
+  background: var(--yellow);
+  color: var(--ink);
 }
 
 /* The one layout every section shares: a centred column on a centred axis. */
@@ -182,8 +185,8 @@ section:focus {
   top: var(--s2);
   left: 50%;
   padding: var(--s1) var(--s2);
-  background: var(--ink);
-  color: var(--ground);
+  background: var(--blue);
+  color: var(--ink);
   transform: translate(-50%, -200%);
 }
 

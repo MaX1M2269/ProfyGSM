@@ -33,12 +33,12 @@
 }
 
 .quick {
-  background: radial-gradient(closest-side, #6a727c, transparent);
+  background: radial-gradient(closest-side, var(--blue), transparent);
 }
 
 .slow {
   --reach: 4.4em;
-  background: radial-gradient(closest-side, #484f59, transparent);
+  background: radial-gradient(closest-side, var(--blue), transparent);
 }
 
 .phone[data-lit] .light {
@@ -60,7 +60,7 @@
   }
 
   .phone:active {
-    color: var(--ink-soft);
+    color: var(--blue);
   }
 
   .light {

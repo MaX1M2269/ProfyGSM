@@ -88,13 +88,13 @@
   width: 2.25rem;
   padding: 0.42rem;
   border-radius: 0.7rem;
-  background: var(--ink);
+  background: var(--blue);
 }
 
 .across svg,
 .stop svg {
   fill: none;
-  stroke: var(--ground);
+  stroke: var(--ink);
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-width: 1.8;
@@ -122,9 +122,9 @@
 }
 
 .ways li:first-child a {
-  background: var(--ink);
+  background: var(--blue);
   box-shadow: none;
-  color: var(--ground);
+  color: var(--ink);
 }
 
 .near {
@@ -187,7 +187,7 @@
   height: 0.8rem;
   border: 3px solid var(--ground-deep);
   border-radius: 50%;
-  background: var(--ink);
+  background: var(--blue);
 }
 
 .mark > span,
@@ -234,7 +234,7 @@
   width: 2rem;
   height: 2rem;
   border-radius: 0.6rem;
-  background: var(--ink);
+  background: var(--blue);
   box-shadow: 0 0 0 2px var(--ground-deep);
 }
 
@@ -274,8 +274,8 @@
 .marker > svg:first-child {
   width: 100%;
   overflow: visible;
-  fill: #0d0f13;
-  stroke: var(--ink);
+  fill: var(--ground);
+  stroke: var(--blue);
   stroke-width: 2.2;
   filter: drop-shadow(0 8px 12px rgb(24 30 40 / 0.25));
 }
@@ -285,7 +285,6 @@
   top: 0.55rem;
   left: 0.75rem;
   width: 2.25rem;
-  filter: grayscale(1) brightness(1.5);
 }
 
 .pulse,
@@ -299,13 +298,13 @@
   left: -0.45rem;
   width: 0.9rem;
   height: 0.9rem;
-  background: var(--ink);
-  box-shadow: 0 0 0 3px var(--ground-deep);
+  background: var(--yellow);
+  box-shadow: 0 0 0 3px var(--blue);
 }
 
 .pulse::before {
   inset: -2.4rem;
-  background: rgb(39 41 45 / 0.24);
+  background: rgb(0 160 225 / 0.24);
   opacity: 0;
   content: "";
 }
@@ -317,9 +316,9 @@
   display: grid;
   padding: 0.6rem 1rem 0.68rem;
   border-radius: 1rem;
-  background: var(--ink);
+  background: var(--blue);
   box-shadow: var(--lift-high);
-  color: var(--ground);
+  color: var(--ink);
   line-height: 1.25;
   white-space: nowrap;
 }
@@ -330,16 +329,16 @@
 }
 
 .sign span {
-  color: #d5d9de;
   font-size: 0.8125rem;
 }
 
 .shop:focus-visible {
   outline: none;
+  box-shadow: none;
 }
 
 .shop:focus-visible .sign {
-  outline: 3px solid var(--ice);
+  outline: 3px solid var(--ink);
   outline-offset: 3px;
 }
 
@@ -374,22 +373,23 @@
 }
 
 .views button[aria-pressed="true"] {
-  background: var(--ink);
-  color: var(--ground);
+  background: var(--blue);
+  color: var(--ink);
 }
 
 @media (hover: hover) {
   .ways a:hover {
-    box-shadow: inset 0 0 0 1.5px var(--ink);
+    box-shadow: inset 0 0 0 1.5px var(--blue);
   }
 
   .ways li:first-child a:hover {
-    background: #3d4249;
+    background: var(--yellow);
     box-shadow: none;
   }
 
   .views button:not([aria-pressed="true"]):hover {
     color: var(--ink);
+    background: var(--blue-soft);
   }
 }
 
@@ -456,11 +456,11 @@
 @media (hover: none) {
   .ways a:active,
   .views button:not([aria-pressed="true"]):active {
-    background: var(--surface-high);
+    background: var(--blue-soft);
   }
 
   .ways li:first-child a:active {
-    background: #3d4249;
+    background: var(--yellow);
   }
 
   /* A line of text is no target for a thumb: the link reaches 44px without moving the words. */

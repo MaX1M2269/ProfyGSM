@@ -32,6 +32,10 @@
 .words p { margin-top: 1rem; text-wrap: pretty; }
 .words p:last-child { color: var(--ink-soft); font-size: var(--small); }
 
+@media (hover: hover) {
+  .photo:hover img { box-shadow: 0 0 0 2px var(--blue), var(--lift); }
+}
+
 /* ---- The photo at its full size */
 .viewer {
   max-width: 96vw;
@@ -62,8 +66,8 @@
   margin: 0 0 0.75rem auto;
   padding: 0.7rem 1rem;
   border-radius: 2rem;
-  background: var(--ink);
-  color: var(--ground);
+  background: var(--blue);
+  color: var(--ink);
   font-size: var(--small);
   font-weight: 600;
 }
@@ -130,7 +134,7 @@
     display: flex;
     grid-area: 1 / 1;
     justify-self: start;
-    background: var(--surface-high);
+    background: var(--blue-soft);
     color: var(--ink);
   }
 

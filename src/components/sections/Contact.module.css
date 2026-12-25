@@ -17,13 +17,9 @@
   padding: calc(5rem + clamp(3rem, 6vw, 6rem)) 0 max(2.5rem, env(safe-area-inset-bottom));
 }
 
-.contact :focus-visible {
-  outline-color: var(--ink);
-}
-
 .contact ::selection {
-  background: var(--ink);
-  color: var(--ground);
+  background: var(--yellow);
+  color: var(--ink);
 }
 
 .top, .number, .footer {
@@ -64,15 +60,15 @@
 }
 
 .status[data-open="true"] i {
-  background: #191c21;
-  box-shadow: 0 0 0.9rem 0.1rem rgb(29 30 33 / 0.2);
+  background: var(--blue);
+  box-shadow: 0 0 0.9rem 0.1rem rgb(0 160 225 / 0.24);
 }
 
 .status[data-open="true"] i::after {
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  background: #191c21;
+  background: var(--blue);
   opacity: 0;
   content: "";
 }
@@ -92,7 +88,7 @@
   padding: 0.45rem 1.25rem 0.5rem 1rem;
   border-radius: 99rem;
   box-shadow: inset 0 0 0 1px var(--line);
-  color: var(--quiet);
+  color: var(--ink);
   font-size: var(--small);
   font-weight: 600;
   letter-spacing: -0.012em;
@@ -101,17 +97,18 @@
 .copy svg {
   width: 1.2rem;
   fill: none;
-  stroke: currentcolor;
+  stroke: var(--blue);
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-width: 1.9;
 }
 
 .copy[data-done] {
-  background: var(--ink);
+  background: var(--yellow);
   box-shadow: none;
-  color: var(--ground);
 }
+
+.copy[data-done] svg { stroke: currentcolor; }
 
 .details {
   display: grid;
@@ -134,9 +131,9 @@
 .details address { font-style: normal; }
 .details p { color: var(--quiet); font-size: var(--small); text-wrap: pretty; }
 .link, .ways a { display: inline-flex; align-items: center; text-decoration: none; }
-.link:hover, .ways a:hover { text-decoration: underline; text-underline-offset: 0.25em; }
-.copy:hover { color: var(--ink); box-shadow: inset 0 0 0 1px var(--quiet); }
-.copy[data-done]:hover { color: var(--deep); }
+.link:hover, .ways a:hover { text-decoration: underline var(--blue) 2px; text-underline-offset: 0.25em; }
+.copy:hover { box-shadow: inset 0 0 0 2px var(--blue); }
+.copy[data-done]:hover { box-shadow: none; }
 .footer {
   padding: 1.4rem 0 0;
   border-top: 1px solid var(--line);
