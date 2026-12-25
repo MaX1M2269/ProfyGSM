@@ -11,7 +11,7 @@ export function Brands() {
   return (
     <section id="marci" className={`chapter ${styles.brands}`} aria-label="Mărci">
       <div className="wrap intro">
-        <h2>Mărcile pe care le reparăm</h2>
+        <h2>Mărcile cu care lucrăm</h2>
       </div>
       <div className={styles.rows}>
         {rows.map(({ label, names }) => (

@@ -6,18 +6,17 @@ import { Hours } from "./Hours";
 import { OpenNow } from "./OpenNow";
 import { PhoneNumber } from "./PhoneNumber";
 
-/** The end of the page: the light goes down, the number stays on. */
+/** The end of the page: the phone number is the only call action. */
 export function Contact() {
-  const { address, email, phone } = site;
+  const { address, email } = site;
   return (
     <section id="contact" className={styles.contact} aria-label="Contact">
       <Curtain>
         <div className={styles.top}>
           <div>
             <OpenNow />
-            <h2>Sună sau treci pe la noi.</h2>
+            <h2>Spune-ne ce s-a întâmplat.</h2>
           </div>
-          <a className={styles.main} href={phone.href}>Contactează-ne <span aria-hidden="true">↗</span></a>
         </div>
 
         <div className={styles.number}>

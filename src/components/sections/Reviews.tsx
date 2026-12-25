@@ -81,7 +81,7 @@ export function Reviews() {
           Verificat la {googleRating.readOn}.
           <br />
           <a href={links.googleListing} target="_blank" rel="noopener noreferrer">
-            Citește-le pe toate pe Google Maps
+            Toate recenziile pe Google Maps
           </a>
         </p>
       </div>
@@ -103,7 +103,7 @@ export function Reviews() {
             </li>
           ))}
         </ul>
-        <p className={styles.note}>Redate cum au fost scrise; […] arată unde am scurtat.</p>
+        <p className={styles.note}>Am păstrat formulările clienților. Semnul […] indică un fragment omis.</p>
       </div>
     </section>
   );

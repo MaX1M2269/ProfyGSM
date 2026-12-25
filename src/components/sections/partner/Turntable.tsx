@@ -171,7 +171,6 @@ export function Turntable({ at, clock, stand, spin, wake, mounted, running, onPr
     if (!running) return;
     const [stage, wrapper, flat, turned, display] = [box.current!, view.current!, face.current!, canvas.current!, sheet.current!];
     const pen = turned.getContext("2d")!;
-    const wide = matchMedia("(min-width: 1280px)");
     let frame = 0;
     let last = 0;
     let fit = 1;
@@ -188,8 +187,8 @@ export function Turntable({ at, clock, stand, spin, wake, mounted, running, onPr
       const now = stand.current;
       const angle = round((now.still ? 0 : mix(-50, 0, land(span(now.come, 0, 0.92)))) + spin.current.angle * DEG);
       // Close up only while its front can be read; to be turned, it steps back until all of it is in view.
-      const zoom = wide.matches ? mix(0.94, 1.42, close) : 1;
-      wrapper.style.transform = `translate3d(-50%, ${(wide.matches ? mix(0, -0.035, close) * VIEW.high * fit : 0).toFixed(1)}px, 0) scale(${(fit * zoom).toFixed(4)})`;
+      const zoom = mix(0.94, 1, close);
+      wrapper.style.transform = `translate3d(-50%, ${((1 - zoom) * VIEW.high * fit / 2).toFixed(1)}px, 0) scale(${(fit * zoom).toFixed(4)})`;
 
       let best = 0;
       for (let i = 1; i < set.length; i++) if (Math.abs(round(set[i]!.angle - angle)) < Math.abs(round(set[best]!.angle - angle))) best = i;

@@ -1,7 +1,6 @@
-/* The deeper ground, under the page: it reaches up behind the round corners of Recenzii. */
 .contact {
   --light: var(--ink);
-  --quiet: #a6adb9; /* 8:1 on --deep */
+  --quiet: var(--ink-soft);
   /* One flat colour, because the number carries its own piece of it to blend with: see PhoneNumber. */
   --deep: var(--ground-deep);
   --line: var(--hair);
@@ -19,11 +18,11 @@
 }
 
 .contact :focus-visible {
-  outline-color: var(--yellow);
+  outline-color: var(--ink);
 }
 
 .contact ::selection {
-  background: var(--yellow);
+  background: var(--ink);
   color: var(--ground);
 }
 
@@ -40,21 +39,6 @@
   font-weight: 500;
 }
 
-.main {
-  display: inline-flex;
-  justify-content: center;
-  align-items: center;
-  gap: 1.15rem;
-  min-height: 3.5rem;
-  padding: 0.75rem 1.6rem;
-  border-radius: 2rem;
-  background: var(--yellow);
-  color: var(--deep);
-  font-weight: 650;
-  text-decoration: none;
-}
-
-.main span { font-size: 1.3rem; }
 
 /* ---- Is anybody there right now */
 .status {
@@ -80,21 +64,21 @@
 }
 
 .status[data-open="true"] i {
-  background: #2fe08f;
-  box-shadow: 0 0 0.9rem 0.1rem rgb(47 224 143 / 0.7);
+  background: #191c21;
+  box-shadow: 0 0 0.9rem 0.1rem rgb(29 30 33 / 0.2);
 }
 
 .status[data-open="true"] i::after {
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  background: #2fe08f;
+  background: #191c21;
   opacity: 0;
   content: "";
 }
 
 .status[data-open="false"] i {
-  background: #ffb04d;
+  background: #7a7f87;
 }
 
 /* ---- The number */
@@ -124,7 +108,7 @@
 }
 
 .copy[data-done] {
-  background: var(--yellow);
+  background: var(--ink);
   box-shadow: none;
   color: var(--ground);
 }
@@ -151,11 +135,10 @@
 .details p { color: var(--quiet); font-size: var(--small); text-wrap: pretty; }
 .link, .ways a { display: inline-flex; align-items: center; text-decoration: none; }
 .link:hover, .ways a:hover { text-decoration: underline; text-underline-offset: 0.25em; }
-.main:hover { background: white; }
-.copy:hover { color: white; box-shadow: inset 0 0 0 1px var(--quiet); }
+.copy:hover { color: var(--ink); box-shadow: inset 0 0 0 1px var(--quiet); }
 .copy[data-done]:hover { color: var(--deep); }
 .footer {
-  padding: 1.4rem 6rem 0 0;
+  padding: 1.4rem 0 0;
   border-top: 1px solid var(--line);
   font-size: var(--small);
   color: var(--quiet);
@@ -176,19 +159,11 @@
   .top h2 { margin-top: 0.75rem; }
   .number { display: contents; }
   .number a { grid-row: 2; margin-block: 1.2rem; }
-  .main { grid-row: 3; }
-  .copy { grid-row: 4; justify-self: center; margin: 0.6rem 0 1.75rem; box-shadow: none; }
+  .copy { grid-row: 3; justify-self: center; margin: 0.6rem 0 1.75rem; box-shadow: none; }
   .details { grid-template-columns: 1fr; gap: 1.65rem; padding-block: 2rem; }
   .details h3 { margin-bottom: 0.4rem; }
   .ways { display: flex; gap: 2rem; }
   .footer { display: grid; gap: 0.35rem; }
-}
-
-/* ---- Below a desktop */
-@media (max-width: 1279px) {
-  .footer {
-    padding-right: 0;
-  }
 }
 
 @media (max-width: 1040px) and (min-width: 701px) {
@@ -203,10 +178,6 @@
 }
 
 @media (max-width: 700px) {
-  .main {
-    min-height: 3.75rem;
-    font-size: 1.0625rem;
-  }
 
   .details {
     font-size: 1.0625rem;
@@ -214,14 +185,11 @@
 }
 
 @media (hover: none) {
-  .main:active {
-    background: var(--ink);
-  }
 
   .copy:active,
   .link:active,
   .ways a:active {
-    color: var(--yellow);
+    color: var(--ink);
   }
 
   .ways a {

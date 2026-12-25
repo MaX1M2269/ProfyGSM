@@ -5,15 +5,15 @@
  *     published on profygsm.ro (no stock, nothing remote)
  *   - one 3D phone in one file, with four layers that come apart, and its cases: made from today's original by
  *     today's scripts, at most 750 KB each, standing on the ground
- *   - Three.js runs in one place, the hero. The map and the terminal are plain canvases without it
- *   - the hero's picture is a photograph of today's 3D phone, its one call line dials the shop, its acts keep their timing
- *   - the page is dark slate from end to end: every pair of ink and ground can be read, on glass over a white film too
+ *   - the pre-rendered phone, the map and the terminal are plain canvases without Three.js
+ *   - the offline sequence is complete in both sizes and the footer holds the only call link
+ *   - the page is white and legible, including glass over the darkest possible film
  *   - video lives behind the glass card alone, each clip encoded from the original on record, muted, fetched late
- *   - every number that compares prices has a source and a day, and what is saved is worked out from them
+ *   - diagnosis is free with no speculative price comparisons
  *   - the terminal is photographed from all round, and its live display lies exactly on every picture
  *   - on phones and tablets a swipe always moves the page
  *   - the story holds five years, each with a photograph of the shop, and no film; the floating menu is gone
- *   - the timeline has five stages, marks none as the visitor's own, and leads to the call
+ *   - the timeline has five stages, marks none as the visitor's own, and has no call button
  *   - nothing on the page sounds like a draft, a demonstration or an excuse: what was taken out stays out
  *   - the terminal carries StartPay's name and no other, its former one is nowhere in the project, and its words can be read
  *   - the map is real, has every landmark, and is only fetched when Locație comes near
@@ -35,9 +35,9 @@ import { map, places, position } from "../src/content/iasi.generated.ts";
 import { START_INK, START_LOGO, START_ORANGE, startpayPaths } from "../src/components/brand/startpay-paths.ts";
 import { diplomas, history, story, trophy } from "../src/content/history.ts";
 import { openNow } from "../src/lib/openNow.ts";
-import { accessories, cases, casesNote, steps } from "../src/content/hero.ts";
+import { accessories, cases, steps } from "../src/content/hero.ts";
 import { front, SHEET, smallTurns, turns, VIEW } from "../src/content/turntable.generated.ts";
-import { brandNew, devices, fees, repairs, saved, value } from "../src/content/value.ts";
+import { devices, value } from "../src/content/value.ts";
 import { PARTS } from "../src/three/layers.ts";
 import { closedDates, links, moved, site, statusAppLive } from "../src/content/site.ts";
 import { offered } from "../src/content/terminal.ts";
@@ -103,7 +103,17 @@ const proof = await sharp(at(award.source)).rotate().extract(award.crop)
 check(award.source === "raw_GSM/PROFYGSM Top 10k Trophy.jpg" &&
   proof.equals(await readFile(at(OUT_DIR, award.output))), "the award is a direct crop of the original shop photograph");
 
+const frames = Array.from({ length: 193 }, (_, i) =>
+  ["", "-s"].map((suffix) => `public/images/reveal/${String(i).padStart(3, "0")}${suffix}.webp`),
+).flat();
+const invalid = [];
+for (const frame of frames) {
+  const info = await sharp(at(frame)).metadata().catch(() => null);
+  if (!info || info.format !== "webp" || info.width * 2 !== info.height * 3 || info.width < (frame.endsWith("-s.webp") ? 900 : 1620)) invalid.push(frame);
+}
+check(!invalid.length, "193 studio renders at desktop and mobile resolution", invalid.length ? `${invalid.length} missing or invalid` : "");
 const approved = new Set([
+  ...frames,
   ...photos.flatMap((p) => [p.output, p.soft].filter(Boolean).map((f) => path.join(OUT_DIR, f))),
   hero.open,
   hero.apart,
@@ -135,7 +145,7 @@ const record = await readRecord();
 const sumOf = async (file) => checksum(await readFile(at(file)).catch(() => Buffer.alloc(0)));
 const source = (file) => code.find(([f]) => f === file)?.[1] ?? "";
 const [open, apart] = await Promise.all([hero.open, hero.apart].map(sumOf));
-check(open === record.internals?.pictures?.hero && apart === record.internals?.pictures?.exploded, "the hero's two pictures are photographs of today's 3D phone", "npm run sync-assets");
+check(open === record.internals?.pictures?.hero && apart === record.internals?.pictures?.exploded, "both original stills match the model record", "npm run sync-assets");
 {
   // A picture that is there but empty would pass every other check.
   const { data, info } = await sharp(at(hero.open)).resize({ width: 60 }).raw().toBuffer({ resolveWithObject: true });
@@ -146,11 +156,11 @@ check(open === record.internals?.pictures?.hero && apart === record.internals?.p
     solid++;
     tones.add(`${data[i] >> 4},${data[i + 1] >> 4},${data[i + 2] >> 4}`);
   }
-  check(solid / (info.width * info.height) > 0.85 && tones.size > 40, "and the first one really shows a phone", `${tones.size} different tones`);
+  check(solid / (info.width * info.height) > 0.85 && tones.size > 40, "and the first still shows a phone", `${tones.size} different tones`);
 }
-const teardown = source("src/components/graphics/Teardown.tsx");
+const opening = source("src/components/sections/Opening.tsx");
 const heroControls = source("src/components/sections/opening/Acts.tsx");
-check(!/<a\b/.test(teardown) && (heroControls.match(/<CallLink\b/g) ?? []).length === 1 && (source("src/components/CallLink.tsx").match(/data-call\b[^>]*href=\{site\.phone\.href\}/g) ?? []).length === 1 && site.phone.href === "tel:+40746277555", "one call link outside the rotating phone dials the shop", site.phone.href);
+check(!/CallLink|data-call/.test(heroControls + opening) && site.phone.href === "tel:+40746277555", "no call in the hero and the telephone number is correct");
 
 const css = code.filter(([f]) => /^src\/(components\/sections|app)\/.*\.css$/.test(f));
 const KB = 1024;
@@ -216,40 +226,24 @@ const presence = code.find(([f]) => f === "src/three/usePresence.ts")?.[1] ?? ""
 check((presence.match(/new IntersectionObserver/g) ?? []).length === 3, "usePresence still watches the screen for it");
 console.log("");
 
-// Where Three.js runs, and which other canvases there are
-const canvases = code.filter(([f, t]) => f.startsWith("src/components/") && /@\/three\/scenes\//.test(t)).map(([f]) => path.basename(f, ".tsx"));
-const stages = code.flatMap(([f, t]) => (t.match(/<Stage\b/g) ?? []).map(() => f));
-const threeScenes = code.filter(([f]) => f.startsWith("src/three/scenes/")).map(([f]) => path.basename(f, ".tsx"));
-check(canvases.join() === "Opening" && stages.length === 1 && threeScenes.join() === "HeroPhone", "Three.js in one place only, on one stage: the hero's phone", `${canvases.join(", ")}, ${stages.length} stage`);
+// The site plays the offline sequence without loading the interactive 3D runtime.
+const sequence = source("src/components/sections/opening/sequence.ts");
+check(/createSequence\(/.test(opening) && /createImageBitmap/.test(sequence) && /image\.close\(\)/.test(sequence) && /prefers-reduced-motion/.test(opening), "the offline player releases decoded frames and supports reduced motion");
 const heavy = code.filter(([f, t]) => f.startsWith("src/components/") && !/\/Opening\.tsx$/.test(f) && /from ["'](three|@react-three|@\/three\/(Stage|scenes|phone|cases|kit|paint|ModelViewer|loadGlb))/.test(t)).map(([f]) => f);
 const drawnOn = code.filter(([f, t]) => f.startsWith("src/components/") && /<canvas\b|createElement\("canvas"\)/.test(t)).map(([f]) => path.basename(f, ".tsx")).sort();
 const webgl = code.filter(([f, t]) => /getContext\("webgl/.test(t) && f !== "src/three/useStage.ts").map(([f]) => f);
-check(heavy.length + webgl.length === 0 && drawnOn.join() === "CityMap,Turntable", "two plain canvases without it: the map and the terminal", [...heavy, ...webgl, ...drawnOn].join(", "));
+check(heavy.length + webgl.length === 0 && drawnOn.join() === "CityMap,Opening,Turntable", "plain canvases for the map, the phone and the terminal", [...heavy, ...webgl, ...drawnOn].join(", "));
 const rig = source("src/three/phone.ts");
 const frameOf = rig.slice(rig.indexOf("    step(pose, dt) {"), rig.indexOf("    knock: ()"));
 check(frameOf.length > 400 && !/\bnew |\.clone\(|\.map\(|\.filter\(|\.\.\.|=> \{|\[\]/.test(frameOf) && /\.copy\(colour\)\.multiplyScalar/.test(frameOf), "taking the phone apart and lighting its layers leaves nothing behind in a frame");
 const bakery = code.filter(([, t]) => /from ["']sharp["']|require\(["']sharp/.test(t)).map(([f]) => f);
 check(bakery.length === 0, "sharp is used by scripts only, never by the site", bakery.join(", "));
 
-// The hero's four acts. Their timing is part of the design, so a change here must be made on purpose.
 const timeline = source("src/components/sections/opening/timeline.ts");
-const acts = [...timeline.matchAll(/\{ id: "(\w+)", from: ([\d.]+), at: ([\d.]+) \}/g)].map(([, id, from, at_]) => ({ id, from: Number(from), at: Number(at_) }));
-/** The page from top to bottom. */
 const CHAPTERS = ["acasa", "servicii", "despre", "startpay", "premii", "status", "locatie", "marci", "recenzii", "contact"];
-const places_ = [...CHAPTERS, ...acts.slice(1).map(({ id }) => id)];
-check(
-  acts.length === 6 && acts.slice(1).map(({ id }) => id).join() === [...steps, accessories].map(({ id }) => id).join() && acts.every(({ from, at: goal }, i) => goal >= from && goal < (acts[i + 1]?.from ?? 9)),
-  "the hero plays six acts: the phone, its four layers, and its cases",
-  acts.map(({ id }) => id).join(", "),
-);
-check(
-  acts.map(({ from, at: goal }) => `${from}/${goal}`).join() === "0/0,0.5/1.35,1.95/2.6,3.2/3.85,4.4/5.05,5.75/6.45" && /RUN = 7\.6;/.test(timeline) && /--run: 7\.6;/.test(source("src/components/sections/Opening.module.css")) && /CASES = \[6\.2, 6\.56, 6\.9, 7\.24\]/.test(timeline),
-  "the hero's acts and cases keep their timing",
-);
-
-// The first screen: a title on either side of the phone, the call above it, and nothing in the corners
-const actsCss = source("src/components/sections/opening/Acts.module.css");
-check(/writing-mode: vertical-rl/.test(actsCss) && /\{hero\.left\}/.test(heroControls) && /\{hero\.right\}/.test(heroControls) && heroControls.indexOf("<CallLink") < heroControls.indexOf("<h1") && !/<Logo\b|styles\.(brand|motto)/.test(heroControls), "the phone stands between two upright titles, with the call above it");
+const places_ = [...CHAPTERS, ...[...steps, accessories].map(({ id }) => id)];
+check(steps.map(({ id }) => id).join() === "ecran,rama,placa,baterie,camere" && /STRIDE = 24/.test(timeline) && /LAST = 8 \* STRIDE/.test(timeline), "five spotlights between explosion and reassembly");
+check(/<h1>\{site.name\}/.test(heroControls) && /Din 1998/.test(heroControls) && !/<button|data-fill|styles.marks/.test(heroControls), "masthead and heritage without chapter pills");
 check(!srcFiles.some((f) => /nav\/Dial|useActiveSection/.test(f)) && !/position: fixed/.test(source("src/components/nav/Anchors.tsx")) && !/data-dial/.test(all), "no floating menu");
 
 // What was there before v4 stays away
@@ -257,22 +251,11 @@ const gone = code.filter(([f, t]) => /[Rr]eparam\b|reparam-|Showcase|Platter|Car
 const old = [...srcFiles, ...publicFiles].filter((f) => /reparam|\/(refine|DeviceDrawing|Kiosk|Ground)\.|procedural\/(?!smartphone)|models\/(smartphone|payment-terminal)\.glb/.test(f));
 check(gone.length + old.length === 0 && !places_.some((id) => id in moved) && Object.values(moved).every((id) => places_.includes(id)) && ["decodari", "software", "specializari"].every((id) => id in moved), "nothing is left of the photo slideshow and the old displays, and links to them lead on", [...gone, ...old].join(", "));
 
-// The card of glass: numbers with a source and a day, and nothing of ProfyGSM's that the shop has not confirmed
-const card = `${source("src/components/sections/valoare/Card.tsx")}${source("src/components/sections/valoare/Valoare.tsx")}`;
-const market = [...fees, brandNew, ...repairs.map(({ price }) => price)];
-const DAY = /^20\d\d-\d\d-\d\d$/;
-check(market.every(({ lei, url, read, what }) => lei > 0 && /^https:\/\/[\w.-]+\.ro\//.test(url) && DAY.test(read) && what), `all ${market.length} market prices have a page and a day`);
-const newest = market.map(({ read }) => read).sort().at(-1);
-const said = new Intl.DateTimeFormat("ro-RO", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${newest}T12:00:00Z`));
-check(value.note.join(" ").includes(said) && /^Estimări din prețuri publice/.test(value.note[0]) && /Nu sunt prețurile ProfyGSM/.test(value.note[0]) && /animate pornind de la fotografii/.test(value.note[1]) && /value\.note\.map/.test(card), "the note says they are estimates, from when, and whose they are not", said);
-const age = Math.round((Date.now() - Date.parse(newest)) / 86_400_000);
-if (age > 90) console.log(`NOTE  The market prices in src/content/value.ts are ${age} days old: read them again.`);
-check(repairs.every(({ price }, i) => saved(i).lei === brandNew.lei - price.lei && saved(i).share === Math.round((1 - price.lei / brandNew.lei) * 100)), "what is saved is worked out from them", repairs.map((_, i) => `${saved(i).lei} lei, ${saved(i).share}%`).join("; "));
-check(value.views.map(({ id }) => id).join() === "diagnosticare,repari,garantie" && /role="tablist"/.test(card) && /ArrowRight/.test(card) && !/\d+\s*(luni|zile|ani)\b/i.test(JSON.stringify(value.care)), "three views, for keys and fingers, and no length of warranty that nobody has confirmed");
-check(devices.join(" · ") === "Telefoane · Tablete · Laptopuri · PC · Console · Audio, TV & GPS", "one line names everything the shop repairs");
+const card = source("src/components/sections/valoare/Card.tsx") + source("src/components/sections/valoare/Valoare.tsx");
+check(value.diagnosis === "Diagnosticare" && value.price === "0 lei" && /value\.price/.test(card) && !/tablist|CallLink|Repari vs|[1-9]\d* lei/.test(card + JSON.stringify(value)), "free diagnosis only, no comparisons or call");
+check(devices.length === 6 && /devices\.map/.test(card), "all six device groups appear");
 const spokenTo = [...steps, accessories].map(({ body }) => body).concat(value.title, value.text, value.note);
 check(!/\b(voastr\w*|vostru|voi|dumneavoastră|dvs|\w+(ați|eți|iți))\b/i.test(spokenTo.join(" ")), "its words speak to one person, as the rest of the site does");
-check(/height: calc\(\(var\(--run\) \* var\(--beat\) \+ 2\) \* 100svh\)/.test(source("src/components/sections/Opening.module.css")) && /margin-top: -100svh/.test(source("src/components/sections/valoare/Valoare.module.css")), "it rises over the hero, which is still held: no empty page between them");
 // Phones and tablets: what a finger does, and what a browser's own bars take away
 const sheetCss = source("src/components/sections/location/Location.module.css");
 const upDown = /touch-action: pan-y pinch-zoom/;
@@ -281,15 +264,12 @@ const tallest = code.filter(([f, t]) => f.endsWith(".css") && t.split("\n").some
 check(tallest.length === 0, "no height counts on a screen without a browser's bars", tallest.join(", "));
 check(/@media \(hover: none\) \{\s*\.intro \{\s*position: absolute/.test(source("src/components/intro/Intro.module.css")), "on touch screens the intro is not fixed, or Safari would keep its colour in its bars");
 check(/links\.mapCredit/.test(source("src/components/sections/location/Location.tsx")) && !/\.note[^{}]*\{[^}]*display: none/.test(sheetCss.replace(/\.note span/g, "")), "the map names OpenStreetMap on every screen");
-const looks = source("src/three/cases.ts");
-check(cases.length === 4 && cases.every(({ id }) => new RegExp(`\\b${id}: \\{ color`).test(looks)) && !/Obsidian|Bleumarin|Fumuriu|Carbon/.test(casesNote) && /\{casesNote\}/.test(source("src/components/sections/opening/Acts.tsx")), "four cases, each with a look of its own, and a note that never says these four are for sale");
-const early = source("src/three/early.ts");
-check(!/from ["']three/.test(`${early}${timeline}${source("src/three/pose.ts")}${source("src/three/framing.ts")}${source("src/three/layers.ts")}`) && /whenIdle\(/.test(source("src/components/sections/Opening.tsx")), "the hero's models are fetched in the first quiet moment, by code without Three.js");
+check(cases.length === 4 && !/three\/scenes|three\/cases|fetchEarly/.test(opening), "case assets retained without fetching them on the new page");
 // Whole @keyframes blocks, each to its own closing brace: a still filter elsewhere in the file is fine
 const moves = (text) => text.match(/@keyframes\s+[\w-]+\s*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g) ?? [];
 const blurred = code.filter(([f, t]) => f.endsWith(".css") && (moves(t).some((block) => /filter:/.test(block)) || /transition[^;]*filter/.test(t))).map(([f]) => f);
 check(blurred.length === 0, "filter is never animated", blurred.join(", "));
-check(!/sessionStorage|localStorage/.test(all), "the intro remembers nothing, so it plays on every load");
+check(!/sessionStorage|localStorage/.test(all), "no persistent browser storage");
 
 // 3D models: raw_GSM is the source, public/models the result, models.generated.ts and built.json the record
 const { found, unknown, loose } = await findModels();
@@ -328,9 +308,9 @@ const [phone, shell, { nodes }] = await Promise.all([partsOf("internals"), parts
 const childrenOf = (name) => (nodes.find((node) => node.name === name)?.children ?? []).map((i) => nodes[i].name).sort().join();
 check(
   childrenOf("LayerDisplay") === "Glass,Panel" && childrenOf("LayerCameras") === "Bodies,Optic1,Optic2,Optic3,Rings" && childrenOf("LayerBoard") === "Board,Die" && childrenOf("LayerPower") === "Cell,Coil,Foot" && Object.keys(PARTS).every((name) => nodes.some((node) => node.name === name)),
-  "the phone comes apart into its four layers, and the page moves nothing that is not there",
+  "the phone comes apart into its four layers, and every source layer exists",
 );
-check((source("src/three/models.ts").match(/synced\.\w+\.url/g) ?? []).join() === "synced.internals.url,synced.case.url", "one phone is fetched, once, and one case");
+check((source("src/three/models.ts").match(/synced\.\w+\.url/g) ?? []).join() === "synced.internals.url,synced.case.url", "model registry retains the phone and case");
 // Vertex colours are multiplied into the material, so an old silver one would dull the new finish.
 const tinted = [...phone, ...shell].filter(({ attributes }) => "COLOR_0" in attributes);
 check(tinted.length === 0, "no old vertex colours under the new finishes", [...new Set(tinted.map(({ name }) => name))].join(", "));
@@ -384,32 +364,27 @@ const everyFile = [...srcFiles, ...publicFiles, ...(await list("scripts"))];
 const former = (await Promise.all(everyFile.map(async (f) => (FORMER.test(f) || FORMER.test((await readFile(at(f))).toString("latin1")) ? f : null)))).filter(Boolean);
 check(former.length === 0 && paymentPartner.name === "StartPay" && paymentPartner.label === "Partener StartPay", "the terminal's former name is in no source, script, picture or model", former.join(", "));
 
-// Dark slate from end to end, and everything on it can be read
+// White canvas and neutral glass
 const tokens = source("src/styles/tokens.css");
 const token = (name) => tokens.match(new RegExp(`--${name}: (#[0-9a-f]{6});`))?.[1] ?? "#000000";
 const grounds = ["ground-deep", "ground", "surface", "surface-high"];
 const read = [
-  ...grounds.flatMap((ground) => [["ink", ground, 7], ["ink-soft", ground, 4.5], ["ice", ground, 4.5], ["yellow", ground, 4.5]]),
-  ["etched", "steel", 4.5], ["ground", "ink", 7], ["ground", "yellow", 7],
+  ...grounds.flatMap((ground) => [["ink", ground, 7], ["ink-soft", ground, 4.5], ["ice", ground, 4.5]]),
+  ["etched", "steel", 4.5], ["ground", "ink", 7],
 ].map(([ink, ground, least]) => ({ ink, ground, least, ratio: contrast(token(ink), token(ground)) }));
 const faint = read.filter(({ ratio, least }) => ratio < least);
-check(faint.length === 0 && grounds.every((name) => light(token(name)) < 0.03), `dark slate, and all ${read.length} pairs of ink and ground can be read`, faint.map(({ ink, ground, ratio }) => `${ink} on ${ground} ${ratio.toFixed(1)}:1`).join(", ") || `the least is ${Math.min(...read.map(({ ratio }) => ratio)).toFixed(1)}:1`);
+check(faint.length === 0 && token("ground") === "#ffffff" && grounds.every((name) => light(token(name)) > 0.8), `white studio, and all ${read.length} pairs of ink and ground can be read`, faint.map(({ ink, ground, ratio }) => `${ink} on ${ground} ${ratio.toFixed(1)}:1`).join(", ") || `the least is ${Math.min(...read.map(({ ratio }) => ratio)).toFixed(1)}:1`);
 {
-  // The worst that can lie under the glass is a white film: first darkened by the glass itself, then covered by its slate.
+  // Check white translucent fill over black, the worst case for dark type.
   const glassCss = source("src/components/sections/valoare/Valoare.module.css");
-  const dims = [...glassCss.matchAll(/ {2}backdrop-filter: blur\((\d+)px\) saturate\([\d.]+\) brightness\(([\d.]+)\)/g)].map(([, blur, dim]) => ({ blur: Number(blur), dim: Number(dim) }));
-  const panes = [...(glassCss.match(/\.card \{[^}]*?background: linear-gradient\(([^;]+)\);/)?.[1] ?? "").matchAll(/rgb\((\d+) (\d+) (\d+) \/ ([\d.]+)\)/g)].map((m) => m.slice(1).map(Number));
-  const worst = dims.flatMap(({ dim }) => panes.map(([r, g, b, a]) => `#${[r, g, b].map((v) => Math.round(v * a + 255 * dim * (1 - a)).toString(16).padStart(2, "0")).join("")}`));
-  const [big, small] = ["ink", "ink-glass"].map((ink) => Math.min(...worst.map((ground) => contrast(token(ink), ground))));
-  check(worst.length >= 9 && big >= 7 && small >= 4.5, "on the glass too, even over a white film", `${big.toFixed(1)}:1 and ${small.toFixed(1)}:1`);
-  check(dims.slice(1).length >= 2 && dims.slice(1).every(({ blur }) => blur >= 10 && blur <= 12) && /\.frame \{[^}]*isolation: isolate/.test(glassCss), "phones get a small blur, on a frame of its own", dims.map(({ blur }) => `${blur}px`).join(", "));
+  const stops = [...(glassCss.match(/\.card \{[^}]*?background: linear-gradient\(([^;]+)\);/)?.[1] ?? "").matchAll(/rgb\(255 255 255 \/ ([\d.]+)\)/g)];
+  const opacity = Math.min(1, ...stops.map((match) => Number(match[1])));
+  const worst = "#" + Math.round(255 * opacity).toString(16).padStart(2, "0").repeat(3);
+  check(stops.length >= 2 && opacity < 1 && contrast(token("ink"), worst) >= 7 && contrast(token("ink-glass"), worst) >= 4.5, "white glass remains legible even over black");
+  check(/backdrop-filter: blur\(1[0-2]px\)/.test(glassCss) && /isolation: isolate/.test(glassCss), "phones get a small blur on an isolated frame");
 }
 const layout = source("src/app/layout.tsx");
-check(layout.includes(`themeColor: "${token("ground")}"`) && /color-scheme: dark/.test(source("src/app/globals.css")), "a phone browser's bars, and its scrollbars, are the page's own slate", token("ground"));
-const LIGHT = /#f3f6f9|#212756|#171b40|#10143a|#4d547f|#0049b7|#eff3f8|#e8edf5|rgb\((33 39 86|23 27 64)|var\(--(navy|bench|white|navy-soft|navy-deep|sign)\)/i;
-const pale = code.filter(([f, t]) => /\.(css|tsx?)$/.test(f) && !f.startsWith("src/three/procedural/") && f !== "src/three/paint.ts" && LIGHT.test(t)).map(([f]) => f);
-check(pale.length === 0, "nothing is left of the light page's colours", pale.join(", "));
-
+check(layout.includes(`themeColor: "${token("ground")}"`) && /color-scheme: light/.test(source("src/app/globals.css")), "a phone browser's bars, and its scrollbars, use the page's white theme", token("ground"));
 check(synced.case.bytes < 350 * KB, "the case weighs less than 350 KB", `${(synced.case.bytes / KB).toFixed(0)} KB`);
 console.log("");
 
@@ -428,14 +403,14 @@ const ids = CHAPTERS.filter((id) => new RegExp(`id="${id}"`).test(all));
 check(order.every((at_, i) => at_ > (order[i - 1] ?? 0)) && ids.length === CHAPTERS.length, "ten chapters in one order, with the reviews right before the end");
 
 const tale = source("src/components/sections/story/Story.tsx");
-check(history.map(({ year }) => year).join() === "1998,2000,2012,2018,Azi" && !("note" in story) && /încercăm să fim cei mai Profy/.test(history.at(-1).text) && /history\.map/.test(tale) && !srcFiles.some((f) => /story\/(Ribbon|shape)/.test(f)), "the story holds five years, and ends with the shop's own words");
+check(history.map(({ year }) => year).join() === "1998,2000,2012,2018,Azi" && !("note" in story) && !/data-run|styles.scale|styles.stops/.test(tale) && /history\.map/.test(tale) && !srcFiles.some((f) => /story\/(Ribbon|shape)/.test(f)), "the story holds five years, without a bottom timeline");
 const told = [...tale.matchAll(/@\/assets\/shop\/(story-\w+\.jpg)/g)].map(([, file]) => photos.find(({ output }) => output === file));
 check(told.length === 5 && told.every((photo) => photo && known.has(photo.source) && photo.url.startsWith(UPLOADS)) && new Set(told.map(({ source: from }) => from)).size === 5 && !/<video|Film|clips/.test(tale), "each with a photograph of the shop, five different ones, and no film");
 
 const brands = `${source("src/components/sections/Brands.tsx")}${source("src/components/sections/Brands.module.css")}`;
 check(!/<button|play-state|:hover|onPointer|paused/i.test(brands) && /infinite/.test(brands), "Mărci glides without a stop or a button");
 const flow = source("src/components/sections/StatusFlow.tsx");
-check(journey.map(({ name }) => name).join() === "Predare aparat,Diagnostic & Piese,În lucru,Verificare finală,Gata de ridicare" && /journey\.map/.test(flow) && /<CallLink/.test(flow), "all five stages are there to be read, with a direct call beside them");
+check(journey.map(({ id }) => id).join() === "predare,diagnostic,lucru,verificare,gata" && /journey\.map/.test(flow) && !/CallLink/.test(flow), "all five stages are there to be read, without an extra call button");
 check(!/<input|<form|fetch\(|StatusAction|links\.statusApp|aria-current/.test(flow), "the timeline looks nothing up, and marks no stage as the visitor's own");
 const honours = source("src/components/sections/Awards.tsx");
 check(trophy.place === "Locul 1 la nivel județean" && ["a VIII-a", "2016", "PROFYGSM TEAM SRL", "5 octombrie 2017"].every((value) => trophy.facts.some((fact) => fact.value === value)) && trophy.facts.some(({ value }) => value.startsWith("CAEN 9512")) && !/ani la rând|consecutiv|cel mai bun/i.test(JSON.stringify([trophy, diplomas])), "the award says what the certificate says, and no more");
@@ -456,7 +431,7 @@ check(["directions", "waze", "appleMaps"].every((key) => new RegExp(`links\\.${k
 check((cityMap.match(/fetch\(/g) ?? []).length === 1 && /if \(!mounted \|\| city\.current\) return;/.test(cityMap) && !code.some(([f, t]) => f !== "src/components/sections/location/CityMap.tsx" && /map\.url/.test(t)), "the city is fetched once, and only when Locație comes near");
 check(!/<iframe|maps\/embed|maps\.googleapis/.test(all), "no embedded map service");
 const panel = source("src/components/sections/partner/Panel.tsx");
-check(offered.length === 6 && offered.every(({ pays }) => pays.length > 0) && /onChoose\(i\)/.test(panel) && /offered\.map/.test(display) && /pays\.join/.test(display) && /data-tile=/.test(display), "six services, chosen on the terminal's screen or by ordinary buttons, with what each covers");
+check(offered.length === 6 && offered.every(({ pays }) => pays.length > 0) && /onChoose\(i\)/.test(panel) && /offered\.map/.test(display) && /pays\.slice/.test(display) && /service\.pays\.map/.test(panel) && !/Hours|useOpenNow/.test(panel) && /data-tile=/.test(display), "six services, chosen on the terminal's screen or by ordinary buttons, with what each covers");
 check(paymentServices.every((service) => !("steps" in service)) && !/receipt(Picture|s)|demonstrat/i.test(`${panel}${display}${source("src/components/sections/Partner.tsx")}`), "nobody is taught how to use a payment terminal");
 const leaked = code.filter(([f, t]) => f !== "src/content/services.ts" && /needsConfirmation/.test(t)).map(([f]) => f);
 check(leaked.length === 0, "notes about what is still to be confirmed never reach the page", leaked.join(", "));
@@ -465,7 +440,7 @@ check(leaked.length === 0, "notes about what is still to be confirmed never reac
 const verbatim = checksum(JSON.stringify(reviews.map(({ author, stars, text }) => [author, stars, text])));
 check(verbatim === "6ba534279d1d56c649dd02174c4aca9622828fcd6a2777168c87920570269c36", "the reviews are word for word as they were copied", verbatim.slice(0, 10));
 check(reviews.every(({ text, marks }) => marks.length > 0 && marks.every((mark) => text.includes(mark))), "every highlight is part of its review, letter for letter");
-check(googleRating.score === "4,6" && googleRating.count === 153 && /\{googleRating\.readOn\}/.test(source("src/components/sections/Reviews.tsx")) && /links\.googleListing/.test(source("src/components/sections/Reviews.tsx")) && /\[…\] arată unde am scurtat/.test(source("src/components/sections/Reviews.tsx")), "the score has its date, its source and the note about cuts");
+check(googleRating.score === "4,6" && googleRating.count === 153 && /\{googleRating\.readOn\}/.test(source("src/components/sections/Reviews.tsx")) && /links\.googleListing/.test(source("src/components/sections/Reviews.tsx")) && /\[…\] indică un fragment omis/.test(source("src/components/sections/Reviews.tsx")), "the score has its date, its source and the note about cuts");
 
 // Open or closed, by the clock in Iași
 const moments = [
@@ -518,7 +493,7 @@ const chatty = code.filter(([, t]) => /console\.(log|debug|info)|debugger/.test(
 const secrets = [...code, ["next.config.ts", await readFile(at("next.config.ts"), "utf8")]].filter(([, t]) => /(gh[pousr]_\w{20,}|sk-[\w-]{20,}|AKIA[0-9A-Z]{16}|AIza[\w-]{30,}|-----BEGIN)/.test(t)).map(([f]) => f);
 check(chatty.length + secrets.length === 0, "no debug output and nothing that looks like a key", [...chatty, ...secrets].join(", "));
 const PUBLIC = /^public\/(images\/(teardown|story)\/[\w-]+\.webp|images\/startpay\/(\d\d(-s)?|front)\.webp|models\/(internals|case)\.glb|videos\/story-[\w-]+\.mp4|map\/iasi\.bin|decoders\/.+)$/;
-const odd = publicFiles.filter((f) => !PUBLIC.test(f));
+const odd = publicFiles.filter((f) => !PUBLIC.test(f) && !frames.includes(f));
 check(odd.length === 0, "public/ holds only what the page shows", odd.join(", "));
 
 const statuses = await Promise.all(
@@ -541,8 +516,7 @@ const appStatus = statuses.find(([key]) => key === "statusApp")[1];
 check(!(statusAppLive && appStatus !== 200), `statusAppLive is ${statusAppLive}, the app answers ${appStatus}`);
 if (!statusAppLive && appStatus === 200) console.log("NOTE  The status app is back: set statusAppLive to true.");
 
-const pending = paymentServices.filter((s) => s.enabled && s.needsConfirmation);
-if (pending.length) console.log(`NOTE  To confirm with the shop:${pending.map((s) => `\n        ${s.name}: ${s.needsConfirmation}`).join("")}`);
+check(/paymentPartner\.note/.test(panel) && paymentPartner.note.includes("poate varia"), "the panel explains that service availability varies by terminal");
 
 // JavaScript, measured from the build: what the page loads at once, and what waits for the 3D
 const html = await readFile(at(".next/server/app/index.html"), "utf8").catch(() => null);
@@ -592,9 +566,8 @@ if (html) {
   const pagesBuilt = await builtPages();
   const barred = [];
   for (const file of pagesBuilt) for (const script of inlineScripts(await readFile(file, "utf8"))) if (!rule("script-src").includes(hashOf(script))) barred.push(path.basename(file));
-  // The intro, looked up without the function above: once, a slip in it left out this very script.
-  const intro = html.match(/<script[^>]*>(\(function\(\)\{\s*var root=document\.documentElement[\s\S]*?)<\/script>/)?.[1];
-  check(Boolean(intro) && rule("script-src").includes(hashOf(intro ?? "")), "the intro may run");
+  check((words.match(/href="tel:/g) ?? []).length === 1 && words.split('id="contact"')[1]?.includes(site.phone.href), "only the footer dials the shop");
+  check(!/Sună-ne acum|Repari vs|Straturile telefonului|Anii din poveste/.test(words), "the removed controls are absent from the built page");
   const everyTag = (html.match(/<script(?![^>]*\ssrc=)[^>]*>/g) ?? []).filter((tag) => !/type="(application\/(ld\+)?json|text\/plain|speculationrules)"/.test(tag)).length;
   check(everyTag === inlineScripts(html).length, "no inline script of the page is overlooked", `${everyTag} in all`);
   check(barred.length === 0 && pagesBuilt.length > 0, "every inline script of every built page has its hash", barred.length ? [...new Set(barred)].join(", ") : pagesBuilt.map((file) => path.basename(file)).join(", "));

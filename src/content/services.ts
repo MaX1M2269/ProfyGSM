@@ -6,89 +6,75 @@ export const brands = {
 
 /** The five stages every repair goes through, whatever the device. */
 export const journey = [
-  { id: "predare", name: "Predare aparat", text: "Ne arăți aparatul, ne spui ce s-a întâmplat și primești un bon de service." },
-  { id: "diagnostic", name: "Diagnostic & Piese", text: "Îl verificăm și aflăm ce are. Dacă trebuie o piesă, o căutăm pe cea potrivită modelului tău." },
-  { id: "lucru", name: "În lucru", text: "Un tehnician îl desface și face reparația, la bancul de lucru." },
-  { id: "verificare", name: "Verificare finală", text: "Îl pornim și testăm din nou ce am reparat." },
-  { id: "gata", name: "Gata de ridicare", text: "Vii cu bonul, îl verificăm împreună și pleci cu el." },
+  { id: "predare", name: "La tejghea", text: "Ne arăți ce nu mai funcționează și îți dăm bonul de service." },
+  { id: "diagnostic", name: "Diagnosticare", text: "Găsim cauza, verificăm ce piese sunt necesare și îți spunem cât ar costa reparația." },
+  { id: "lucru", name: "Reparație", text: "Cu acordul tău, trecem la lucru. În funcție de defect, refacem un contact sau înlocuim piesa." },
+  { id: "verificare", name: "Testare", text: "Repetăm testele care au scos la iveală problema, ca să ne asigurăm că am rezolvat-o." },
+  { id: "gata", name: "Ridicare", text: "Vii cu bonul de service și verificăm împreună aparatul înainte să îl iei acasă." },
 ] as const;
 
 export const journeyWords = {
-  intro: "Orice aparat trece prin aceiași cinci pași.",
-  call: "Ca să afli unde e al tău, sună-ne cu numărul de pe bonul de service.",
+  intro: "De la primul test până la ridicare, știi ce urmează.",
+  call: "Ai lăsat deja un aparat la noi? Numărul de pe bon ne ajută să găsim rapid fișa reparației.",
 } as const;
 
-/**
- * Payment-terminal partner: StartPay Services SRL, CUI 25799133, startpay.ro. The heading and
- * the terminal's screen read their words from here, its outlines and colours from brand/startpay-paths.ts.
- */
 export const paymentPartner = {
   label: "Partener StartPay",
   name: "StartPay",
-  intro: "Încarci creditul, plătești factura și pleci. Terminalul e în magazin.",
-  /** Both slots are on the terminal, and so is the one for the receipt. */
-  means: "Numerar sau card, cu chitanță",
+  intro: "Ai o factură de plătit sau o cartelă de încărcat? Găsești terminalul în magazin.",
+  note: "Oferta StartPay poate varia de la un terminal la altul.",
 };
 
 export type PaymentService = {
   id: "credit" | "facturi" | "auto" | "paysafecard" | "jocuri" | "altele";
   name: string;
   detail: string;
-  /** What can be paid, on the terminal's screen and beside it. */
   pays: string[];
-  /** Set to false to take the service off the page. */
   enabled: boolean;
-  /**
-   * A note to ourselves: which part of this entry the shop has not confirmed yet. It is reported
-   * by `npm run verify` and never reaches the page.
-   */
-  needsConfirmation?: string;
 };
 
+// Examples from https://startpay.ro/servicii. The local terminal determines availability.
 export const paymentServices: PaymentService[] = [
   {
     id: "credit",
     name: "Încărcare credit",
-    detail: "Orange, Vodafone, Digi",
+    detail: "Reîncarci o cartelă preplătită, pentru tine sau pentru cineva drag.",
     pays: ["Orange", "Vodafone", "Digi"],
     enabled: true,
   },
   {
     id: "facturi",
     name: "Plată facturi",
-    detail: "direct la terminal",
-    pays: ["Facturile furnizorilor din terminal"],
+    detail: "Poți achita facturi de electricitate, gaze sau internet.",
+    pays: ["E.ON Energie", "Hidroelectrica", "Digi"],
     enabled: true,
-    needsConfirmation: "which suppliers the terminal lists, to name them here",
   },
   {
     id: "auto",
     name: "Rovinietă & RCA",
-    detail: "și amenzi de circulație",
-    pays: ["Rovinietă", "RCA", "Amenzi de circulație"],
+    detail: "Cumperi rovinieta, închei o poliță RCA sau plătești trecerea podului de la Fetești.",
+    pays: ["Rovinietă", "RCA", "Taxa de pod la Fetești"],
     enabled: true,
   },
   {
     id: "paysafecard",
     name: "Paysafecard",
-    detail: "vouchere",
-    pays: ["Vouchere paysafecard"],
+    detail: "Cumperi un cod preplătit pentru plăți online pe site-urile care acceptă Paysafecard.",
+    pays: ["Voucher preplătit", "Cod PIN", "Plată fără card bancar"],
     enabled: true,
-    needsConfirmation: "the values on sale",
   },
   {
     id: "jocuri",
     name: "Coduri jocuri",
-    detail: "Steam și altele",
-    pays: ["Steam", "Alte platforme"],
+    detail: "Adaugi credit în contul de joc sau cumperi un card cadou pentru consolă.",
+    pays: ["Steam Wallet", "PlayStation", "Xbox", "Nintendo"],
     enabled: true,
-    needsConfirmation: "the platforms besides Steam",
   },
   {
     id: "altele",
     name: "Alte servicii",
-    detail: "întreabă în magazin",
-    pays: ["Celelalte plăți din terminal"],
+    detail: "Poți cumpăra și carduri cadou pentru cărți, filme sau cumpărături online.",
+    pays: ["Cărturești", "Netflix", "eMAG", "IKEA"],
     enabled: true,
   },
 ];

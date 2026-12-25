@@ -7,8 +7,7 @@ import station from "@/assets/shop/story-statie.jpg";
 import counter from "@/assets/shop/story-tejghea.jpg";
 import microscope from "@/assets/shop/story-microscop.jpg";
 import shelves from "@/assets/shop/story-rafturi.jpg";
-import { history, story, today } from "@/content/history";
-import { jumpTo } from "@/lib/jump";
+import { history, story } from "@/content/history";
 import { createScrub, mix, smooth, span } from "@/lib/scrub";
 import styles from "./Story.module.css";
 import { EACH, REST, turnOf, wheels, yearAt } from "./years";
@@ -30,17 +29,6 @@ const years = history.map(({ year }) => year);
 const counterWheels = wheels(years);
 const last = history.length - 1;
 
-/** The scale runs from the first year to this one, with every year in its true place. */
-const FIRST = Number(years[0]);
-const LONG = today - FIRST;
-const placeOf = (year: string) => ((Number(year) || today) - FIRST) / LONG;
-
-/**
- * The shop's story. On a wide screen one year is held at a time: a counter as tall as half the screen
- * turns from one to the next while a new picture draws up over the old one, and a scale at the foot
- * says how far apart the years really are. On a phone, a low screen, or with less motion preferred,
- * the same five chapters simply follow each other down the page.
- */
 export function Story() {
   const track = useRef<HTMLElement>(null);
   const [now, setNow] = useState(0);
@@ -52,8 +40,6 @@ export function Story() {
     const strips = [...box.querySelectorAll<HTMLElement>("[data-wheel]")];
     const counter = strips[0]!.parentElement!;
     const word = box.querySelector<HTMLElement>("[data-word]")!;
-    const mark = box.querySelector<HTMLElement>("[data-mark]")!;
-    const past = box.querySelector<HTMLElement>("[data-run]")!;
     const query = matchMedia(HELD);
     let screen = 1;
     let still = true;
@@ -84,10 +70,6 @@ export function Story() {
         picture.style.visibility = up > 0 && over < 1 ? "visible" : "hidden";
         (picture.firstElementChild as HTMLElement).style.transform = `translate3d(0, ${mix(14, 0, up) - over * 9}%, 0) scale(1.02)`;
       });
-      const [from, to] = [Math.floor(at), Math.min(last, Math.floor(at) + 1)];
-      const share = mix(placeOf(years[from]!), placeOf(years[to]!), smooth(at - from));
-      mark.style.transform = `translate3d(${(share * 100).toFixed(3)}%, 0, 0)`;
-      past.style.transform = `scaleX(${share.toFixed(4)})`;
       setNow(Math.round(at));
     };
     const measure = () => {
@@ -118,7 +100,6 @@ export function Story() {
     };
   }, []);
 
-  const go = (to: number) => jumpTo(() => track.current!.getBoundingClientRect().top + scrollY + to * EACH * (track.current!.firstElementChild as HTMLElement).offsetHeight + 1);
 
   return (
     <section
@@ -164,28 +145,6 @@ export function Story() {
             </li>
           ))}
         </ol>
-
-        <div className={styles.scale}>
-          <i className={styles.line} />
-          <i data-run className={`${styles.line} ${styles.past}`} />
-          <ul className={styles.ticks} aria-hidden="true">
-            {Array.from({ length: LONG + 1 }, (_, i) => (
-              <li key={i} style={{ left: `${(i / LONG) * 100}%` }} />
-            ))}
-          </ul>
-          <div data-mark className={styles.mark} aria-hidden="true">
-            <i />
-          </div>
-          <ul className={styles.stops} aria-label="Anii din poveste">
-            {years.map((year, i) => (
-              <li key={year} style={{ left: `${placeOf(year) * 100}%` }}>
-                <button type="button" aria-current={i === now ? "step" : undefined} onClick={() => go(i)}>
-                  {year}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
       </div>
     </section>
   );

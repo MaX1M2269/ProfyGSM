@@ -22,7 +22,7 @@
   text-align: right;
 }
 
-/* Today: bold, with the small yellow mark beside it. */
+/* Today: bold, with the small mark beside it. */
 .hours > div[data-today="true"] {
   font-weight: 700;
 }
@@ -39,7 +39,7 @@
   height: 0.55rem;
   margin-top: -0.275rem;
   border-radius: 50%;
-  background: var(--yellow);
+  background: var(--ink);
   content: "";
 }
 
@@ -59,7 +59,7 @@
     height: 0.5rem;
     margin-left: 0.6rem;
     border-radius: 50%;
-    background: var(--yellow);
+    background: var(--ink);
     vertical-align: 0.08em;
     content: "";
   }

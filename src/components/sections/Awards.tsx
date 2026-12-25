@@ -6,7 +6,7 @@ import { flushSync } from "react-dom";
 import award2015 from "@/assets/shop/award-2015.jpg";
 import award2017 from "@/assets/shop/award-2017.jpg";
 import trophyPhoto from "@/assets/shop/award-trophy.jpg";
-import { diplomas, since, trophy } from "@/content/history";
+import { diplomas, trophy } from "@/content/history";
 import styles from "./Awards.module.css";
 
 const photos = { "2015": award2015, "2017": award2017 };
@@ -14,7 +14,7 @@ const photos = { "2015": award2015, "2017": award2017 };
 const COMPACT = "(max-width: 1279px)";
 
 /**
- * The certificate and the trophy as they stand in the shop, and beside them what the certificate says, so
+ * The certificate and the trophy as they stand in the shop, and below them what the certificate says, so
  * that every word can be checked against the photo. A press on the photo opens it large enough to read.
  */
 export function Awards() {
@@ -41,6 +41,7 @@ export function Awards() {
   return (
     <section id="premii" className="chapter" aria-labelledby="premii-titlu">
       <div className={styles.award}>
+        <h2 id="premii-titlu">{trophy.place}</h2>
         <button
           type="button"
           className={styles.photo}
@@ -56,28 +57,15 @@ export function Awards() {
             if (small) viewer.current?.focus();
           }}
         >
-          <Image src={trophyPhoto} alt={trophy.alt} sizes="(max-width: 899px) 94vw, 56vw" placeholder="blur" />
+          <Image src={trophyPhoto} alt={trophy.alt} sizes="(max-width: 899px) 94vw, 800px" placeholder="blur" />
         </button>
-        <div className={styles.words}>
-          <h2 id="premii-titlu">{trophy.place}</h2>
-          <p className={styles.name}>{trophy.title}</p>
-          <dl>
-            {trophy.facts.map(({ name, value }) => (
-              <div key={name}>
-                <dt>{name}</dt>
-                <dd>{value}</dd>
-              </div>
-            ))}
-          </dl>
-          <p className={styles.basis}>{trophy.basis}</p>
-        </div>
       </div>
 
       <div className={styles.wall}>
         <ul>
           {diplomas.map(({ id, title, text, alt }) => (
             <li key={id}>
-              <Image src={photos[id]} alt={alt} sizes="(max-width: 640px) 34vw, 200px" placeholder="blur" />
+              <Image src={photos[id]} alt={alt} sizes="(max-width: 640px) 42vw, 300px" placeholder="blur" />
               <div>
                 <h3>{title}</h3>
                 <p>{text}</p>
@@ -85,7 +73,11 @@ export function Awards() {
             </li>
           ))}
         </ul>
-        <p>{since}</p>
+        <div className={styles.words}>
+          <h3>{trophy.title}</h3>
+          <p>În ediția a VIII-a, PROFYGSM TEAM SRL a obținut primul loc în județul Iași pentru rezultatele din 2016, la categoria „Repararea echipamentelor de comunicații” (CAEN 9512).</p>
+          <p>{trophy.basis}</p>
+        </div>
       </div>
 
       <dialog

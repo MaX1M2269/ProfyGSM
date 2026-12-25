@@ -1,16 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { CallLink } from "@/components/CallLink";
 import { journey, journeyWords } from "@/content/services";
 import styles from "./StatusFlow.module.css";
 
-/**
- * The way of a repair through the shop: five stages down one line, all of them there to be read. The one
- * nearest the middle of the screen stands in full ink, and the page itself moves that on. Which stage a
- * visitor's own repair is at the page cannot know, so none is marked as theirs: the call answers that,
- * and stays in sight beside the list on a wide screen.
- */
+/** Highlight the stage nearest the middle of the viewport, independent of any repair ticket. */
 export function StatusFlow() {
   const list = useRef<HTMLOListElement>(null);
   const [near, setNear] = useState(0);
@@ -33,12 +27,11 @@ export function StatusFlow() {
       <div className={`wrap ${styles.layout}`}>
         <div className={styles.side}>
           <div className={styles.head}>
-            <h2 id="status-title">În ce etapă e reparația ta?</h2>
+            <h2 id="status-title">Cum decurge reparația?</h2>
             <p>{journeyWords.intro}</p>
           </div>
           <div className={styles.call}>
             <p>{journeyWords.call}</p>
-            <CallLink />
           </div>
         </div>
         <ol ref={list} className={styles.steps}>

@@ -33,7 +33,7 @@ export function Location() {
     <section id="locatie" className={styles.location} aria-label="Locație">
       <CityMap>
         <div data-card className={styles.card}>
-          <h2>Unde ne găsești</h2>
+          <h2>La noi, în Tudor</h2>
           <address>
             <strong>{address.street}</strong>
             <br />

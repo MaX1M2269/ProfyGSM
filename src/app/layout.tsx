@@ -1,7 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { Geist_Mono, Mona_Sans, Special_Gothic } from "next/font/google";
-import { Intro } from "@/components/intro/Intro";
-import { diePicture } from "@/lib/heroPicture";
 import "./globals.css";
 
 /** Headings, years and the lines of Ce reparăm: a sturdy gothic after early print-shop lettering. Its width is an axis of its own. */
@@ -30,19 +28,17 @@ const mono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "ProfyGSM, service și reparații în Iași",
+  title: "ProfyGSM — Service GSM în Iași din 1998",
   description:
-    "Reparăm telefoane, tablete, laptopuri, PC-uri și console în Iași. Decodări, software, accesorii și plăți la terminal, pe Bulevardul Tudor Vladimirescu 95.",
+    "Reparăm telefoane, tablete, laptopuri, PC-uri și console în Iași. Diagnosticare gratuită în atelierul de pe Bulevardul Tudor Vladimirescu 95.",
 };
 
-export const viewport: Viewport = { themeColor: "#181a20", viewportFit: "cover" };
+export const viewport: Viewport = { themeColor: "#ffffff", viewportFit: "cover" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  // The intro script sets data-intro on this element before React loads.
   return (
-    <html lang="ro" className={`${display.variable} ${sans.variable} ${mono.variable}`} suppressHydrationWarning>
+    <html lang="ro" className={`${display.variable} ${sans.variable} ${mono.variable}`}>
       <body>
-        <Intro die={diePicture()} />
         {children}
       </body>
     </html>

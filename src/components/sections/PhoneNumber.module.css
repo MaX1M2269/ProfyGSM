@@ -1,4 +1,3 @@
-/* Its own opaque background and stacking context: the lights blend with this and nothing else. */
 .phone {
   position: relative;
   isolation: isolate;
@@ -6,7 +5,8 @@
   width: fit-content;
   min-height: 3.25rem;
   overflow: clip;
-  background: var(--ground-deep);
+  background: var(--ground);
+  color: var(--ink);
   font-size: min(8.7vw, 7.5rem);
   font-weight: 700;
   line-height: 1.06;
@@ -17,7 +17,6 @@
   white-space: nowrap;
 }
 
-/* Both colours stay far above 7:1 on the slate, so lit digits are as easy to read. */
 .light {
   --reach: 2.6em;
   position: absolute;
@@ -26,7 +25,7 @@
   width: var(--reach);
   height: var(--reach);
   border-radius: 50%;
-  mix-blend-mode: darken;
+  mix-blend-mode: lighten;
   opacity: 0;
   pointer-events: none;
   transition: opacity 420ms ease-out;
@@ -34,12 +33,12 @@
 }
 
 .quick {
-  background: radial-gradient(closest-side, #fdf36a, rgb(253 243 106 / 0.78) 34%, rgb(253 243 106 / 0));
+  background: radial-gradient(closest-side, #6a727c, transparent);
 }
 
 .slow {
   --reach: 4.4em;
-  background: radial-gradient(closest-side, #46c6ff, rgb(70 198 255 / 0.75) 40%, rgb(70 198 255 / 0));
+  background: radial-gradient(closest-side, #484f59, transparent);
 }
 
 .phone[data-lit] .light {
@@ -50,13 +49,9 @@
   outline-offset: -4px;
 }
 
-/*
- * No pointer, no lights: solid pale digits, 15:1 on the slate, and one tap that calls. Without the
- * two blended layers the browser also has nothing left to composite here.
- */
+/* On touch screens only the digits are interactive. */
 @media (hover: none) {
   .phone {
-    /* Only the digits call, so a thumb that scrolls beside them never does. */
     width: fit-content;
     max-width: 100%;
     min-height: 2.75rem;
@@ -65,7 +60,7 @@
   }
 
   .phone:active {
-    color: var(--yellow);
+    color: var(--ink-soft);
   }
 
   .light {

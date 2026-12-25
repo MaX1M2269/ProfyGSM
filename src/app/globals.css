@@ -13,7 +13,7 @@
 /* No scroll-behavior here: every jump goes through lib/jump.ts. */
 html {
   /* Scrollbars and whatever else the browser draws itself */
-  color-scheme: dark;
+  color-scheme: light;
   text-size-adjust: 100%;
   background: var(--ground);
 }
@@ -57,17 +57,17 @@ h1,
 h2,
 h3 {
   font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
-  font-weight: 640;
+  font-weight: 590;
   font-stretch: var(--wide);
   line-height: 1.08;
   letter-spacing: -0.022em;
   /* Its spaces are narrow for signs; a sentence needs a little more. */
-  word-spacing: 0.06em;
+  word-spacing: 0.015em;
 }
 
 h2 {
   font-size: var(--display);
-  letter-spacing: -0.028em;
+  letter-spacing: -0.046em;
 }
 
 h3 {

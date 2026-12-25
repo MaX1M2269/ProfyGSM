@@ -5,15 +5,7 @@ import { site } from "@/content/site";
 import { elapsed, follow } from "@/lib/spring";
 import styles from "./PhoneNumber.module.css";
 
-/**
- * The number, lit by the pointer. Two soft lights follow at different speeds, so
- * the colour shifts while they move apart and settles as they meet.
- *
- * They sit over the digits with `mix-blend-mode: darken`, which keeps the darker of
- * the two colours per channel. Every colour in the lights is lighter than the slate
- * behind, so the page cannot change at all: only the pale digits can.
- * The element is measured once on entry; after that only `transform` changes.
- */
+/** Two silver highlights follow the pointer across the digits. */
 export function PhoneNumber() {
   const link = useRef<HTMLAnchorElement>(null);
   const quick = useRef<HTMLSpanElement>(null);
@@ -86,7 +78,7 @@ export function PhoneNumber() {
   }, []);
 
   return (
-    <a ref={link} className={styles.phone} href={site.phone.href}>
+    <a ref={link} className={styles.phone} aria-label={`Sună la ProfyGSM, ${site.phone.display}`} href={site.phone.href}>
       <span data-number>{site.phone.display}</span>
       <span ref={slow} className={`${styles.light} ${styles.slow}`} aria-hidden="true" />
       <span ref={quick} className={`${styles.light} ${styles.quick}`} aria-hidden="true" />

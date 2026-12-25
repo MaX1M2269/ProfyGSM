@@ -1,38 +1,17 @@
-/*
- * Held for a moment while the terminal turns to its front and comes close. A jump lands once it has.
- */
-.partner {
-  --run: 0.85;
-  position: relative;
-  height: calc((1 + var(--run)) * 100svh);
-  scroll-margin-top: calc(var(--run) * -100svh);
-}
-
+.partner { padding-block: var(--section) 0; }
 .pin {
-  position: sticky;
-  top: 0;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  grid-template-columns: minmax(0, 1fr) 42% minmax(0, 1fr);
-  width: min(100% - var(--margin) * 2, 84rem);
-  height: 100svh;
-  min-height: 39rem;
+  width: min(100% - var(--margin) * 2, 72rem);
   margin-inline: auto;
-  padding-top: clamp(1.75rem, 5svh, 3.5rem);
-  overflow: clip;
+  grid-template-columns: 1fr 32% 1fr;
+  grid-template-rows: auto repeat(3, 1fr) auto;
 }
-
-.words {
-  grid-column: 1 / -1;
-  width: 100%;
-  gap: 0.6rem;
-}
-
+.words { grid-column: 1 / -1; margin-bottom: clamp(2rem, 3.2vw, 3rem); }
 /* Swipes up and down belong to the page; only left and right turn the terminal. */
 .stage {
   position: relative;
-  grid-area: 2 / 2;
-  margin-top: clamp(0.5rem, 1.6svh, 1.25rem);
+  grid-area: 2 / 2 / 5 / 3;
+  height: min(46vw, 49svh, 33rem);
   cursor: grab;
   touch-action: pan-y pinch-zoom;
   user-select: none;
@@ -52,29 +31,15 @@
   outline-offset: -6px;
 }
 
-/* The studio light behind the terminal */
+
 .stage::before {
-  position: absolute;
-  inset: -12% -60% -4%;
-  background: var(--grain), radial-gradient(closest-side, rgb(84 92 108 / 0.55), rgb(60 67 79 / 0.3) 42%, transparent);
   content: "";
-  pointer-events: none;
-}
-
-/* Up close it is taller than the stage, so it leaves softly at the foot of it. */
-.table {
   position: absolute;
-  inset: 0;
-  pointer-events: none;
+  inset: auto 17% 2% 17%;
+  height: 7%;
+  background: radial-gradient(closest-side, #15191f36, transparent);
 }
-
-@media (min-width: 1280px) {
-  .table {
-    inset-inline: -40%;
-    mask-image: linear-gradient(#000 84%, transparent 97%);
-  }
-}
-
+.table { position: absolute; inset: 0; pointer-events: none; }
 /* Exactly the shape of the camera's view, in its own units. Turntable.tsx fits all of it at once, so nothing in it can shift. */
 .view {
   position: absolute;
@@ -225,11 +190,11 @@
   padding: 0 15px;
   background: var(--start-ink);
   color: #fff;
-  font-size: 19px;
+  font-size: 13px;
   font-weight: 600;
   letter-spacing: -0.024em;
   line-height: 1.16;
-  white-space: nowrap;
+  text-wrap: balance;
 }
 
 .covers b {
@@ -237,373 +202,70 @@
   font-size: 15.5px;
 }
 
-.guide {
-  display: contents;
-}
 
-.index,
-.about {
-  align-self: center;
-  margin-bottom: 4svh;
-}
-
-/* ---- The six services */
-.index {
-  grid-area: 2 / 1;
-}
-
+.index { display: contents; }
+.index li { align-self: center; grid-column: 1; }
+.index li:nth-child(n + 4) { grid-column: 3; }
+.index li:nth-child(3n + 1) { grid-row: 2; align-self: end; }
+.index li:nth-child(3n + 2) { grid-row: 3; }
+.index li:nth-child(3n) { grid-row: 4; align-self: start; }
 .index button {
-  display: flex;
-  gap: 0.9rem;
-  align-items: center;
   width: 100%;
-  min-height: clamp(3.35rem, 7.3svh, 5rem);
-  padding: 0.65rem 0.5rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: clamp(1rem, 1.6vw, 1.75rem) 0;
+  color: var(--ink-soft);
+  font-size: clamp(1rem, 1.6vw, 1.45rem);
+  font-weight: 580;
+  letter-spacing: -0.035em;
   box-shadow: inset 0 -1px var(--hair);
-  color: var(--ink-soft);
-  font-size: var(--lead);
-  font-weight: 550;
-  letter-spacing: -0.02em;
-  text-align: left;
+  transition: color 200ms, box-shadow 200ms;
 }
-
-.index svg {
-  flex: none;
-  width: 1.6rem;
-  fill: none;
-  stroke: currentcolor;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 1.6;
-}
-
-.partner svg[data-dots="true"] {
-  stroke-width: 3;
-}
-
-.index button[aria-pressed="true"],
-.index button:focus-visible {
-  box-shadow: inset 0 -2px var(--ink);
-  color: var(--ink);
-}
-
-.index button[aria-pressed="true"] {
-  font-weight: 700;
-}
-
-.index button[aria-pressed="true"] svg {
-  color: #ff8a1f;
-}
-
-/* ---- What there is to know about the chosen one */
-.covered {
-  min-width: 0;
-}
-
+.index li:nth-child(-n + 3) button { flex-direction: row-reverse; text-align: right; }
+.index svg { width: 1.35em; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.partner svg[data-dots="true"] { stroke-width: 3; }
+.index button:hover, .index button[aria-pressed="true"] { color: var(--ink); box-shadow: inset 0 -2px currentColor; }
 .about {
-  display: grid;
-  grid-area: 2 / 3;
-  gap: clamp(1.25rem, 3.4svh, 2rem);
-  padding-left: clamp(1.2rem, 2.4vw, 3rem);
+  grid-area: 5 / 1 / 6 / -1;
+  text-align: center;
+  margin-top: 1.75rem;
+  padding: clamp(1.75rem, 3.5svh, 3.5rem) 1rem 1.65rem;
+  background: linear-gradient(125deg, var(--surface), #fff 58%, var(--surface));
+  border: 1px solid var(--hair);
+  border-radius: var(--round);
+  box-shadow: var(--lift);
 }
-
-.about h3 {
-  letter-spacing: -0.025em;
-  line-height: 1.12;
-}
-
-/* As high as the longest list, so nothing under it moves from one service to the next. */
-.about ul {
-  display: grid;
-  gap: 0.15rem;
-  align-content: start;
-  min-height: 5.6em;
-  margin-top: 0.85rem;
-  font-size: var(--lead);
-  line-height: 1.6;
-}
-
-.means {
-  font-weight: 600;
-}
-
-.when {
-  display: grid;
-  gap: 0.75rem;
-  color: var(--ink-soft);
-  font-size: var(--small);
-}
-
-.when p {
-  color: var(--ink);
-}
-
-.when i {
-  display: inline-block;
-  width: 0.6rem;
-  height: 0.6rem;
-  margin-right: 0.35rem;
-  border-radius: 50%;
-  background: #6e7683;
-}
-
-.when p[data-open] i {
-  background: #2fe08f;
-}
-
-/* The mark of today stands to the left of the row in the footer; here the text is flush, so bold says it alone. */
-.when dl > div::before {
-  display: none;
-}
-
-@media (hover: hover) {
-  .index button:hover {
-    box-shadow: inset 0 -2px var(--ink);
-    color: var(--ink);
-  }
-}
-
+.about h3 { font-size: var(--display); letter-spacing: -0.05em; }
+.about p { color: var(--ink-soft); margin: 0.9rem auto; font-size: var(--lead); max-width: 52ch; min-height: 3em; }
+.about ul { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem 2.5rem; font-size: var(--title); letter-spacing: -0.025em; font-weight: 600; }
+.about small { display: block; margin-top: 1.6rem; color: var(--ink-soft); font-size: var(--small); }
 @media (prefers-reduced-motion: no-preference) {
-  .index button {
-    transition:
-      color 180ms linear,
-      box-shadow 180ms linear;
-  }
+  .about > div { animation: reveal 440ms var(--ease-lock); }
+  @keyframes reveal { from { opacity: 0; transform: translateY(10px); } }
 }
-
-/* ---- Below a desktop the whole terminal is in view, down to its foot, so nothing has to fade out. */
-@media (max-width: 1279px) {
-  .pin {
-    grid-template-columns: minmax(0, 1fr) 38% minmax(0, 1fr);
-  }
-
-}
-
-/* ---- Not held where there is no room for three columns */
-@media (max-width: 899px), (max-height: 623px) {
-  .partner {
-    height: auto;
-    scroll-margin-top: 0;
-  }
-
-  .pin {
-    position: relative;
-    height: auto;
-    min-height: 0;
-    padding-block: 4.5rem;
-  }
-}
-
-@media (min-width: 900px) and (max-height: 623px) {
-  .pin {
-    grid-template-rows: auto 30rem;
-  }
-}
-
-/*
- * ---- Phones, tablets held upright, and phones on their side. The six services are keys in the order of the
- * terminal's own display, and what the chosen one covers is a card right beside them: a press never changes
- * something that is off the screen.
- */
-@media (max-width: 899px), (max-height: 623px) and (max-width: 1279px) {
-  .pin {
-    grid-template-rows: auto auto auto auto;
-    grid-template-columns: 100%;
-    gap: 1rem;
-    width: min(100% - var(--margin) * 2, 30rem);
-    /* The card's shadow is softer than the column is wide. */
-    overflow: visible;
-  }
-
-  .words {
-    margin-bottom: 0.75rem;
-  }
-
-  .stage {
-    grid-area: 4 / 1;
-    height: clamp(32rem, 70svh, 38rem);
-    margin: 0;
-  }
-
-  .index {
-    display: grid;
-    grid-area: 2 / 1;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.5rem;
-    align-self: start;
-    margin: 0;
-  }
-
-  .index li {
-    display: grid;
-  }
-
-  .index button {
+@media (max-width: 720px) {
+  .pin { width: calc(100% - 1.5rem); grid-template-columns: 1fr 34% 1fr; }
+  .stage { height: min(62vw, 22rem); }
+  .index li button, .index li:nth-child(-n + 3) button {
     flex-direction: column;
-    gap: 0.5rem;
-    align-items: flex-start;
-    justify-content: space-between;
-    min-height: 5.25rem;
-    padding: 0.7rem 0.7rem 0.65rem;
-    border-radius: 1rem;
-    background: var(--surface);
-    box-shadow: inset 0 0 0 1px var(--hair);
-    color: var(--ink);
-    font-size: clamp(0.8125rem, 3.65vw, 0.9375rem);
-    font-weight: 600;
-    line-height: 1.15;
+    text-align: center;
+    font-size: clamp(.765rem, 3.25vw, 1rem);
+    padding: .5rem .1rem;
+    gap: .3rem;
+    line-height: 1.13;
+    min-height: 4.2rem;
+    justify-content: center;
+    text-wrap: balance;
   }
-
-  .index button[aria-pressed="true"],
-  .index button:focus-visible {
-    box-shadow: inset 0 0 0 2px var(--ink);
+  .index li { min-width: 0; }
+  .about { margin: 1.5rem .35rem 0; padding: 1.75rem .75rem; }
+  .about ul { gap: .35rem 1rem; font-size: 1rem; min-height: 3.35rem; align-content: center; }
+  .about ul:has(li:nth-child(4)) {
+    display: grid;
+    grid-template-columns: repeat(2, max-content);
+    column-gap: 1.75rem;
   }
-
-  .index svg {
-    width: 1.5rem;
-  }
-
-  .about {
-    grid-area: 3 / 1;
-    gap: 0.9rem;
-    align-self: start;
-    margin: 0;
-    padding: 1.15rem 1.25rem 1.25rem;
-    border-radius: 1.25rem;
-    background: var(--surface);
-    box-shadow: var(--rim), 0 0 0 1px var(--hair), var(--lift);
-  }
-
-  .about h3 {
-    font-size: 1.375rem;
-  }
-
-  /* On one line, with a dot between them, as on the terminal's own display. */
-  .about ul {
-    display: flex;
-    flex-wrap: wrap;
-    min-height: 0;
-    margin-top: 0.3rem;
-    font-size: clamp(0.9375rem, 4vw, 1.0625rem);
-    line-height: 1.5;
-  }
-
-  .about li:not(:last-child)::after {
-    margin-inline: 0.4em;
-    color: var(--ink-soft);
-    content: "·";
-  }
-
-  .when {
-    gap: 0.5rem;
-  }
-}
-
-@media (max-width: 374px) {
-  .about ul {
-    min-height: 3em;
-  }
-}
-
-/* ---- A tablet held upright: the terminal on the left, and beside it what can be chosen and what that covers */
-@media (min-width: 641px) and (max-width: 899px) and (min-height: 624px) {
-  .pin {
-    grid-template-rows: auto 1fr 1.15fr;
-    grid-template-columns: minmax(0, 0.82fr) minmax(0, 1fr);
-    gap: 1.25rem clamp(1.25rem, 3vw, 2rem);
-    width: min(100% - var(--margin) * 2, 50rem);
-  }
-
-  .stage {
-    grid-area: 2 / 1 / 4 / 2;
-    height: 42rem;
-  }
-
-  .index {
-    grid-area: 2 / 2;
-    align-self: end;
-  }
-
-  .about {
-    grid-area: 3 / 2;
-    gap: 1.1rem;
-    padding: 1.5rem;
-  }
-
-  .about h3 {
-    font-size: 1.625rem;
-  }
-
-  .index button {
-    min-height: 6rem;
-    padding: 0.85rem;
-  }
-}
-
-/* ---- A phone on its side: three columns, level with the display of the terminal */
-@media (min-width: 641px) and (max-width: 1279px) and (max-height: 623px) {
-  .pin {
-    grid-template-rows: auto auto;
-    grid-template-columns: minmax(0, 1fr) clamp(12rem, 27vw, 17rem) minmax(0, 1fr);
-    gap: 1rem clamp(0.75rem, 2vw, 1.5rem);
-    width: min(100% - var(--margin) * 2, 64rem);
-    padding-block: 2.5rem 3.5rem;
-  }
-
-  .words {
-    margin-bottom: 0;
-  }
-
-  .words > p {
-    max-width: none;
-  }
-
-  .stage {
-    grid-area: 2 / 2;
-    height: 30rem;
-  }
-
-  .index {
-    grid-area: 2 / 1;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    margin-top: 1rem;
-  }
-
-  .index button {
-    min-height: 4.75rem;
-    font-size: 0.875rem;
-  }
-
-  .about {
-    grid-area: 2 / 3;
-    margin-top: 1rem;
-    padding: 1rem 1.1rem 1.1rem;
-  }
-
-  .about h3 {
-    font-size: 1.25rem;
-  }
-}
-
-/* The smallest phones on their side: the hours keep to one line each. */
-@media (min-width: 641px) and (max-width: 779px) and (max-height: 623px) {
-  .pin {
-    grid-template-columns: minmax(0, 0.8fr) 10.5rem minmax(0, 1fr);
-    gap: 1rem 0.75rem;
-  }
-
-  .index button {
-    padding: 0.6rem;
-    font-size: 0.8125rem;
-  }
-
-  .when dl {
-    font-size: 0.8125rem;
-  }
-}
-
-@media (hover: none) {
-  .index button:active {
-    background: var(--surface-high);
-  }
+  .about p { min-height: 4.5em; font-size: 1rem; }
+  .about h3 { font-size: 9vw; }
 }

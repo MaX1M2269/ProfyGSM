@@ -38,7 +38,7 @@ export function Display({ at, clock }: { at: number; clock: string }) {
         </ul>
         <div className={styles.covers}>
           <b>{offered[at]!.name}</b>
-          {offered[at]!.pays.join(" · ")}
+          {offered[at]!.pays.slice(0, 3).join(" · ")}
         </div>
       </div>
     </>

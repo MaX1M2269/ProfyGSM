@@ -1,4 +1,3 @@
-/* Its lower corners are round, and the deeper ground of Contact lies under it. */
 .reviews {
   position: relative;
   z-index: 1;
@@ -8,7 +7,7 @@
   padding: var(--section) var(--margin) calc(var(--section) * 0.9);
   border-radius: 0 0 clamp(2rem, 4vw, 4rem) clamp(2rem, 4vw, 4rem);
   background: var(--ground);
-  box-shadow: inset 0 -1px 0 var(--hair), 0 30px 60px -30px rgb(0 0 0 / 0.8);
+  box-shadow: inset 0 -1px 0 var(--hair), 0 30px 60px -30px rgb(30 34 44 / 0.08);
   scroll-margin-top: calc(var(--section) * -0.4);
 }
 
@@ -39,7 +38,7 @@
 }
 
 .stars [data-rest] {
-  fill: rgb(222 230 244 / 0.16);
+  fill: var(--steel);
 }
 
 .score .stars {
@@ -98,9 +97,9 @@
   text-wrap: pretty;
 }
 
-/* A highlighter as it looks in the dark: a band of yellow light under the words, which stay as they are. */
+
 .voices mark {
-  background: linear-gradient(transparent 56%, rgb(253 241 0 / 0.34) 56% 92%, transparent 92%) 0 0 / 100% 100% no-repeat;
+  background: linear-gradient(transparent 56%, var(--steel) 56% 92%, transparent 92%) 0 0 / 100% 100% no-repeat;
   color: inherit;
 }
 
@@ -136,7 +135,7 @@
   }
 
   .voices ul[data-live] li:not([data-read]) {
-    color: #7f8794;
+    color: var(--ink-soft);
   }
 
   .voices ul[data-live] li:not([data-read]) > * {

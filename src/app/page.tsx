@@ -9,11 +9,6 @@ import { StatusFlow } from "@/components/sections/StatusFlow";
 import { Location } from "@/components/sections/location/Location";
 import { Story } from "@/components/sections/story/Story";
 import { Valoare } from "@/components/sections/valoare/Valoare";
-import { apartPicture, diePicture, heroPicture } from "@/lib/heroPicture";
-import { extras, phone } from "@/three/models";
-
-/** The phone and its cases, which the hero plays with: see Opening. */
-const warm = [phone.glb, extras.case];
 
 export default function Page() {
   return (
@@ -23,7 +18,7 @@ export default function Page() {
       </a>
       <Anchors />
       <main>
-        <Opening picture={heroPicture()} apart={apartPicture()} die={diePicture()} warm={warm} />
+        <Opening />
         <Valoare />
         <Story />
         <Partner />

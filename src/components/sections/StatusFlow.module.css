@@ -1,4 +1,4 @@
-/* On a phone: the question, the five stages, the call. A wide screen puts the question and the call beside them. */
+/* The service ticket note follows the stages on small screens. */
 .layout {
   display: grid;
   gap: 3rem;
@@ -62,7 +62,7 @@
 }
 
 .steps li[data-on="true"]::after {
-  background: var(--yellow);
+  background: var(--ink);
   box-shadow:
     0 0 0 3px var(--ground) inset,
     0 0 0 6px var(--ground);
@@ -215,7 +215,7 @@
   }
 }
 
-/* With the browser's bars out, a phone on its side can be under 300px high: the call has to fit into that. */
+/* With the browser's bars out, a phone on its side can be under 300px high: the text has to fit into that. */
 @media (min-width: 641px) and (max-width: 1279px) and (max-height: 350px) {
   .side {
     top: 0.75rem;

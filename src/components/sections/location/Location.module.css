@@ -50,7 +50,7 @@
   width: min(24.5rem, 34vw);
   padding: clamp(1.5rem, 2vw, 2.1rem);
   border-radius: var(--round);
-  background: rgb(31 34 41 / 0.96);
+  background: rgb(255 255 255 / 0.96);
   box-shadow: var(--rim), 0 0 0 1px var(--hair), var(--lift-high);
   transform: translateY(-50%);
 }
@@ -88,7 +88,7 @@
   width: 2.25rem;
   padding: 0.42rem;
   border-radius: 0.7rem;
-  background: var(--yellow);
+  background: var(--ink);
 }
 
 .across svg,
@@ -195,8 +195,8 @@
   position: absolute;
   padding: 0.38rem 0.75rem 0.42rem;
   border-radius: 99rem;
-  background: rgb(24 26 32 / 0.94);
-  box-shadow: 0 0 0 1px var(--hair-strong), 0 6px 16px -8px rgb(0 0 0 / 0.7);
+  background: rgb(255 255 255 / 0.94);
+  box-shadow: 0 0 0 1px var(--hair-strong), 0 6px 16px -8px rgb(24 30 40 / 0.19);
   color: var(--ink);
   font-size: clamp(0.8125rem, 0.95vw, 1rem);
   font-weight: 700;
@@ -234,7 +234,7 @@
   width: 2rem;
   height: 2rem;
   border-radius: 0.6rem;
-  background: var(--yellow);
+  background: var(--ink);
   box-shadow: 0 0 0 2px var(--ground-deep);
 }
 
@@ -277,7 +277,7 @@
   fill: #0d0f13;
   stroke: var(--ink);
   stroke-width: 2.2;
-  filter: drop-shadow(0 8px 12px rgb(0 0 0 / 0.6));
+  filter: drop-shadow(0 8px 12px rgb(24 30 40 / 0.25));
 }
 
 .marker > svg:last-child {
@@ -285,6 +285,7 @@
   top: 0.55rem;
   left: 0.75rem;
   width: 2.25rem;
+  filter: grayscale(1) brightness(1.5);
 }
 
 .pulse,
@@ -298,13 +299,13 @@
   left: -0.45rem;
   width: 0.9rem;
   height: 0.9rem;
-  background: var(--yellow);
+  background: var(--ink);
   box-shadow: 0 0 0 3px var(--ground-deep);
 }
 
 .pulse::before {
   inset: -2.4rem;
-  background: rgb(108 200 242 / 0.4);
+  background: rgb(39 41 45 / 0.24);
   opacity: 0;
   content: "";
 }
@@ -329,7 +330,7 @@
 }
 
 .sign span {
-  color: #4a505b;
+  color: #d5d9de;
   font-size: 0.8125rem;
 }
 
@@ -357,7 +358,7 @@
   gap: 0.25rem;
   padding: 0.3rem;
   border-radius: 99rem;
-  background: rgb(31 34 41 / 0.96);
+  background: rgb(255 255 255 / 0.96);
   box-shadow: var(--rim), 0 0 0 1px var(--hair), var(--lift);
   transform: translateX(-50%);
 }
@@ -383,7 +384,7 @@
   }
 
   .ways li:first-child a:hover {
-    background: #d5dae3;
+    background: #3d4249;
     box-shadow: none;
   }
 
@@ -459,7 +460,7 @@
   }
 
   .ways li:first-child a:active {
-    background: #d5dae3;
+    background: #3d4249;
   }
 
   /* A line of text is no target for a thumb: the link reaches 44px without moving the words. */

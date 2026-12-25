@@ -13,27 +13,27 @@ const TILE = 420;
 const OWN = "Bd. Tudor Vladimirescu";
 const AREAS = new Set<string>(["green", "pitch", "campus", "water", "low", "tall", "shop"]);
 
-/** The city at night, in the slate of the page: water and the shop's own boulevard are the only colours. */
+/** White streets with silver relief and a graphite route to the shop. */
 const paint = {
-  ground: "#181a20",
-  green: "#1c2625",
-  pitch: "#20302d",
-  campus: "rgb(108 200 242 / 0.05)",
-  water: "#17323f",
-  edge: "#14161b",
-  road: "#363b46",
-  rail: "#3b414c",
-  tram: "#0c3f56",
-  low: "#252932",
-  tall: "#2f343f",
-  shade: "rgb(0 0 0 / 0.3)",
-  line: "rgb(222 230 244 / 0.1)",
-  blue: "#2a9fd0",
-  yellow: "#fdf100",
-  outline: "#0d0f13",
-  halo: "rgb(20 22 27 / 0.92)",
-  big: "#dfe4ec",
-  small: "#a6aebb",
+  ground: "#f7f8f9",
+  green: "#e7eaec",
+  pitch: "#dce0e3",
+  campus: "rgb(100 110 123 / 0.06)",
+  water: "#c5cdd4",
+  edge: "#d1d6db",
+  road: "#ffffff",
+  rail: "#a7adb3",
+  tram: "#9da5ae",
+  low: "#e0e3e7",
+  tall: "#cdd2d7",
+  shade: "rgb(20 23 30 / 0.12)",
+  line: "rgb(60 65 70 / 0.12)",
+  boulevard: "#727980",
+  route: "#272b30",
+  outline: "#ffffff",
+  halo: "rgb(255 255 255 / 0.94)",
+  big: "#33383d",
+  small: "#5c636b",
 };
 
 /** Metres across, and never thinner than this many pixels. */
@@ -130,7 +130,7 @@ export function drawCity(pen: CanvasRenderingContext2D, { city, names }: City, v
   for (const [layer, metres, pixels] of roads) if (layer !== "path") stroke(layer, paint.edge, metres + 2.4 / scale, pixels + 2);
   stroke("rail", paint.rail, 1.6, 1);
   for (const [layer, metres, pixels] of roads) stroke(layer, layer === "path" ? paint.edge : paint.road, metres, pixels);
-  stroke("boulevard", paint.blue, 9.5, 4.5);
+  stroke("boulevard", paint.boulevard, 9.5, 4.5);
   if (scale > 0.85) {
     // Two rails at street level, one line from further up.
     pen.globalAlpha = ramp(scale, 0.85, 1.4);
@@ -155,7 +155,7 @@ export function drawCity(pen: CanvasRenderingContext2D, { city, names }: City, v
     stroke("tall", paint.line, 0, 0.8);
     pen.globalAlpha = 1;
   }
-  fill("shop", paint.yellow);
+  fill("shop", paint.route);
   stroke("shop", paint.outline, 0, 2);
 
   if (!written) return;
@@ -179,10 +179,10 @@ export function drawCity(pen: CanvasRenderingContext2D, { city, names }: City, v
     used.push(box);
     pen.translate(px, py);
     pen.rotate(turn);
-    // The shop's own boulevard is lit, so its name is written on it in the dark.
+    // White lettering along the graphite boulevard.
     const own = text === OWN;
     pen.lineWidth = 4;
-    pen.strokeStyle = own ? paint.blue : paint.halo;
+    pen.strokeStyle = own ? paint.boulevard : paint.halo;
     pen.strokeText(text, 0, 0.5);
     pen.fillStyle = own ? paint.outline : big ? paint.big : paint.small;
     pen.fillText(text, 0, 0.5);

@@ -26,7 +26,7 @@ const PRESS = { reach: 7, time: 600 };
  * it is looked up there and chooses the same service as the button beside it, which is what the keyboard and
  * screen readers use.
  *
- * It is a set of photographs of a model, not the model: see partner/Turntable.tsx. Only the hero runs in 3D.
+ * It is a set of photographs of a model, not the model: see partner/Turntable.tsx. The hero uses a separate offline render.
  */
 export function Partner() {
   const track = useRef<HTMLElement>(null);
@@ -46,19 +46,17 @@ export function Partner() {
   useEffect(() => {
     const still = matchMedia("(prefers-reduced-motion: reduce)");
     let screen = 1;
-    let run = 1;
     return createScrub(
       track.current!,
       (px) => {
         stand.current.still = still.matches;
-        stand.current.come = span(px, screen * -0.62, run * 0.94);
+        stand.current.come = span(px, screen * -0.9, -screen * 0.2);
         wake.ask();
       },
       {
         measure: () => {
           const pin = track.current!.firstElementChild as HTMLElement;
           screen = Math.min(innerHeight, pin.offsetHeight);
-          run = Math.max(1, track.current!.offsetHeight - pin.offsetHeight);
         },
       },
     ).destroy;
@@ -75,6 +73,12 @@ export function Partner() {
     // Whatever is chosen is meant to be seen, however the terminal was turned.
     stand.current.home += 1;
     setAt(index);
+    // Reveal the details only when they would otherwise be below the fold.
+    const panel = track.current!.querySelector<HTMLElement>("#optiune-startpay")!;
+    const bottom = panel.getBoundingClientRect().bottom;
+    const available = stage.current!.getBoundingClientRect().top;
+    const delta = Math.min(bottom - innerHeight + 20, available - 12);
+    if (delta > 1) window.scrollBy({ top: delta, behavior: stand.current.still ? "instant" : "smooth" });
     wake.ask();
   };
   const onPress = (event: PointerEvent) => {

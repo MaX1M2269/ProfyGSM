@@ -31,8 +31,7 @@
   font-size: var(--lead);
 }
 
-.counter,
-.scale {
+.counter {
   display: none;
 }
 
@@ -94,17 +93,6 @@
 .picture > div {
   position: absolute;
   inset: 0;
-}
-
-/* The photographs are bright and the page is dark: a fine edge of light, and a little shade at the foot, set them into it. */
-.picture::after {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: linear-gradient(0deg, rgb(18 20 25 / 0.42), transparent 34%);
-  box-shadow: inset 0 0 0 1px rgb(222 230 244 / 0.12);
-  content: "";
-  pointer-events: none;
 }
 
 .picture img {
@@ -233,7 +221,7 @@
   .pin {
     position: sticky;
     top: 0;
-    grid-template-rows: auto minmax(0, 1fr) var(--words) auto;
+    grid-template-rows: auto minmax(0, 1fr) var(--words);
     grid-template-columns: minmax(0, 1fr) calc(var(--frame) * 0.8);
     gap: 0 var(--between);
     width: min(100% - 2 * var(--margin), 96rem);
@@ -262,7 +250,7 @@
     position: relative;
     display: block;
     grid-area: 2 / 1;
-    align-self: end;
+    align-self: center;
     height: 0.84em;
     margin-left: -0.035em;
     overflow: visible clip;
@@ -382,85 +370,6 @@
   }
 
   /* The scale: a line for every year, and the five that count by name. */
-  .scale {
-    position: relative;
-    display: block;
-    grid-area: 4 / 1 / 5 / 3;
-    height: 4.6rem;
-    margin: clamp(1.25rem, 4svh, 2.75rem) 1.4rem 0;
-  }
-
-  .line {
-    position: absolute;
-    top: 0.75rem;
-    right: 0;
-    left: 0;
-    height: 2px;
-    background: var(--hair);
-  }
-
-  .past {
-    background: var(--ink);
-    transform: scaleX(0);
-    transform-origin: 0 50%;
-  }
-
-  .ticks li {
-    position: absolute;
-    top: 0.75rem;
-    width: 1px;
-    height: 0.6rem;
-    background: var(--hair-strong);
-  }
-
-  /* As wide as the scale, so moving it by its own width moves it along the whole of it. */
-  .mark {
-    position: absolute;
-    z-index: 1;
-    top: calc(0.75rem + 1px);
-    left: 0;
-    width: 100%;
-    height: 0;
-    pointer-events: none;
-  }
-
-  .mark i {
-    position: absolute;
-    top: -0.625rem;
-    left: -0.625rem;
-    width: 1.25rem;
-    height: 1.25rem;
-    border: 0.3rem solid var(--ground);
-    border-radius: 50%;
-    background: var(--yellow);
-  }
-
-  .stops li {
-    position: absolute;
-    top: 0;
-    transform: translateX(-50%);
-  }
-
-  .stops button {
-    display: grid;
-    align-items: end;
-    min-width: 2.75rem;
-    height: 3.6rem;
-    padding: 0 0.4rem 0.15rem;
-    color: var(--ink-soft);
-    font-size: var(--body);
-    font-weight: 500;
-    text-align: center;
-  }
-
-  .stops button[aria-current="step"] {
-    color: var(--ink);
-    font-weight: 700;
-  }
-
-  .stops button:hover {
-    color: var(--ink);
-  }
 }
 
 /* Below a desktop "2000", the widest of the years, needs a little less than a fifth of the screen to a figure. */
