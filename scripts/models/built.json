@@ -1,26 +1,25 @@
 {
-  "smartphone": {
-    "source": "raw_GSM/smartphone.glb",
-    "sourceSha256": "4f8fa8ec68b0706038fdfe455c4e9e3bb294ba402fe6922986a12f283891a816",
-    "recipe": "0d9c7aa74cb3",
-    "sha256": "5ba99ec63cbed57f48377601a0caa09c22bf41249ecb31de853d6180e8d2d286",
-    "frameSha256": "eee4ca053586b0885176e4793afff51f906b5a5a49d9e7cc75291b64e9f9ccde"
-  },
-  "payment-terminal": {
-    "source": "raw_GSM/payment-terminal.glb",
-    "sourceSha256": "28d314b160b004db8670c1cbc0a9677555d180189fd73f10f68ac8aed18b6d59",
-    "recipe": "2171eb9c1704",
-    "sha256": "06da82fe3dac50b5c581aafc75ab98b92a1347f04c4a18df1d361bc803633f19"
-  },
   "case": {
     "source": "raw_GSM/smartphone.glb",
     "sourceSha256": "4f8fa8ec68b0706038fdfe455c4e9e3bb294ba402fe6922986a12f283891a816",
-    "recipe": "78501ed810bd",
-    "sha256": "1dd59d81eb599465c6d784f6584455b577993d5d3f9262c6c947daee237ccea0"
+    "recipe": "723ead578ce8",
+    "sha256": "7798c90d865113bb95911b8c3e5fddf81735b0fe8937be13804ed28cd05cb6aa"
   },
-  "hero": {
-    "frameSha256": "eee4ca053586b0885176e4793afff51f906b5a5a49d9e7cc75291b64e9f9ccde",
-    "drawing": "4984b18ccba6859b321d3795a9ed17043e9c725b1d4d7ff1dc32ef59b1605ad2",
-    "die": "f935ffdfb90d836bc4fd5a9419fabda8d693b321e2739e38f2d0b3cf0494b7a8"
+  "internals": {
+    "source": "raw_GSM/smartphone.glb",
+    "sourceSha256": "4f8fa8ec68b0706038fdfe455c4e9e3bb294ba402fe6922986a12f283891a816",
+    "recipe": "527a3d677c08",
+    "sha256": "27a1c44c2bc0091dc1bb3a28718caa2dc9e4db13114e34d8ca8f05724f4d7026",
+    "pictures": {
+      "hero": "48197db7eb536bd610e845f5d3bbcff5e5846ac0338453819794d0e605aae8bd",
+      "exploded": "1c2976807a84d9a7e3c0a27a8e7d6f491664a1ddf44a29de9db382c06f52d564"
+    }
+  },
+  "startpay": {
+    "source": "raw_GSM/payment-terminal.glb",
+    "sourceSha256": "28d314b160b004db8670c1cbc0a9677555d180189fd73f10f68ac8aed18b6d59",
+    "recipe": "c7209493016d-6e47fba1",
+    "pictures": "be958b9b5820f303a66002e67d609f106239bfe73f0b54dd40232c5fe812e0db",
+    "places": "2bdcc087628cc0e862578ff9f53bd80c5bc809345f7b175b010cffafc0c40747"
   }
 }

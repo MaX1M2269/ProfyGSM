@@ -10,7 +10,7 @@ import styles from "./PhoneNumber.module.css";
  * the colour shifts while they move apart and settles as they meet.
  *
  * They sit over the digits with `mix-blend-mode: darken`, which keeps the darker of
- * the two colours per channel. Every colour in the lights is lighter than the navy
+ * the two colours per channel. Every colour in the lights is lighter than the slate
  * behind, so the page cannot change at all: only the pale digits can.
  * The element is measured once on entry; after that only `transform` changes.
  */

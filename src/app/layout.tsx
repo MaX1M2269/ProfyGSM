@@ -35,7 +35,7 @@ export const metadata: Metadata = {
     "Reparăm telefoane, tablete, laptopuri, PC-uri și console în Iași. Decodări, software, accesorii și plăți la terminal, pe Bulevardul Tudor Vladimirescu 95.",
 };
 
-export const viewport: Viewport = { themeColor: "#f3f6f9", viewportFit: "cover" };
+export const viewport: Viewport = { themeColor: "#181a20", viewportFit: "cover" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   // The intro script sets data-intro on this element before React loads.

@@ -52,16 +52,189 @@
   outline-offset: -6px;
 }
 
-/* Up close it is taller than the stage, so it leaves softly at the foot of it. */
-.canvas {
+/* The studio light behind the terminal */
+.stage::before {
   position: absolute;
-  inset: 0;
-  opacity: 0;
-  mask-image: linear-gradient(#000 84%, transparent 96%);
+  inset: -12% -60% -4%;
+  background: var(--grain), radial-gradient(closest-side, rgb(84 92 108 / 0.55), rgb(60 67 79 / 0.3) 42%, transparent);
+  content: "";
+  pointer-events: none;
 }
 
-.canvas[data-ready="true"] {
-  opacity: 1;
+/* Up close it is taller than the stage, so it leaves softly at the foot of it. */
+.table {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+@media (min-width: 1280px) {
+  .table {
+    inset-inline: -40%;
+    mask-image: linear-gradient(#000 84%, transparent 97%);
+  }
+}
+
+/* Exactly the shape of the camera's view, in its own units. Turntable.tsx fits all of it at once, so nothing in it can shift. */
+.view {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translate3d(-50%, 0, 0) scale(0.5);
+  transform-origin: 50% 0;
+}
+
+.view canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  visibility: hidden;
+}
+
+.face,
+.face img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* ---- The live display: one flat sheet with the lit sign and the screen, bent onto the picture by a matrix */
+.sheet {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  grid-template-rows: 62px 318px;
+  gap: 20px;
+  color: #0f1a28;
+  transform-origin: 0 0;
+  visibility: hidden;
+  backface-visibility: hidden;
+}
+
+/* The room in the glass, which moves as the terminal turns */
+.sheet::after {
+  position: absolute;
+  inset: 82px 0 0;
+  border-radius: 7px;
+  background: linear-gradient(115deg, transparent 20%, rgb(255 255 255 / 0.09) 42%, transparent 46%) var(--glare, 0%) 0 / 160% 100%;
+  box-shadow: inset 0 0 8px rgb(0 0 0 / 0.5);
+  content: "";
+  pointer-events: none;
+}
+
+.sign {
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  background: #06080c;
+  color: #fff;
+  font-size: 28px;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  line-height: 1;
+  text-shadow: 0 0 10px rgb(255 255 255 / 0.35);
+}
+
+.screen {
+  display: grid;
+  grid-template-rows: 40px 34px 1fr 54px;
+  overflow: clip;
+  border-radius: 7px;
+  background: #edf1f6;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 15px;
+  border-bottom: 2.5px solid #ff7900;
+  background: var(--start-ink);
+  color: #fff;
+  font-size: 15px;
+}
+
+.head svg {
+  width: 112px;
+}
+
+.screen > p {
+  align-self: end;
+  padding: 0 15px;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.034em;
+  line-height: 1;
+}
+
+.screen ul {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  padding: 9px 15px 10px;
+}
+
+.screen li {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 8px 9px 9px;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 3px 9px rgb(15 26 40 / 0.17);
+  font-size: 18.5px;
+  font-weight: 700;
+  letter-spacing: -0.042em;
+  line-height: 1;
+}
+
+.screen li svg {
+  width: 27px;
+  height: 27px;
+  padding: 4.5px;
+  border-radius: 7px;
+  background: var(--start-ink);
+  fill: none;
+  stroke: #fff;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}
+
+.screen li[data-chosen="true"] {
+  box-shadow: inset 0 0 0 3px #ff7900, 0 3px 9px rgb(15 26 40 / 0.17);
+}
+
+.screen li[data-chosen="true"] svg {
+  background: #ff7900;
+  stroke: var(--start-ink);
+}
+
+/* Pointed at, or in the hand of the keyboard on the button beside it */
+.screen li[data-marked] {
+  background: #fff3e6;
+  box-shadow: inset 0 0 0 2px #ff7900, 0 3px 9px rgb(15 26 40 / 0.17);
+}
+
+.covers {
+  display: grid;
+  align-content: center;
+  padding: 0 15px;
+  background: var(--start-ink);
+  color: #fff;
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.024em;
+  line-height: 1.16;
+  white-space: nowrap;
+}
+
+.covers b {
+  color: #ef7814;
+  font-size: 15.5px;
 }
 
 .guide {
@@ -87,7 +260,7 @@
   min-height: clamp(3.35rem, 7.3svh, 5rem);
   padding: 0.65rem 0.5rem;
   box-shadow: inset 0 -1px var(--hair);
-  color: var(--navy-soft);
+  color: var(--ink-soft);
   font-size: var(--lead);
   font-weight: 550;
   letter-spacing: -0.02em;
@@ -110,8 +283,8 @@
 
 .index button[aria-pressed="true"],
 .index button:focus-visible {
-  box-shadow: inset 0 -2px var(--navy);
-  color: var(--navy);
+  box-shadow: inset 0 -2px var(--ink);
+  color: var(--ink);
 }
 
 .index button[aria-pressed="true"] {
@@ -119,7 +292,7 @@
 }
 
 .index button[aria-pressed="true"] svg {
-  color: #d65a00;
+  color: #ff8a1f;
 }
 
 /* ---- What there is to know about the chosen one */
@@ -157,12 +330,12 @@
 .when {
   display: grid;
   gap: 0.75rem;
-  color: var(--navy-soft);
+  color: var(--ink-soft);
   font-size: var(--small);
 }
 
 .when p {
-  color: var(--navy);
+  color: var(--ink);
 }
 
 .when i {
@@ -171,11 +344,11 @@
   height: 0.6rem;
   margin-right: 0.35rem;
   border-radius: 50%;
-  background: #9aa1bd;
+  background: #6e7683;
 }
 
 .when p[data-open] i {
-  background: #1f9d5c;
+  background: #2fe08f;
 }
 
 /* The mark of today stands to the left of the row in the footer; here the text is flush, so bold says it alone. */
@@ -185,16 +358,12 @@
 
 @media (hover: hover) {
   .index button:hover {
-    box-shadow: inset 0 -2px var(--navy);
-    color: var(--navy);
+    box-shadow: inset 0 -2px var(--ink);
+    color: var(--ink);
   }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .canvas {
-    transition: opacity 420ms linear;
-  }
-
   .index button {
     transition:
       color 180ms linear,
@@ -208,11 +377,6 @@
     grid-template-columns: minmax(0, 1fr) 38% minmax(0, 1fr);
   }
 
-  /* Only its shadow on the floor reaches the edges, and runs out there. */
-  .canvas {
-    mask-image: linear-gradient(#000 94%, transparent), linear-gradient(90deg, transparent, #000 9% 91%, transparent);
-    mask-composite: intersect;
-  }
 }
 
 /* ---- Not held where there is no room for three columns */
@@ -282,9 +446,9 @@
     min-height: 5.25rem;
     padding: 0.7rem 0.7rem 0.65rem;
     border-radius: 1rem;
-    background: var(--white);
+    background: var(--surface);
     box-shadow: inset 0 0 0 1px var(--hair);
-    color: var(--navy);
+    color: var(--ink);
     font-size: clamp(0.8125rem, 3.65vw, 0.9375rem);
     font-weight: 600;
     line-height: 1.15;
@@ -292,7 +456,7 @@
 
   .index button[aria-pressed="true"],
   .index button:focus-visible {
-    box-shadow: inset 0 0 0 2px var(--navy);
+    box-shadow: inset 0 0 0 2px var(--ink);
   }
 
   .index svg {
@@ -306,8 +470,8 @@
     margin: 0;
     padding: 1.15rem 1.25rem 1.25rem;
     border-radius: 1.25rem;
-    background: var(--white);
-    box-shadow: 0 0 0 1px var(--hair), var(--lift);
+    background: var(--surface);
+    box-shadow: var(--rim), 0 0 0 1px var(--hair), var(--lift);
   }
 
   .about h3 {
@@ -326,7 +490,7 @@
 
   .about li:not(:last-child)::after {
     margin-inline: 0.4em;
-    color: var(--navy-soft);
+    color: var(--ink-soft);
     content: "·";
   }
 
@@ -350,8 +514,7 @@
     width: min(100% - var(--margin) * 2, 50rem);
   }
 
-  .stage,
-  .kiosk {
+  .stage {
     grid-area: 2 / 1 / 4 / 2;
     height: 42rem;
   }
@@ -395,8 +558,7 @@
     max-width: none;
   }
 
-  .stage,
-  .kiosk {
+  .stage {
     grid-area: 2 / 2;
     height: 30rem;
   }
@@ -442,244 +604,6 @@
 
 @media (hover: none) {
   .index button:active {
-    background: #e8edf5;
-  }
-}
-
-/* ---- The flat terminal in the place of a late 3D one, until that one has come */
-.standIn {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  overflow: clip;
-}
-
-.standIn .kiosk {
-  grid-area: 1 / 1;
-  align-self: center;
-  height: auto;
-  margin: 0 auto;
-}
-
-.standIn[data-gone="true"] {
-  visibility: hidden;
-  opacity: 0;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .standIn {
-    transition:
-      opacity 420ms linear,
-      visibility 0s linear 420ms;
-  }
-}
-
-/*
- * ---- Without WebGL: the same terminal, flat: an upright cabinet in StartPay's orange with a dark sign,
- * a large display and a panel for cash, card and receipt
- */
-.partner[data-flat="true"] {
-  height: auto;
-  scroll-margin-top: 0;
-}
-
-.partner[data-flat="true"] .pin {
-  position: relative;
-  grid-template-rows: auto auto;
-  height: auto;
-  min-height: 0;
-  padding-block: var(--section);
-}
-
-.kiosk {
-  --orange: #ff7900;
-  --start-ink: #0f1a28;
-  grid-area: 2 / 2;
-  display: grid;
-  gap: 0.9rem;
-  align-self: center;
-  width: min(100%, 30rem);
-  margin: 2rem auto 0;
-  padding: 1rem;
-  border-radius: 1.5rem 1.5rem 0.5rem 0.5rem;
-  background: linear-gradient(180deg, #ff9438, #f56f0a 12%, #f56f0a 78%, #c95200);
-  box-shadow: var(--lift-high);
-}
-
-.sign {
-  padding: 0.6rem;
-  border-radius: 0.7rem;
-  background: #0a0d12;
-  color: var(--white);
-  font-weight: 700;
-  text-align: center;
-}
-
-.screen {
-  overflow: clip;
-  border: 0.4rem solid #07080c;
-  border-radius: 0.9rem;
-  background: #edf1f6;
-  color: var(--start-ink);
-}
-
-.bar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 0.7rem 0.9rem;
-  background: var(--start-ink);
-  box-shadow: inset 0 -3px var(--orange);
-  color: var(--white);
-  font-size: var(--small);
-}
-
-.bar svg {
-  width: 6.5rem;
-  fill: currentcolor;
-}
-
-.bar svg path + path {
-  fill: #ef7814;
-}
-
-.screen > p {
-  padding: 0.9rem 0.9rem 0;
-  font-weight: 700;
-}
-
-.screen ul {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0.5rem;
-  padding: 0.7rem 0.9rem 0.9rem;
-}
-
-.screen li {
-  display: grid;
-  gap: 0.6rem;
-  align-content: space-between;
-  min-height: 5.5rem;
-  padding: 0.6rem;
-  border-radius: 0.7rem;
-  background: var(--white);
-  font-size: 0.8125rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
-}
-
-.screen li[data-chosen="true"] {
-  box-shadow: inset 0 0 0 2.5px var(--orange);
-}
-
-.screen li svg {
-  width: 1.9rem;
-  padding: 0.3rem;
-  border-radius: 0.5rem;
-  background: var(--start-ink);
-  fill: none;
-  stroke: var(--white);
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 1.6;
-}
-
-.covers {
-  padding: 0.8rem 0.9rem;
-  background: var(--start-ink);
-  color: var(--white);
-  font-size: var(--small);
-  font-weight: 600;
-}
-
-.deck {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0.6rem;
-}
-
-.deck div {
-  display: grid;
-  gap: 0.4rem;
-  padding: 0.7rem;
-  border-radius: 0.7rem;
-  background: #11131a;
-  color: rgb(255 255 255 / 0.78);
-  font-size: 0.75rem;
-  text-align: center;
-}
-
-.deck i {
-  height: 0.35rem;
-  border-radius: 1rem;
-  background: #35d08a;
-}
-
-@media (max-width: 899px), (max-height: 623px) and (max-width: 1279px) {
-  .partner[data-flat="true"] .pin {
-    grid-template-rows: auto auto auto auto;
-  }
-
-  .kiosk {
-    grid-area: 4 / 1;
-    align-content: start;
-    height: auto;
-    margin-top: 0.5rem;
-  }
-
-  .screen li {
-    min-height: 5rem;
-  }
-}
-
-@media (min-width: 641px) and (max-width: 899px) and (min-height: 624px) {
-  .partner[data-flat="true"] .pin {
-    grid-template-rows: auto 1fr 1.15fr;
-  }
-
-  .kiosk {
-    grid-area: 2 / 1 / 4 / 2;
-    align-self: center;
-  }
-}
-
-@media (min-width: 641px) and (max-width: 1279px) and (max-height: 623px) {
-  .partner[data-flat="true"] .pin {
-    grid-template-rows: auto auto;
-    grid-template-columns: minmax(0, 1fr) 17rem minmax(0, 1fr);
-  }
-
-  .kiosk {
-    grid-area: 2 / 2;
-    align-self: start;
-    margin-top: 1rem;
-  }
-}
-
-@media (max-width: 1279px) {
-  .kiosk {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .deck {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.4rem;
-  }
-
-  .deck div {
-    padding: 0.6rem 0.4rem;
-  }
-}
-
-/* In a narrow column the keys stand two by two. */
-@media (min-width: 641px) and (max-width: 1279px) {
-  .screen ul {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  .screen li {
-    min-height: 4.5rem;
+    background: var(--surface-high);
   }
 }

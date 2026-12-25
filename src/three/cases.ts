@@ -1,16 +1,11 @@
-import { type Camera, type Group, type Material, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, type Object3D, type Scene, type WebGLRenderer } from "three";
+import { type Material, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, type Object3D, type Texture } from "three";
 import { type CaseId, cases } from "@/content/hero";
 import { smooth, span } from "@/lib/scrub";
-import { isLean } from "./budget";
-import type { Pose } from "./pose";
-import { createDisplays, fontsReady } from "./phoneScreens";
 import { release } from "./paint";
 
 /** public/models/case.glb stands on the ground with its own rim, this far under the phone's: see scripts/models/case.py. */
-const FOOT = 0.0014794;
+export const FOOT = 0.0014794;
 const MM = 0.001;
-/** How far the SIM tray comes out: enough to see the whole card in it. */
-const TRAY = 10.9 * MM;
 /** Half of the phone's width: the edge a case hinges on while it comes off. */
 const HINGE = 36 * MM;
 
@@ -18,12 +13,13 @@ type Surface = { color: string; roughness: number; metalness?: number; grain: nu
 
 /** Tuned under studio.ts on the case itself. The logo in it is the same metal every time. */
 const surfaces: Record<CaseId, Surface> = {
-  obsidian: { color: "#1b1c21", roughness: 0.52, grain: 0.24, lip: "#101115", lipRoughness: 0.28 },
-  navy: { color: "#1a1f40", roughness: 0.4, grain: 0.18, lip: "#141936", lipRoughness: 0.28 },
+  // Lighter than black on a white page would be: on slate a case is seen by the light that runs along it.
+  obsidian: { color: "#2b2d34", roughness: 0.5, grain: 0.24, lip: "#1a1b20", lipRoughness: 0.24 },
+  navy: { color: "#171c39", roughness: 0.42, grain: 0.18, lip: "#12162d", lipRoughness: 0.26 },
   // The burgundy shows through. What lies under the logo does not: its dark groove is solid.
-  smoke: { color: "#3c4049", roughness: 0.23, grain: 0.1, opacity: 0.64, lip: "#2a2d34", lipRoughness: 0.22 },
+  smoke: { color: "#555a65", roughness: 0.23, grain: 0.1, opacity: 0.64, lip: "#3a3e47", lipRoughness: 0.22 },
   // Cloth all over but for a smooth seat round the logo
-  carbon: { color: "#474d58", roughness: 0.32, metalness: 0.42, grain: 0.42, woven: true, lip: "#24272e", lipRoughness: 0.26 },
+  carbon: { color: "#59606d", roughness: 0.32, metalness: 0.42, grain: 0.42, woven: true, lip: "#2e323a", lipRoughness: 0.24 },
 };
 
 const named = (object: Object3D, name: string) => object.getObjectByName(name);
@@ -43,7 +39,7 @@ function meshOf(object: Object3D, name: string) {
  * it sits on the phone. It runs on time, not on the scroll, so it is always crisp, and a new choice
  * in the middle of it simply turns it round.
  */
-function createWardrobe(root: Object3D) {
+export function createWardrobe(root: Object3D) {
   const [shell, lip, seat] = [meshOf(root, "Shell"), meshOf(root, "Lip"), meshOf(root, "Seat")];
   const { normalMap: grain } = shell.material;
   if (grain) {
@@ -76,11 +72,18 @@ function createWardrobe(root: Object3D) {
   // Drawn in this order, so a case that fades does not swallow its own logo.
   const layers: Mesh[] = [];
   root.traverse((child) => {
-    if (!(child instanceof Mesh) || child.name.startsWith("Tray") || child.parent?.name.startsWith("Tray")) return;
+    if (!(child instanceof Mesh)) return;
     layers.push(child);
     child.renderOrder = child === shell ? 1 : child === lip ? 2 : child === seat ? 3 : /^Groove/.test(child.name) || /^Groove/.test(child.parent!.name) ? 4 : 5;
     for (const material of [child.material].flat()) material.transparent = true;
   });
+
+  const pictures = new Set<Texture>();
+  for (const layer of layers) {
+    for (const material of [layer.material].flat() as MeshStandardMaterial[]) {
+      for (const picture of [material.map, material.normalMap, material.roughnessMap]) if (picture) pictures.add(picture);
+    }
+  }
 
   const state = { seat: 0, side: -1, shown: -1, clicked: 0, speed: 0 };
   const wear = (index: number) => {
@@ -116,7 +119,9 @@ function createWardrobe(root: Object3D) {
   place(0, -1);
 
   return {
-    looks,
+    /** Everything it needs on the graphics chip, and one of each look to compile. */
+    pictures,
+    samples: () => Object.values(looks).map((look) => new Mesh(shell.geometry, look.shell)),
     /** Moves by `dt` seconds. True while there is something to see. */
     step(goal: number, loose: number, still: boolean, dt: number) {
       const before = state.seat;
@@ -165,84 +170,6 @@ function createWardrobe(root: Object3D) {
     dispose() {
       for (const look of Object.values(looks)) for (const material of [look.shell, look.lip]) if (material !== shell.material && material !== lip.material) material.dispose();
       for (const material of spare) release(material);
-    },
-  };
-}
-
-export type HeroPhone = {
-  step: (pose: Pose, dt: number) => boolean;
-  knock: () => number;
-  /** Hangs the case and the SIM tray on the phone, once their file is here. */
-  dress: (file: Object3D, gl: WebGLRenderer, camera: Camera, scene: Scene) => Promise<void>;
-  dispose: () => void;
-};
-
-const nextFrame = () => new Promise((done) => requestAnimationFrame(done));
-
-/**
- * Makes the phone play the hero's part: `phone` is what ModelViewer has fitted. Every
- * picture and every shader is handed to the graphics chip here, long before the page needs it.
- */
-export async function createHeroPhone(phone: Group, gl: WebGLRenderer): Promise<HeroPhone> {
-  await fontsReady();
-  const screen = meshOf(phone, "Screen");
-  const displays = createDisplays(screen.material, isLean());
-  for (const picture of displays.pictures) {
-    await nextFrame();
-    gl.initTexture(picture);
-  }
-  const model = phone.children[0]!;
-  let wardrobe: ReturnType<typeof createWardrobe> | null = null;
-  let tray: Object3D[] = [];
-  let gone = false;
-
-  return {
-    step(pose, dt) {
-      displays.set(pose.on, pose.open, pose.tests, pose.clock);
-      const [drawer] = tray;
-      for (const part of tray) part.visible = pose.on > 0;
-      if (drawer) drawer.position.x = -TRAY * pose.tray;
-      return wardrobe?.step(pose.wear, pose.loose, pose.still, dt) ?? false;
-    },
-    knock: () => wardrobe?.knock() ?? 0,
-    async dress(file, renderer, camera, scene) {
-      const made = createWardrobe(file);
-      const pictures = new Set<NonNullable<MeshStandardMaterial["map"]>>();
-      file.traverse((child) => {
-        if (!(child instanceof Mesh)) return;
-        for (const material of [child.material].flat() as MeshStandardMaterial[]) {
-          for (const picture of [material.map, material.normalMap, material.roughnessMap]) if (picture) pictures.add(picture);
-        }
-      });
-      // All four looks at once, on stand-ins, so the first change of case compiles nothing.
-      const shell = meshOf(file, "Shell");
-      const stands = Object.values(made.looks).map((look) => new Mesh(shell.geometry, look.shell));
-      file.add(...stands);
-      await renderer.compileAsync(file, camera, scene).catch(() => {});
-      file.remove(...stands);
-      for (const picture of pictures) {
-        await nextFrame();
-        if (gone) return;
-        renderer.initTexture(picture);
-      }
-      if (gone) return;
-      tray = ["Tray", "TraySlot"].flatMap((name) => named(file, name) ?? []);
-      const holder = model.clone(false);
-      holder.name = "Wardrobe";
-      holder.scale.copy(model.scale);
-      // The tray belongs to the phone, not to its case.
-      for (const part of tray) {
-        part.position.y -= FOOT;
-        holder.add(part);
-      }
-      holder.add(file);
-      phone.add(holder);
-      wardrobe = made;
-    },
-    dispose() {
-      gone = true;
-      displays.dispose();
-      wardrobe?.dispose();
     },
   };
 }

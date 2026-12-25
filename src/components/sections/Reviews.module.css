@@ -1,4 +1,4 @@
-/* The last light page. Its lower corners are round, and the navy one lies under it: see Contact. */
+/* Its lower corners are round, and the deeper ground of Contact lies under it. */
 .reviews {
   position: relative;
   z-index: 1;
@@ -7,8 +7,8 @@
   gap: clamp(2rem, 6vw, 8rem);
   padding: var(--section) var(--margin) calc(var(--section) * 0.9);
   border-radius: 0 0 clamp(2rem, 4vw, 4rem) clamp(2rem, 4vw, 4rem);
-  background: var(--bench);
-  box-shadow: 0 30px 60px -30px rgb(5 7 20 / 0.6);
+  background: var(--ground);
+  box-shadow: inset 0 -1px 0 var(--hair), 0 30px 60px -30px rgb(0 0 0 / 0.8);
   scroll-margin-top: calc(var(--section) * -0.4);
 }
 
@@ -35,11 +35,11 @@
 }
 
 .stars {
-  fill: var(--navy);
+  fill: var(--ink);
 }
 
 .stars [data-rest] {
-  fill: rgb(33 39 86 / 0.16);
+  fill: rgb(222 230 244 / 0.16);
 }
 
 .score .stars {
@@ -56,13 +56,13 @@
 }
 
 .score > p {
-  color: var(--navy-soft);
+  color: var(--ink-soft);
 }
 
 .score a {
   display: inline-block;
   margin-top: 0.35rem;
-  color: var(--navy);
+  color: var(--ink);
   font-weight: 600;
   text-decoration-color: var(--hair-strong);
   text-decoration-thickness: 1.5px;
@@ -98,9 +98,9 @@
   text-wrap: pretty;
 }
 
-/* A highlighter, not a box: it leaves the tops of the letters free and runs on from line to line. */
+/* A highlighter as it looks in the dark: a band of yellow light under the words, which stay as they are. */
 .voices mark {
-  background: linear-gradient(transparent 16%, #fbf04a 16% 90%, transparent 90%) 0 0 / 100% 100% no-repeat;
+  background: linear-gradient(transparent 56%, rgb(253 241 0 / 0.34) 56% 92%, transparent 92%) 0 0 / 100% 100% no-repeat;
   color: inherit;
 }
 
@@ -120,7 +120,7 @@
 
 .note {
   margin-top: clamp(3rem, 8svh, 5rem);
-  color: var(--navy-soft);
+  color: var(--ink-soft);
   font-size: var(--small);
 }
 
@@ -136,7 +136,7 @@
   }
 
   .voices ul[data-live] li:not([data-read]) {
-    color: #7d83a3;
+    color: #7f8794;
   }
 
   .voices ul[data-live] li:not([data-read]) > * {
@@ -239,6 +239,6 @@
 
 @media (hover: none) {
   .score a:active {
-    color: var(--sign);
+    color: var(--ice);
   }
 }

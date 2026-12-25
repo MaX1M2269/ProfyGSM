@@ -50,8 +50,8 @@
   width: min(24.5rem, 34vw);
   padding: clamp(1.5rem, 2vw, 2.1rem);
   border-radius: var(--round);
-  background: rgb(255 255 255 / 0.94);
-  box-shadow: 0 0 0 1px var(--hair), var(--lift-high);
+  background: rgb(31 34 41 / 0.96);
+  box-shadow: var(--rim), 0 0 0 1px var(--hair), var(--lift-high);
   transform: translateY(-50%);
 }
 
@@ -77,7 +77,7 @@
   gap: 0.7rem;
   align-items: center;
   margin-top: 0.9rem;
-  color: var(--navy);
+  color: var(--ink);
   font-weight: 600;
   letter-spacing: -0.012em;
   line-height: 1.3;
@@ -94,7 +94,7 @@
 .across svg,
 .stop svg {
   fill: none;
-  stroke: var(--navy);
+  stroke: var(--ground);
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-width: 1.8;
@@ -122,9 +122,9 @@
 }
 
 .ways li:first-child a {
-  background: var(--navy);
+  background: var(--ink);
   box-shadow: none;
-  color: var(--white);
+  color: var(--ground);
 }
 
 .near {
@@ -157,7 +157,7 @@
 
 .note {
   margin-top: 0.9rem;
-  color: var(--navy-soft);
+  color: var(--ink-soft);
   font-size: 0.8125rem;
 }
 
@@ -185,9 +185,9 @@
   left: -0.4rem;
   width: 0.8rem;
   height: 0.8rem;
-  border: 3px solid var(--navy);
+  border: 3px solid var(--ground-deep);
   border-radius: 50%;
-  background: var(--white);
+  background: var(--ink);
 }
 
 .mark > span,
@@ -195,9 +195,9 @@
   position: absolute;
   padding: 0.38rem 0.75rem 0.42rem;
   border-radius: 99rem;
-  background: rgb(255 255 255 / 0.95);
-  box-shadow: 0 0 0 1px var(--hair), 0 6px 16px -8px rgb(33 39 86 / 0.4);
-  color: var(--navy);
+  background: rgb(24 26 32 / 0.94);
+  box-shadow: 0 0 0 1px var(--hair-strong), 0 6px 16px -8px rgb(0 0 0 / 0.7);
+  color: var(--ink);
   font-size: clamp(0.8125rem, 0.95vw, 1rem);
   font-weight: 700;
   letter-spacing: -0.018em;
@@ -235,7 +235,7 @@
   height: 2rem;
   border-radius: 0.6rem;
   background: var(--yellow);
-  box-shadow: 0 0 0 2px var(--navy);
+  box-shadow: 0 0 0 2px var(--ground-deep);
 }
 
 .stop svg {
@@ -258,7 +258,7 @@
 
 .shop {
   z-index: 1;
-  color: var(--navy);
+  color: var(--ink);
   text-decoration: none;
   pointer-events: auto;
 }
@@ -273,8 +273,11 @@
 
 .marker > svg:first-child {
   width: 100%;
-  fill: var(--navy);
-  filter: drop-shadow(0 8px 10px rgb(33 39 86 / 0.34));
+  overflow: visible;
+  fill: #0d0f13;
+  stroke: var(--ink);
+  stroke-width: 2.2;
+  filter: drop-shadow(0 8px 12px rgb(0 0 0 / 0.6));
 }
 
 .marker > svg:last-child {
@@ -296,12 +299,12 @@
   width: 0.9rem;
   height: 0.9rem;
   background: var(--yellow);
-  box-shadow: 0 0 0 3px var(--navy);
+  box-shadow: 0 0 0 3px var(--ground-deep);
 }
 
 .pulse::before {
   inset: -2.4rem;
-  background: rgb(0 160 225 / 0.42);
+  background: rgb(108 200 242 / 0.4);
   opacity: 0;
   content: "";
 }
@@ -313,9 +316,9 @@
   display: grid;
   padding: 0.6rem 1rem 0.68rem;
   border-radius: 1rem;
-  background: var(--navy);
+  background: var(--ink);
   box-shadow: var(--lift-high);
-  color: var(--white);
+  color: var(--ground);
   line-height: 1.25;
   white-space: nowrap;
 }
@@ -326,7 +329,7 @@
 }
 
 .sign span {
-  color: rgb(255 255 255 / 0.78);
+  color: #4a505b;
   font-size: 0.8125rem;
 }
 
@@ -335,7 +338,7 @@
 }
 
 .shop:focus-visible .sign {
-  outline: 3px solid var(--sign);
+  outline: 3px solid var(--ice);
   outline-offset: 3px;
 }
 
@@ -354,8 +357,8 @@
   gap: 0.25rem;
   padding: 0.3rem;
   border-radius: 99rem;
-  background: var(--white);
-  box-shadow: 0 0 0 1px var(--hair), var(--lift);
+  background: rgb(31 34 41 / 0.96);
+  box-shadow: var(--rim), 0 0 0 1px var(--hair), var(--lift);
   transform: translateX(-50%);
 }
 
@@ -363,29 +366,29 @@
   min-height: 2.75rem;
   padding: 0.4rem 1.2rem;
   border-radius: 99rem;
-  color: var(--navy-soft);
+  color: var(--ink-soft);
   font-size: var(--small);
   font-weight: 600;
   letter-spacing: -0.012em;
 }
 
 .views button[aria-pressed="true"] {
-  background: var(--navy);
-  color: var(--white);
+  background: var(--ink);
+  color: var(--ground);
 }
 
 @media (hover: hover) {
   .ways a:hover {
-    box-shadow: inset 0 0 0 1.5px var(--navy);
+    box-shadow: inset 0 0 0 1.5px var(--ink);
   }
 
   .ways li:first-child a:hover {
-    background: var(--sign);
+    background: #d5dae3;
     box-shadow: none;
   }
 
   .views button:not([aria-pressed="true"]):hover {
-    color: var(--navy);
+    color: var(--ink);
   }
 }
 
@@ -452,11 +455,11 @@
 @media (hover: none) {
   .ways a:active,
   .views button:not([aria-pressed="true"]):active {
-    background: #e8edf5;
+    background: var(--surface-high);
   }
 
   .ways li:first-child a:active {
-    background: var(--sign);
+    background: #d5dae3;
   }
 
   /* A line of text is no target for a thumb: the link reaches 44px without moving the words. */

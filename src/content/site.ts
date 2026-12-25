@@ -62,4 +62,4 @@ export const closedDates: readonly string[] = [
 ];
 
 /** Places that were on the page once. Old links to them lead to what took over. */
-export const moved: Readonly<Record<string, string>> = { specializari: "decodari" };
+export const moved: Readonly<Record<string, string>> = { specializari: "placa", decodari: "placa", software: "placa" };

@@ -1,15 +1,11 @@
 import { type PaymentService, paymentServices } from "./services.ts";
 
-/** What the terminal's screen offers, on the 3D one, on its flat stand-in and to a screen reader alike. */
+/** What the terminal offers, on its own display and to a screen reader alike. */
 export const offered = paymentServices.filter((service) => service.enabled);
 
 export const terminalWords = {
   sign: "Plăți și reîncărcări",
-  kind: "Terminal de plată",
   question: "Ce vrei să plătești?",
-  notes: "BANCNOTE",
-  card: "CARD",
-  receipt: "CHITANȚĂ",
 } as const;
 
 /** Line drawings on a 24 grid. */

@@ -12,15 +12,17 @@
 
 /* No scroll-behavior here: every jump goes through lib/jump.ts. */
 html {
+  /* Scrollbars and whatever else the browser draws itself */
+  color-scheme: dark;
   text-size-adjust: 100%;
-  background: var(--bench);
+  background: var(--ground);
 }
 
 body {
   /* clip, not hidden: hidden would break sticky and scroll timelines */
   overflow-x: clip;
-  background: var(--bench);
-  color: var(--navy);
+  background: var(--ground);
+  color: var(--ink);
   font-family: var(--font-sans), system-ui, sans-serif;
   font-size: var(--body);
   line-height: 1.5;
@@ -106,7 +108,7 @@ button {
 }
 
 :focus-visible {
-  outline: 2px solid var(--sign);
+  outline: 2px solid var(--ice);
   outline-offset: 4px;
 }
 
@@ -116,8 +118,8 @@ section:focus {
 }
 
 ::selection {
-  background: var(--navy);
-  color: var(--white);
+  background: var(--ink);
+  color: var(--ground);
 }
 
 /* The one layout every section shares: a centred column on a centred axis. */
@@ -135,7 +137,7 @@ section:focus {
 
 .intro > p {
   max-width: 44ch;
-  color: var(--navy-soft);
+  color: var(--ink-soft);
   font-size: var(--lead);
   line-height: 1.5;
 }
@@ -180,8 +182,8 @@ section:focus {
   top: var(--s2);
   left: 50%;
   padding: var(--s1) var(--s2);
-  background: var(--navy);
-  color: var(--white);
+  background: var(--ink);
+  color: var(--ground);
   transform: translate(-50%, -200%);
 }
 

@@ -49,7 +49,7 @@ function Piece({ className, children }: { className?: string; children: React.Re
   );
 }
 
-/** `die` is the hero's processor, which the navy field and the coloured logo turn into on the way down. */
+/** `die` is the hero's processor, which the dark field and the coloured logo turn into on the way down. */
 export function Intro({ die }: { die: string }) {
   // Used as a CSS background here and in the hero, by this very address, so it is fetched once. Not at
   // high priority: it first shows 1.4 s into the intro, and would hold up the fonts and the phone.

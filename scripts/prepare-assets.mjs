@@ -4,7 +4,8 @@
  * One command for everything that comes from the originals, which are only ever read:
  *   photos   raw_GSM and raw_site -> src/assets/shop, listed in assets.config.mjs
  *   film     raw_GSM/*.mp4 -> public/videos and its poster, see sync-clips.mjs
- *   models   raw_GSM/*.glb -> public/models, see sync-models.mjs
+ *   models   raw_GSM/*.glb -> public/models and the hero's pictures, see sync-models.mjs
+ *   terminal raw_GSM/payment-terminal.glb -> public/images/startpay, see sync-turntable.mjs
  * Run it again after replacing any file. Finished photos are skipped; --force redoes them.
  */
 import { mkdir, readdir, rm, stat } from "node:fs/promises";
@@ -14,6 +15,7 @@ import sharp from "sharp";
 import { OUT_DIR, photos } from "./assets.config.mjs";
 import { syncClips } from "./sync-clips.mjs";
 import { syncModels } from "./sync-models.mjs";
+import { syncTurntable } from "./sync-turntable.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const at = (...p) => path.join(root, ...p);
@@ -48,4 +50,5 @@ for (const file of await readdir(at(OUT_DIR))) {
 
 await syncClips();
 await syncModels();
+await syncTurntable();
 console.log("Assets are up to date.");

@@ -16,7 +16,7 @@
 .head p,
 .call p {
   max-width: 32ch;
-  color: var(--navy-soft);
+  color: var(--ink-soft);
   font-size: var(--lead);
 }
 
@@ -54,23 +54,23 @@
   width: var(--mark);
   height: var(--mark);
   border-radius: 50%;
-  background: var(--bench);
+  background: var(--ground);
   box-shadow:
-    0 0 0 2px #9aa1bd inset,
-    0 0 0 6px var(--bench);
+    0 0 0 2px #6e7683 inset,
+    0 0 0 6px var(--ground);
   content: "";
 }
 
 .steps li[data-on="true"]::after {
   background: var(--yellow);
   box-shadow:
-    0 0 0 3px var(--navy) inset,
-    0 0 0 6px var(--bench);
+    0 0 0 3px var(--ground) inset,
+    0 0 0 6px var(--ground);
   transform: scale(1.4);
 }
 
 .steps h3 {
-  color: var(--navy-soft);
+  color: var(--ink-soft);
   font-size: clamp(1.5rem, 6.4vw, 1.875rem);
   letter-spacing: -0.02em;
   line-height: 1.15;
@@ -79,14 +79,14 @@
 .steps p {
   max-width: 36ch;
   margin-top: 0.45rem;
-  color: var(--navy-soft);
+  color: var(--ink-soft);
   font-size: var(--lead);
   line-height: 1.5;
   text-wrap: pretty;
 }
 
 .steps li[data-on="true"] :is(h3, p) {
-  color: var(--navy);
+  color: var(--ink);
 }
 
 .call {

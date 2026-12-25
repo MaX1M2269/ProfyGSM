@@ -1,7 +1,7 @@
 /*
  * 1.85s in total: the two ring halves spin in against each other and lock (0 to 0.7s), the
- * monogram and the name settle and hold, then the whole navy screen shrinks until it is the
- * processor of the phone in the hero (0.95 to 1.85s). On its way the navy cools down to bare
+ * monogram and the name settle and hold, then the whole dark screen shrinks until it is the
+ * processor of the phone in the hero (0.95 to 1.85s). On its way it warms up to bare
  * silicon and the coloured logo to its etched outline.
  *
  * The last frame is the hero's own chip: same place, same size, same picture, all measured
@@ -59,11 +59,11 @@
 }
 
 .field {
-  background: var(--navy);
+  background: var(--ground-deep);
   animation: shrink var(--open-for) linear var(--open-at) both;
 }
 
-/* Joins the navy field halfway, when both are little more than twice the chip's size. */
+/* Joins the dark field halfway, when both are little more than twice the chip's size. */
 .die {
   background: var(--die) 0 0 / 100% 100% no-repeat;
   animation:
@@ -176,7 +176,7 @@
 
 /*
  * One eased clock, sampled for both. The sizes shrink by equal ratios rather than by equal
- * steps, so the navy edge sweeps in evenly and the logo always stays inside it.
+ * steps, so its edge sweeps in evenly and the logo always stays inside it.
  */
 @keyframes shrink {
   0% {

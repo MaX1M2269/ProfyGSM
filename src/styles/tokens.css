@@ -1,21 +1,34 @@
 :root {
-  /* Sampled from raw_GSM: the uniform patch, the logo and the wall sign. */
-  --navy: #212756;
-  --bench: #f3f6f9; /* the one background, from the first pixel to the last */
-  --yellow: #fdf100; /* the logo and small active marks only; never text on light */
-  --blue: #00a0e1; /* lines, dots and fills; text on it is always --navy */
-  --sign: #0049b7;
+  /*
+   * Dark slate: the matte gunmetal of the processor in the hero (public/images/teardown/die.webp, #54555A to
+   * #7F8286), taken down to where a page can live on it. One ground from the first pixel to the last.
+   * scripts/verify.mjs works out the contrast of every pair named here.
+   */
+  --ground-deep: #121419; /* under the last section, and wells */
+  --ground: #181a20; /* the page, and the colour of a phone browser's own bars */
+  --surface: #1f2229; /* cards */
+  --surface-high: #282c34; /* what is pressed or chosen on a card */
+  --glow: #343a45; /* the middle of the studio light behind the phone and the terminal */
 
-  --navy-deep: #171b40;
-  --ink: #111622; /* the last ribbon of the story, and text on --blue there, 6.1:1 */
-  --navy-soft: #4d547f; /* secondary text on --bench, 6.8:1 */
-  --white: #ffffff;
+  --ink: #f2f4f7;
+  --ink-soft: #9aa2ae; /* 6.8:1 on --ground, 6.2:1 on --surface */
+  --ink-glass: #c9cfd8; /* small words on glass over moving pictures */
+  --steel: #a4a8af; /* the one engraved button; --etched on it */
+  --etched: #14161a;
+  --ice: #6cc8f2; /* the shop's blue, lit for a dark page: curves, links, focus */
 
-  /* Surfaces rise from the canvas by a hairline and one soft shadow, never by a colour band. */
-  --hair: rgb(33 39 86 / 0.13);
-  --hair-strong: rgb(33 39 86 / 0.26);
-  --lift: 0 1px 2px rgb(33 39 86 / 0.05), 0 18px 48px -18px rgb(33 39 86 / 0.2);
-  --lift-high: 0 2px 4px rgb(33 39 86 / 0.06), 0 34px 80px -24px rgb(33 39 86 / 0.32);
+  /* Without it so slow a gradient shows as rings: a tile of barely visible grain, made once and repeated. */
+  --grain: url("data:image/webp;base64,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");
+
+  --yellow: #fdf100; /* the logo and small active marks only */
+  --blue: #00a0e1; /* the logo's own */
+
+  /* Surfaces rise by a hairline of light and one deep shadow, never by a colour band. */
+  --hair: rgb(222 230 244 / 0.1);
+  --hair-strong: rgb(222 230 244 / 0.22);
+  --rim: inset 0 1px 0 rgb(255 255 255 / 0.07);
+  --lift: 0 1px 2px rgb(0 0 0 / 0.3), 0 18px 48px -18px rgb(0 0 0 / 0.6);
+  --lift-high: 0 2px 4px rgb(0 0 0 / 0.34), 0 34px 80px -24px rgb(0 0 0 / 0.78);
   --round: clamp(1.25rem, 1.9vw, 2rem);
 
   /* Type: Special Gothic for headings and years, Mona Sans for words, Geist Mono for small readouts. `--wide` is how far headings open up. */

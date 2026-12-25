@@ -7,11 +7,13 @@ from side to side, one sheet of black glass for the display, black mouths for no
 dark foot that spreads out under it. It carries one name only, StartPay's, in white on the door:
 src/components/brand/startpay-paths.ts, the same lines the page draws.
 
-Parts the page works with keep a name of their own: Screen, Sign, LabelCash, LabelCard and
-LabelReceipt take a picture; BillGlow, Nfc1 to Nfc3, CardGlow, ReceiptGlow and ShelfGlow are lights.
+Nothing of it is shown in 3D: it is photographed here from all round, on nothing, and the page turns the
+pictures. Its display and the lit sign over it are left dark, because the page lays its own live display on
+them: places.json says, for every picture, how a flat sheet has to be bent to lie exactly there.
 
-    --from raw_GSM/payment-terminal.glb --to public/models/payment-terminal.glb
+    --from raw_GSM/payment-terminal.glb --to a folder --angles [0, 3.75, ...] --wide 720 --high 1300
 """
+import json
 import math
 import os
 import re
@@ -49,7 +51,7 @@ RUBBER = material("Rubber", "#0C0D12", 0.8)
 VOID = material("Void", "#020204", 0.9)
 SCREEN = material("Screen", "#0E1A3A", 0.12)
 SIGN = material("Sign", "#0F1A28", 0.2)
-LABELS = {name: material(name, "#FFFFFF", 0.5) for name in ("LabelCash", "LabelCard", "LabelReceipt")}
+PRINT = material("Print", "#FFFFFF", 0.5)
 lamp = lambda name, colour, power=1.0: material(name, "#0A0D16", 0.3, glow=(colour, power))
 # As on the real ones: blue where notes go in, green where the receipt comes out.
 BILL, SHELF, CARD, PAPER = lamp("BillGlow", "#2F6BFF"), lamp("ShelfGlow", "#FFD9B0"), lamp("CardGlow", "#FFB066"), lamp("ReceiptGlow", "#35E04A")
@@ -243,8 +245,28 @@ speaker = part("Speaker", [p for ring in holes for p in ring], [tuple(range(i * 
 if speaker.data.polygons[0].normal.y > 0:
     speaker.data.flip_normals()
 
-for name, across, up in (("LabelCash", RIGHT, UPPER + 74), ("LabelReceipt", LEFT, UPPER + 74), ("LabelCard", RIGHT, LOWER + 95)):
-    front.picture(name, 170, 22, 1, (across, up), ON + 0.3, LABELS[name])
+
+
+def printed(words, across, up, tall):
+    """Letters on the door, in the font that comes with Blender: `tall` is the height of a capital."""
+    curve = bpy.data.curves.new(words, "FONT")
+    curve.body, curve.align_x, curve.align_y = words, "CENTER", "CENTER"
+    curve.size, curve.space_character, curve.extrude = tall / 0.72 * MM, 1.22, 0
+    curve.offset = 0.012 * tall * MM
+    item = bpy.data.objects.new(words, curve)
+    bpy.context.scene.collection.objects.link(item)
+    bpy.context.view_layer.update()
+    mesh = bpy.data.meshes.new_from_object(item.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    discard(item)
+    lean = math.atan2(front.up.x, front.up.y)
+    mesh.transform(Matrix.Translation(Vector(front.at(across, up, ON + 0.3)) * MM) @ Matrix.Rotation(-lean, 4, "X") @ Matrix.Rotation(math.pi / 2, 4, "X"))
+    mesh.materials.clear()
+    mesh.materials.append(PRINT)
+    bpy.context.scene.collection.objects.link(bpy.data.objects.new(f"Label {words}", mesh))
+
+
+for words, across, up in (("BANCNOTE", RIGHT, UPPER + 74), ("CHITANȚĂ", LEFT, UPPER + 74), ("CARD", RIGHT, LOWER + 95)):
+    printed(words, across, up, 9.5)
 
 # The lock
 KEY = (DOOR_WIDE / 2 - 30, DOOR_AT[1] - DOOR_TALL / 2 + 34)
@@ -308,53 +330,107 @@ join("Rear", vents)
 for item in (cash, receipt, pad, rim, nose):
     box_uv(item, 70)
 
-# ------------------------------------------------------------------ the shade things throw on each other
+# ------------------------------------------------------------------ the pictures
+
+#: Metres that a picture shows from top to bottom, and what is in its middle. The whole terminal turns in it.
+TALL_VIEW, LOOK, ANGLE = 1.70, 0.715, 24
+wide, high = int(given["wide"]), int(given["high"])
+angles = json.loads(given["angles"])
+scene = bpy.context.scene
+
+turn = bpy.data.objects.new("Turn", None)
+scene.collection.objects.link(turn)
+for item in list(bpy.data.objects):
+    if item is not turn and item.parent is None:
+        item.parent = turn
+
+# The room of the hero's phone, with two tall lights behind it: their edge is what parts it from a dark page.
+studio(sun=(-3, 6, 5))
+# Less of the room and more of its lamps: on slate the cabinet needs a light side and a dark one.
+next(node for node in bpy.data.objects["Room"].data.materials[0].node_tree.nodes if node.type == "EMISSION").inputs["Strength"].default_value = 0.2
+for name, x, power in (("RimLeft", -1, 26), ("RimRight", 1, 22)):
+    lamp = bpy.data.lights.new(name, "AREA")
+    lamp.shape, lamp.size, lamp.size_y, lamp.energy = "RECTANGLE", 0.35, 2.2, power
+    lamp.color = (0.86, 0.93, 1.0)
+    item = bpy.data.objects.new(name, lamp)
+    item.location = (x * 1.35, 1.15, 1.0)
+    item.rotation_euler = (Vector((0, 0, 0.8)) - item.location).to_track_quat("-Z", "Y").to_euler()
+    scene.collection.objects.link(item)
+
+# It stands on the page: the floor is not seen, only what falls on it.
+bpy.ops.mesh.primitive_plane_add(size=5)
+bpy.context.active_object.is_shadow_catcher = True
+
+reach = TALL_VIEW / 2 / math.tan(math.radians(ANGLE) / 2)
+camera = bpy.data.objects.new("Camera", bpy.data.cameras.new("Camera"))
+scene.collection.objects.link(camera)
+scene.camera = camera
+camera.data.sensor_fit, camera.data.angle = "VERTICAL", math.radians(ANGLE)
+rise = 0.1 * reach
+camera.location = (0, -reach, LOOK + rise)
+camera.rotation_euler = (Vector((0, 0, LOOK)) - camera.location).to_track_quat("-Z", "Y").to_euler()
+
+# Set first: where a point lies in the picture depends on its shape.
+scene.render.resolution_x, scene.render.resolution_y, scene.render.resolution_percentage = wide, high, 100
+scene.render.engine = "CYCLES"
+scene.cycles.samples, scene.cycles.use_denoising, scene.cycles.seed = int(given.get("samples", 14)), True, 95
+scene.cycles.max_bounces = 5
+for name, value in (("denoising_use_gpu", True), ("use_adaptive_sampling", True), ("adaptive_threshold", 0.03)):
+    setattr(scene.cycles, name, value)
+preferences = bpy.context.preferences.addons["cycles"].preferences
+for kind in ("METAL", "OPTIX", "CUDA"):
+    try:
+        preferences.compute_device_type = kind
+    except TypeError:
+        continue
+    preferences.get_devices()
+    for device in preferences.devices:
+        device.use = True
+    scene.cycles.device = "GPU"
+    break
+# Only the terminal turns, so everything else is handed to the graphics chip once.
+scene.render.use_persistent_data = True
+scene.render.film_transparent = True
+# A little darker than the room would have it: the brighter an orange is shown, the paler it gets.
+scene.view_settings.view_transform, scene.view_settings.exposure = "Khronos PBR Neutral", -0.55
+scene.render.image_settings.file_format, scene.render.image_settings.color_mode = "PNG", "RGBA"
+scene.render.image_settings.compression = 15
 
 
-def occlude(name, made, size, samples=48):
-    """Bakes how much of the room each place of a part can see into a picture of its own, which a viewer
-    takes off the room's light. The page then needs no shadow pass for any of it."""
-    item = bpy.data.objects[name]
-    mesh = item.data
-    layer = mesh.uv_layers.new(name="Shade")
-    mesh.uv_layers.active = layer
-    bpy.ops.object.select_all(action="DESELECT")
-    item.select_set(True)
-    bpy.context.view_layer.objects.active = item
-    bpy.ops.object.mode_set(mode="EDIT")
-    bpy.ops.mesh.select_all(action="SELECT")
-    bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0.012)
-    bpy.ops.object.mode_set(mode="OBJECT")
-    image = bpy.data.images.new(f"{name}Shade", size, size, alpha=False)
-    image.colorspace_settings.name = "Non-Color"
-    nodes, links = made.node_tree.nodes, made.node_tree.links
-    place = nodes.new("ShaderNodeUVMap")
-    place.uv_map = "Shade"
-    source = nodes.new("ShaderNodeTexImage")
-    source.image = image
-    links.new(place.outputs["UV"], source.inputs["Vector"])
-    nodes.active = source
-    scene = bpy.context.scene
-    scene.render.engine = "CYCLES"
-    scene.cycles.samples = samples
-    scene.render.bake.margin = 6
-    bpy.ops.object.bake(type="AO")
-    image.pack()
-    from io_scene_gltf2.blender.com.material_helpers import create_settings_group, get_gltf_node_name
-
-    group = nodes.new("ShaderNodeGroup")
-    group.node_tree = bpy.data.node_groups.get(get_gltf_node_name()) or create_settings_group(get_gltf_node_name())
-    links.new(source.outputs["Color"], group.inputs["Occlusion"])
-    mesh.uv_layers.active = mesh.uv_layers["UVMap"]
+def shoot(name, size=1.0):
+    scene.render.resolution_x, scene.render.resolution_y = round(wide * size), round(high * size)
+    scene.render.filepath = os.path.join(given["to"], f"{name}.png")
+    bpy.ops.render.render(write_still=True)
 
 
-world = bpy.data.worlds.new("Room")
-bpy.context.scene.world = world
-world.light_settings.distance = 0.16
-# Words are printed on the door: they throw no shade.
-for name in LABELS:
-    bpy.data.objects[name].hide_render = True
-occlude("Cabinet", COAT, 1024)
-occlude("Door", DOOR, 768)
+#: The live display covers the lit sign and the screen under it, in one sheet of 424 by 400 millimetres.
+SHEET = (424.0, 400.0)
+low = MARGIN + 18
+corners = [Vector(tilted.at(x, up, 6.7)) * MM for x, up in ((-212, low + 400), (212, low + 400), (212, low), (-212, low))]
 
-export(given["to"], quality=82)
+
+def bent():
+    """The eight numbers of the CSS matrix that lays a sheet of SHEET pixels, from its upper left corner, on the display."""
+    from bpy_extras.object_utils import world_to_camera_view
+
+    bpy.context.view_layer.update()
+    seen = [world_to_camera_view(scene, camera, turn.matrix_world @ corner) for corner in corners]
+    rows, goal = [], []
+    for (x, y), at in zip(((0, 0), (SHEET[0], 0), SHEET, (0, SHEET[1])), seen):
+        u, v = at.x * wide, (1 - at.y) * high
+        rows += [[x, y, 1, 0, 0, 0, -x * u, -y * u], [0, 0, 0, x, y, 1, -x * v, -y * v]]
+        goal += [u, v]
+    return [float(f"{value:.9g}") for value in np.linalg.solve(np.array(rows, dtype=np.float64), np.array(goal, dtype=np.float64))]
+
+
+places = []
+for i, angle in enumerate(angles):
+    turn.rotation_euler = (0, 0, math.radians(angle))
+    places.append(bent())
+    if "only" in given and i not in json.loads(given["only"]):
+        continue
+    shoot(f"{i:02d}")
+turn.rotation_euler = (0, 0, 0)
+scene.cycles.samples = int(given.get("samples", 14)) * 2
+shoot("front", 2)
+json.dump({"wide": wide, "high": high, "sheet": SHEET, "places": places}, open(os.path.join(given["to"], "places.json"), "w"))

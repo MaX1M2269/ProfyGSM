@@ -23,7 +23,7 @@
 .row li {
   position: relative;
   padding: 0.2em 0.85em;
-  color: var(--navy);
+  color: var(--ink);
   font-size: clamp(1.75rem, 3.3vw, 3.75rem);
   font-weight: 600;
   letter-spacing: -0.045em;
@@ -43,7 +43,7 @@
 }
 
 .row:nth-child(2) li {
-  color: var(--navy-soft);
+  color: var(--ink-soft);
 }
 
 @media (prefers-reduced-motion: no-preference) {

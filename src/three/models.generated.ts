@@ -3,9 +3,8 @@
 export type SyncedModel = {
   /** The hash changes with the file, so a new model is never hidden by a cached one. */
   url: string;
-  /** The original it was copied from, or rebuilt from by a script in scripts/models. */
+  /** The original it was made from, by a script in scripts/models. */
   source: string;
-  rebuilt: boolean;
   bytes: number;
   triangles: number;
   /** Width, height and depth, in the model's own units. */
@@ -17,55 +16,33 @@ export type SyncedModel = {
   sha256: string;
 };
 
-export const synced: Record<"smartphone" | "payment-terminal" | "case", SyncedModel | null> = {
-  "smartphone": {
-    "url": "/models/smartphone.glb?v=5ba99ec63c",
+export const synced: Record<"internals" | "case", SyncedModel> = {
+  internals: {
+    "url": "/models/internals.glb?v=27a1c44c2b",
     "source": "raw_GSM/smartphone.glb",
-    "rebuilt": true,
-    "bytes": 508388,
-    "triangles": 31736,
+    "bytes": 647876,
+    "triangles": 48756,
     "size": [
       0.0729,
       0.15,
-      0.0124
+      0.0125
     ],
     "needs": [
       "EXT_meshopt_compression",
-      "EXT_texture_webp"
+      "EXT_texture_webp",
+      "KHR_mesh_quantization"
     ],
     "textures": [
       "image/webp"
     ],
     "screen": true,
-    "sha256": "5ba99ec63cbed57f48377601a0caa09c22bf41249ecb31de853d6180e8d2d286"
+    "sha256": "27a1c44c2bc0091dc1bb3a28718caa2dc9e4db13114e34d8ca8f05724f4d7026"
   },
-  "payment-terminal": {
-    "url": "/models/payment-terminal.glb?v=06da82fe3d",
-    "source": "raw_GSM/payment-terminal.glb",
-    "rebuilt": true,
-    "bytes": 626676,
-    "triangles": 22606,
-    "size": [
-      0.612,
-      1.4764,
-      0.486
-    ],
-    "needs": [
-      "EXT_meshopt_compression",
-      "EXT_texture_webp"
-    ],
-    "textures": [
-      "image/webp"
-    ],
-    "screen": true,
-    "sha256": "06da82fe3dac50b5c581aafc75ab98b92a1347f04c4a18df1d361bc803633f19"
-  },
-  "case": {
-    "url": "/models/case.glb?v=1dd59d81eb",
+  case: {
+    "url": "/models/case.glb?v=7798c90d86",
     "source": "raw_GSM/smartphone.glb",
-    "rebuilt": true,
-    "bytes": 332576,
-    "triangles": 12949,
+    "bytes": 223968,
+    "triangles": 11225,
     "size": [
       0.0749,
       0.153,
@@ -73,12 +50,13 @@ export const synced: Record<"smartphone" | "payment-terminal" | "case", SyncedMo
     ],
     "needs": [
       "EXT_meshopt_compression",
-      "EXT_texture_webp"
+      "EXT_texture_webp",
+      "KHR_mesh_quantization"
     ],
     "textures": [
       "image/webp"
     ],
     "screen": false,
-    "sha256": "1dd59d81eb599465c6d784f6584455b577993d5d3f9262c6c947daee237ccea0"
+    "sha256": "7798c90d865113bb95911b8c3e5fddf81735b0fe8937be13804ed28cd05cb6aa"
   },
 };

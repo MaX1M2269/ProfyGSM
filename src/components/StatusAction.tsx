@@ -6,7 +6,7 @@ import action from "./Action.module.css";
 import styles from "./StatusAction.module.css";
 
 const label = "Verifică reparația";
-const className = `${action.action} ${action.navy}`;
+const className = `${action.action} ${action.strong}`;
 
 /**
  * Opens the repair-tracking app. While `statusAppLive` is false in content/site.ts it gives the

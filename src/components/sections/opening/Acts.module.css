@@ -13,7 +13,7 @@
   min-height: clamp(2.75rem, 5.9svh, 3.4rem);
 }
 
-/* ---- Act 1: words on both sides of the phone. The left ones read upwards, the right ones downwards */
+/* ---- The first act: words on both sides of the phone. The left ones read upwards, the right ones downwards */
 .titles {
   display: grid;
   grid-template-columns: 1fr var(--phone-width) 1fr;
@@ -66,52 +66,45 @@
   }
 }
 
-/* ---- Acts 2 to 4: the title keeps its place on the left, the words stand across from it */
+/* ---- Every act after it: a title and what the shop does, in the lower left corner, clear of the phone */
 .act {
   position: absolute;
   inset: 0;
-  display: grid;
-  grid-template-columns: 1fr var(--phone-width) 1fr;
-  align-items: center;
   visibility: hidden;
+  pointer-events: none;
 }
 
 .act[data-on="true"] {
   visibility: visible;
 }
 
-.name {
-  display: grid;
-  place-items: center;
-  height: 100%;
-  overflow: clip;
-  font-size: clamp(1.75rem, min(6.6svh, 5.4vw), 5.25rem);
-  font-weight: 600;
-  letter-spacing: -0.028em;
-  line-height: 1;
-}
-
-.name > span {
-  writing-mode: vertical-rl;
-  white-space: nowrap;
-  transform: rotate(180deg);
-}
-
-/* Read from left to right, as wide as a column in a magazine. */
 .copy {
+  position: absolute;
+  bottom: clamp(1.75rem, 6.2svh, 4.25rem);
+  left: calc(var(--margin) + 8.75rem);
   display: grid;
-  grid-column: 3;
-  gap: clamp(1.25rem, 3.2svh, 2.25rem);
-  justify-self: start;
-  width: min(100% - var(--margin), 25rem);
-  margin-left: clamp(1.5rem, 4.4vw, 5.5rem);
+  gap: clamp(0.9rem, 2.2svh, 1.4rem);
+  width: min(31rem, 34vw);
+}
+
+.act[data-on="true"] .copy {
+  pointer-events: auto;
+}
+
+.copy h2 {
+  max-width: 12ch;
+  font-size: clamp(2.25rem, min(4.1vw, 7.4svh), 4.5rem);
+  font-weight: 560;
+  letter-spacing: -0.034em;
+  line-height: 1.01;
 }
 
 .copy > p {
-  font-size: clamp(1.1875rem, min(1.72vw, 3svh), 1.75rem);
-  font-weight: 500;
-  letter-spacing: -0.026em;
-  line-height: 1.36;
+  max-width: 27.5rem;
+  color: #b9c0ca;
+  font-size: clamp(1rem, min(1.18vw, 2.1svh), 1.25rem);
+  letter-spacing: -0.012em;
+  line-height: 1.5;
   text-wrap: pretty;
 }
 
@@ -135,7 +128,7 @@
   min-height: 2.75rem;
   padding: 0.35rem 1rem 0.35rem 0.5rem;
   border-radius: 99rem;
-  color: var(--navy-soft);
+  color: var(--ink-soft);
   font-size: var(--small);
   font-weight: 600;
   letter-spacing: -0.012em;
@@ -143,9 +136,9 @@
 }
 
 .cases button[aria-pressed="true"] {
-  background: var(--white);
-  box-shadow: 0 0 0 1.5px var(--navy);
-  color: var(--navy);
+  background: var(--surface-high);
+  box-shadow: 0 0 0 1.5px var(--ink);
+  color: var(--ink);
 }
 
 /* A chip of the material, with the same light on it as the case has. */
@@ -154,7 +147,7 @@
   width: 1.75rem;
   height: 1.75rem;
   border-radius: 50%;
-  background: linear-gradient(140deg, #3b3d45, #17181c 62%);
+  background: linear-gradient(140deg, #565962, #24262c 62%);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
 }
 
@@ -163,17 +156,17 @@
 }
 
 .cases [data-case="smoke"] i {
-  background: linear-gradient(140deg, #9a9098, #564852 62%);
+  background: linear-gradient(140deg, #a59ba3, #5c4b55 62%);
 }
 
 .cases [data-case="carbon"] i {
   background:
     repeating-linear-gradient(45deg, rgb(255 255 255 / 0.13) 0 1.5px, transparent 1.5px 4px),
-    linear-gradient(140deg, #565d6a, #23272f 62%);
+    linear-gradient(140deg, #6d7584, #2d323c 62%);
 }
 
 .cases p {
-  color: var(--navy-soft);
+  color: var(--ink-soft);
   font-size: 0.875rem;
 }
 
@@ -184,81 +177,98 @@
 @media (hover: hover) {
   .cases button:not([aria-pressed="true"]):hover {
     box-shadow: 0 0 0 1px var(--hair-strong);
-    color: var(--navy);
+    color: var(--ink);
   }
 }
 
-/* ---- Where in the hero the page is, and a way to each act. */
-.rail {
+/* ---- Where in the phone the page is: 01 to 04, and the phone whole again. The one that is on fills as the page moves. */
+.marks {
   position: absolute;
-  bottom: clamp(0.5rem, 1.7svh, 1.25rem);
-  left: 50%;
-  display: flex;
-  gap: 0.75rem;
-  width: min(38rem, 100% - 2 * var(--margin));
-  transform: translateX(-50%);
-}
-
-.rail li {
-  flex: 1;
-}
-
-.rail button {
+  bottom: clamp(1.75rem, 6.2svh, 4.25rem);
+  left: var(--margin);
   display: grid;
-  gap: 0.45rem;
-  align-content: center;
-  width: 100%;
+  gap: 0.3rem;
+  justify-items: start;
+}
+
+.marks button {
+  position: relative;
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  min-width: 3.5rem;
   min-height: 2.75rem;
-  color: var(--navy-soft);
+  padding: 0.4rem 1.05rem;
+  overflow: clip;
+  border-radius: 99rem;
+  box-shadow: inset 0 0 0 1px var(--hair);
+  color: var(--ink-soft);
   font-size: 0.875rem;
-  font-weight: 600;
   letter-spacing: -0.012em;
-  text-align: center;
+  white-space: nowrap;
 }
 
-.rail button[aria-current="step"] {
-  color: var(--navy);
+.marks b {
+  position: relative;
+  font-size: 0.8125rem;
+  font-weight: 500;
 }
 
-.rail i {
-  display: block;
-  height: 2px;
-  overflow: hidden;
-  border-radius: 2px;
-  background: var(--hair);
+.marks span {
+  position: relative;
+  max-width: 0;
+  margin-left: -0.5rem;
+  overflow: clip;
+  font-weight: 600;
+  opacity: 0;
 }
 
-.rail b {
-  display: block;
-  height: 100%;
-  background: var(--navy);
+.marks button[aria-current="step"] span,
+.marks button[data-word="true"] span {
+  max-width: 6rem;
+  margin-left: 0;
+  opacity: 1;
+}
+
+.marks button[data-word="true"] span {
+  font-weight: 550;
+}
+
+.marks button[aria-current="step"] {
+  background: rgb(222 230 244 / 0.06);
+  box-shadow: inset 0 0 0 1px var(--hair-strong), var(--rim);
+  color: var(--ink);
+}
+
+.marks i {
+  position: absolute;
+  inset: 0;
+  background: rgb(222 230 244 / 0.17);
+  opacity: 0;
   transform: scaleX(0);
   transform-origin: 0 50%;
 }
 
+.marks button[aria-current="step"] i {
+  opacity: 1;
+}
+
 @media (hover: hover) {
-  .rail button:hover {
-    color: var(--navy);
+  .marks button:hover {
+    box-shadow: inset 0 0 0 1px var(--hair-strong);
+    color: var(--ink);
   }
 }
 
 /* A finger has no hover: what it presses answers while it is down. */
 @media (hover: none) {
   .cases button:active,
-  .rail button:active {
-    color: var(--navy);
+  .marks button:active {
+    color: var(--ink);
   }
 
   .cases button:active i {
     transform: scale(0.9);
-  }
-}
-
-/* ---- A tablet on its side, or a small window: the words end where the page does */
-@media (max-width: 1279px) {
-  .copy {
-    margin-left: clamp(1.5rem, 3.4vw, 2.5rem);
-    width: min(100% - var(--margin) - clamp(1.5rem, 3.4vw, 2.5rem), 25rem);
   }
 }
 
@@ -283,31 +293,20 @@
     transition: none;
   }
 
-  .name > span,
   .copy > * {
     transition:
       opacity 170ms linear,
       transform 0s linear 170ms;
   }
 
-  /* It slides in the way it is read, from below; the act before it waits above. */
-  .act:not([data-on="true"]) .name > span {
-    transform: rotate(180deg) translateY(-2.5rem);
-  }
-
-  .act[data-past="true"] .name > span {
-    transform: rotate(180deg) translateY(2.5rem);
-  }
-
   .act:not([data-on="true"]) .copy > * {
-    transform: translateY(1rem);
+    transform: translateY(1.4rem);
   }
 
   .act[data-past="true"] .copy > * {
-    transform: translateY(-1rem);
+    transform: translateY(-1.4rem);
   }
 
-  .act[data-on="true"] .name > span,
   .act[data-on="true"] .copy > * {
     transition:
       opacity 280ms linear 120ms,
@@ -315,24 +314,54 @@
   }
 
   .act[data-on="true"] .copy > * + * {
-    transition-delay: 210ms;
+    transition-delay: 190ms;
   }
 
-  .cases button,
-  .rail button {
+  .act[data-on="true"] .copy > * + * + * {
+    transition-delay: 250ms;
+  }
+
+  .cases button {
     transition:
       color 160ms linear,
       background-color 200ms linear,
       box-shadow 200ms linear;
   }
 
+  .marks button {
+    transition:
+      color 200ms linear,
+      background-color 200ms linear,
+      box-shadow 200ms linear;
+  }
+
+  .marks span {
+    transition:
+      max-width 420ms var(--ease-lock),
+      margin 420ms var(--ease-lock),
+      opacity 200ms linear;
+  }
+
+  .marks i {
+    transition: opacity 200ms linear;
+  }
+
   .cases p span {
     transition: opacity 300ms linear;
+  }
+
+  :global(html[data-intro="play"]) .marks {
+    animation: come 600ms linear 1500ms both;
+  }
+}
+
+@keyframes come {
+  from {
+    opacity: 0;
   }
 }
 
 .titles:not([data-on="true"]) .side > span,
-.act:not([data-on="true"]) .name > span,
 .act:not([data-on="true"]) .copy > * {
   opacity: 0;
 }
@@ -341,53 +370,64 @@
   pointer-events: none;
 }
 
-/*
- * ---- Too narrow for a column beside the phone: the title stands above it, the words below.
- * The phone makes room for both (`--act-scale` and `--act-middle` in Opening.module.css).
- */
-@media (max-width: 899px) and (orientation: portrait) {
-  .act {
-    grid-template-rows: auto 1fr auto;
-    grid-template-columns: 100%;
-    padding: calc(max(clamp(0.6rem, 2.1svh, 1.5rem), env(safe-area-inset-top) + 0.4rem) + 3.4rem + 1.6svh) var(--margin)
-      calc(4.75rem + max(0px, env(safe-area-inset-bottom) - 1rem));
+/* ---- A tablet on its side, or a small window */
+@media (min-width: 900px) and (max-width: 1279px) {
+  .copy {
+    left: calc(var(--margin) + 7.75rem);
+    width: 33vw;
   }
 
+  .copy h2 {
+    font-size: clamp(2rem, 3.9vw, 3rem);
+  }
+}
+
+/*
+ * ---- Too narrow for words beside the phone: it stands above, and they stand under it, over a row of markers.
+ * Opening.tsx gives the phone whatever room is left between the call and the words.
+ */
+@media (max-width: 899px) and (orientation: portrait) {
   /* Slim enough to stand beside the phone, and never under it: the gutters are what --phone leaves. */
   .titles {
     font-size: min(8.6vw, 5svh);
   }
 
-  .name {
-    height: auto;
-    font-size: min(9vw, 5svh);
-    font-weight: 640;
+  .marks {
+    right: var(--margin);
+    bottom: max(0.9rem, env(safe-area-inset-bottom));
+    display: flex;
+    gap: 0.35rem;
+    justify-content: center;
   }
 
-  .name > span {
-    writing-mode: horizontal-tb;
-    transform: none;
+  .marks button {
+    min-width: 2.75rem;
+    padding-inline: 0.8rem;
+    justify-content: center;
   }
 
   .copy {
-    grid-row: 3;
-    grid-column: 1;
-    gap: 0.65rem;
-    justify-self: center;
-    width: min(100%, 29rem);
-    margin-left: 0;
-    text-align: left;
+    right: var(--margin);
+    bottom: calc(max(0.9rem, env(safe-area-inset-bottom)) + 2.75rem + clamp(0.9rem, 2.4svh, 1.5rem));
+    left: var(--margin);
+    gap: 0.55rem;
+    width: auto;
+  }
+
+  .copy h2 {
+    max-width: none;
+    font-size: min(8vw, 4.6svh);
+    line-height: 1.04;
   }
 
   .copy > p {
-    font-size: clamp(0.94rem, min(4.3vw, 2.3svh), 1.375rem);
-    line-height: 1.38;
-    text-align: center;
-    text-wrap: balance;
+    max-width: none;
+    font-size: clamp(0.94rem, min(4vw, 2.1svh), 1.25rem);
+    line-height: 1.42;
   }
 
   .cases {
-    gap: 0.4rem;
+    gap: 0.35rem;
   }
 
   .cases ul {
@@ -419,35 +459,39 @@
   .cases p {
     font-size: 0.75rem;
   }
+}
 
-  .cases > p {
-    text-align: center;
-  }
-
-  .rail {
-    bottom: max(0.9rem, env(safe-area-inset-bottom));
+/* An upright tablet has the width for larger names, on the cases and on the markers. */
+@media (min-width: 641px) and (max-width: 899px) and (orientation: portrait) {
+  .marks {
+    right: auto;
+    bottom: max(2rem, env(safe-area-inset-bottom));
     gap: 0.5rem;
   }
 
-  .rail button {
-    font-size: 0.8125rem;
+  .marks button {
+    padding-inline: 1.15rem;
+    font-size: 1rem;
   }
-}
 
-/* An upright tablet has the width for larger names, on the cases and on the rail. */
-@media (min-width: 641px) and (max-width: 899px) and (orientation: portrait) {
   .copy {
-    gap: 1rem;
-    width: min(100%, 36rem);
+    right: auto;
+    bottom: calc(max(2rem, env(safe-area-inset-bottom)) + 2.75rem + 1.75rem);
+    gap: 0.9rem;
+    width: min(100% - 2 * var(--margin), 38rem);
+  }
+
+  .copy h2 {
+    font-size: clamp(2.5rem, 5.6vw, 3.25rem);
   }
 
   .copy > p {
-    font-size: clamp(1.25rem, 2.9vw, 1.5rem);
+    font-size: 1.1875rem;
   }
 
   .cases ul {
     grid-template-columns: repeat(4, auto);
-    justify-content: center;
+    justify-content: start;
     gap: 0.5rem;
   }
 
@@ -468,19 +512,16 @@
   .cases p {
     font-size: 0.875rem;
   }
-
-  .rail {
-    gap: 1rem;
-  }
-
-  .rail button {
-    font-size: 1rem;
-  }
 }
 
-@media (max-width: 359px) {
-  .rail button {
-    font-size: 0.75rem;
+@media (max-width: 374px) {
+  .marks {
+    gap: 0.25rem;
+  }
+
+  .marks button {
+    padding-inline: 0.65rem;
+    font-size: 0.8125rem;
   }
 
   .cases button,
@@ -494,20 +535,6 @@
   }
 }
 
-@media (prefers-reduced-motion: no-preference) and (max-width: 899px) and (orientation: portrait) {
-  .act:not([data-on="true"]) .name > span {
-    transform: translateY(1rem);
-  }
-
-  .act[data-past="true"] .name > span {
-    transform: translateY(-1rem);
-  }
-
-  .act[data-on="true"] .name > span {
-    transform: none;
-  }
-}
-
 /* A phone on its side has the width for a column, but little height. */
 @media (max-height: 500px) and (orientation: landscape) and (max-width: 1279px) {
   /* The phone takes the whole height here, so the call moves beside it. */
@@ -517,9 +544,8 @@
     margin: 0;
   }
 
-  /* The titles keep to what is left between the call and the rail. */
-  .side,
-  .name {
+  /* The titles keep to what is left between the call and the markers. */
+  .side {
     padding-block: 3.6rem 3.2rem;
   }
 
@@ -527,68 +553,63 @@
     font-size: min(1.75rem, 6.6svh);
   }
 
-  .name {
-    font-size: min(2.5rem, 9.6svh);
+  .marks {
+    bottom: max(0.5rem, env(safe-area-inset-bottom));
+    display: flex;
+    gap: 0.35rem;
+  }
+
+  .marks button {
+    min-width: 2.75rem;
+    padding-inline: 0.85rem;
   }
 
   .copy {
-    gap: 0.6rem;
-    width: calc(100% - var(--margin) - 1.75rem);
-    margin: 0 0 2.6rem 1.75rem;
+    bottom: calc(max(0.5rem, env(safe-area-inset-bottom)) + 3.4rem);
+    left: var(--margin);
+    gap: 0.45rem;
+    width: min(27rem, 48vw);
+  }
+
+  .copy h2 {
+    max-width: none;
+    font-size: clamp(1.5rem, 8svh, 2.125rem);
   }
 
   .copy > p {
-    font-size: clamp(0.9375rem, 4.6svh, 1.1875rem);
-    line-height: 1.38;
+    font-size: clamp(0.875rem, 4.1svh, 1.0625rem);
+    line-height: 1.4;
   }
 
   .cases {
-    gap: 0.3rem;
+    gap: 0.2rem;
   }
 
   .cases ul {
-    grid-template-columns: repeat(2, auto);
+    grid-template-columns: repeat(4, auto);
     justify-content: start;
-    gap: 0.25rem clamp(0.1rem, 1.4vw, 1rem);
+    gap: 0.1rem;
   }
 
   .cases button {
-    gap: 0.4rem;
-    padding: 0.25rem 0.7rem 0.25rem 0.3rem;
-    font-size: clamp(0.75rem, 1.7vw, 0.875rem);
+    gap: 0.35rem;
+    padding: 0.25rem 0.55rem 0.25rem 0.25rem;
+    font-size: clamp(0.72rem, 1.6vw, 0.8125rem);
   }
 
   .cases i {
-    width: 1.375rem;
-    height: 1.375rem;
+    width: 1.25rem;
+    height: 1.25rem;
   }
 
   .cases p {
     font-size: 0.75rem;
   }
-
-  /* Two of the four names on either side of the phone, which stands in the gap between them. */
-  .rail {
-    bottom: max(0.35rem, env(safe-area-inset-bottom));
-    display: grid;
-    grid-template-columns: 1fr 1fr calc(var(--phone-width) + 1.5rem) 1fr 1fr;
-    gap: 0.75rem;
-    width: calc(100% - 2 * var(--margin));
-  }
-
-  .rail li:nth-child(3) {
-    grid-column: 4;
-  }
-
-  .rail button {
-    gap: 0.3rem;
-  }
 }
 
 /* Wide enough for the titles to stand between the call and the phone, with the whole height to themselves. */
 @media (max-height: 500px) and (orientation: landscape) and (min-width: 780px) and (max-width: 1279px) {
-  .side,
-  .name {
+  .side {
     justify-items: end;
     padding: 0.5rem 1.9rem 3rem 0;
   }

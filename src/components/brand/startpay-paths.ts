@@ -1,5 +1,5 @@
 /**
- * StartPay's identity, for the terminal in 3D, its display and its flat stand-in.
+ * StartPay's identity, for the terminal and its display.
  *
  * The three lines of the wordmark are the company's own outlines, from the logo file on startpay.ro
  * (read on 25 December 2026). The ring is not in that file: it is redrawn from the door of the terminal in the

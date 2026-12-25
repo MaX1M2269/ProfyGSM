@@ -48,7 +48,7 @@
 }
 
 .words dt {
-  color: var(--navy-soft);
+  color: var(--ink-soft);
   font-size: var(--small);
 }
 
@@ -62,7 +62,7 @@
 .basis {
   max-width: 42ch;
   margin-top: clamp(1.75rem, 3vw, 2.5rem);
-  color: var(--navy-soft);
+  color: var(--ink-soft);
   text-wrap: pretty;
 }
 
@@ -99,14 +99,14 @@
 
 .wall li p {
   margin-top: 0.3rem;
-  color: var(--navy-soft);
+  color: var(--ink-soft);
   font-size: var(--small);
   text-wrap: pretty;
 }
 
 .wall > p {
   max-width: 34ch;
-  color: var(--navy-soft);
+  color: var(--ink-soft);
 }
 
 @media (min-width: 641px) {
@@ -145,7 +145,7 @@
 }
 
 .viewer::backdrop {
-  background: #06091be6;
+  background: rgb(9 10 13 / 0.92);
 }
 
 :global(html):has(.viewer[open]) {
@@ -160,8 +160,8 @@
   margin: 0 0 0.75rem auto;
   padding: 0.7rem 1rem;
   border-radius: 2rem;
-  background: var(--white);
-  color: var(--navy);
+  background: var(--ink);
+  color: var(--ground);
   font-size: var(--small);
   font-weight: 600;
 }
@@ -240,7 +240,7 @@
   }
 
   .viewer button:active {
-    background: #dfe5ef;
+    background: #d5dae3;
   }
 }
 
@@ -260,7 +260,7 @@
     padding: max(0.75rem, env(safe-area-inset-top)) max(0.75rem, env(safe-area-inset-right)) max(0.75rem, env(safe-area-inset-bottom))
       max(0.75rem, env(safe-area-inset-left));
     overflow: hidden;
-    background: #06091b;
+    background: #090a0d;
     touch-action: pinch-zoom;
   }
 
@@ -289,7 +289,7 @@
     grid-area: 1 / 1;
     justify-self: start;
     background: rgb(255 255 255 / 0.14);
-    color: var(--white);
+    color: var(--ink);
   }
 
   .full {

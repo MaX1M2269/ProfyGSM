@@ -353,16 +353,25 @@ def studio(sun, window=None):
     bpy.context.scene.collection.objects.link(item)
 
 
-def photograph(path, width, height, tall, samples=256):
-    """A straight view from the front with no perspective: `tall` millimetres fill the picture's height."""
+def photograph(path, width, height, tall, samples=256, view=None):
+    """A view from the front. Straight on and without perspective, `tall` millimetres fill the picture's height.
+    `view` is a real camera instead: its distance in metres, its angle in degrees, and how far below the middle
+    of what is `tall` it looks, in metres."""
     scene = bpy.context.scene
-    camera = bpy.data.objects.new("Camera", bpy.data.cameras.new("Camera"))
-    scene.collection.objects.link(camera)
-    scene.camera = camera
-    camera.data.type = "ORTHO"
+    camera = scene.camera or bpy.data.objects.new("Camera", bpy.data.cameras.new("Camera"))
+    if not scene.camera:
+        scene.collection.objects.link(camera)
+        scene.camera = camera
     camera.data.sensor_fit = "VERTICAL"
-    camera.data.ortho_scale = tall * MM
-    camera.location = (0, -2, tall / 2 * MM)
+    if view:
+        far, angle, below = view
+        camera.data.type = "PERSP"
+        camera.data.angle = math.radians(angle)
+        camera.location = (0, -far, tall / 2 * MM - below)
+    else:
+        camera.data.type = "ORTHO"
+        camera.data.ortho_scale = tall * MM
+        camera.location = (0, -2, tall / 2 * MM)
     camera.rotation_euler = (math.pi / 2, 0, 0)
     scene.render.engine = "CYCLES"
     scene.cycles.samples = samples
@@ -393,13 +402,13 @@ def photograph(path, width, height, tall, samples=256):
 
 def exact_positions():
     """Blender's meshopt writer rounds everything to 12 bits, which bends a thin ring by 0.07 mm.
-    Places get 16 bits here. Directions need fewer."""
+    Places get more here, about a hundredth of a millimetre, and directions need fewer."""
     from io_scene_gltf2.io.exp import meshopt
 
     encode = meshopt.MeshoptEncoder.encode_attribute
 
     def encode_attribute(name, *rest):
-        meshopt.EXP_FILTER_BITS = 16 if name == "POSITION" else 10
+        meshopt.EXP_FILTER_BITS = 14 if name == "POSITION" else 8 if name == "NORMAL" else 12
         return encode(name, *rest)
 
     meshopt.MeshoptEncoder.encode_attribute = staticmethod(encode_attribute)

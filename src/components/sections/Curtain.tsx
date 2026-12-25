@@ -7,7 +7,7 @@ import styles from "./Contact.module.css";
 /** How much of the page's own movement the content holds back while it is uncovered: 1 would be a page that lies perfectly still. */
 const HOLD = 0.18;
 
-/** The light page above lifts off, and what is under it hardly moves until it lies open. */
+/** The page above lifts off, and what is under it hardly moves until it lies open. */
 export function Curtain({ children }: { children: ReactNode }) {
   const inner = useRef<HTMLDivElement>(null);
   useEffect(() => {

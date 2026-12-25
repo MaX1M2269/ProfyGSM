@@ -10,11 +10,13 @@
  * the copy fetched from the site on 23 December 2026, and scripts/originals.sha256 keeps the sum.
  */
 const UPLOADS = "https://www.profygsm.ro/wp-content/uploads/";
+/** One picture for each layer of the open phone, drawn by scripts/draw-teardown.mjs. */
+export const ART = "scripts/models/art";
 export const RAW_DIRS = ["raw_GSM", "raw_site"];
 export const OUT_DIR = "src/assets/shop";
 
 export const photos = [
-  // Povestea magazinului: four frames of 4:5, the shape of the picture beside the years
+  // Povestea magazinului: five frames of 4:5, the shape of the picture beside the years
   {
     source: "raw_GSM/Electronics.jpg",
     url: `${UPLOADS}2018/05/ADI_9446-min.jpg`,
@@ -47,96 +49,12 @@ export const photos = [
     crop: { left: 0, top: 600, width: 3699, height: 4624 },
     jpeg: { quality: 82 },
   },
-  // Ce reparăm: a before and an after for each of the five, 4:5. A better photo of the shop's own takes a
-  // slot by changing its source here; nothing else has to change.
-  {
-    source: "raw_site/IMG_7604-01-min.jpeg",
-    url: `${UPLOADS}2018/04/IMG_7604-01-min.jpeg`,
-    // A shattered iPhone on the bench mat, as it came in
-    output: "reparam-telefon-inainte.jpg",
-    width: 1600,
-    crop: { left: 16, top: 545, width: 2720, height: 3400 },
-    jpeg: { quality: 82 },
-  },
-  {
-    source: "raw_site/IMG_7630-01-min.jpeg",
-    url: `${UPLOADS}2018/04/IMG_7630-01-min.jpeg`,
-    // The same iPhone with new glass
-    output: "reparam-telefon-dupa.jpg",
-    width: 1600,
-    crop: { left: 209, top: 334, width: 2644, height: 3305 },
-    jpeg: { quality: 82 },
-  },
-  {
-    source: "raw_site/IMG-20180226-WA0005-01-min.jpeg",
-    url: `${UPLOADS}2018/04/IMG-20180226-WA0005-01-min.jpeg`,
-    // An iPad with its lower corners smashed
-    output: "reparam-tableta-inainte.jpg",
-    width: 1600,
-    crop: { left: 0, top: 0, width: 1200, height: 1500 },
-    jpeg: { quality: 82 },
-  },
-  {
-    source: "raw_site/IMG-20180226-WA0001-01-min.jpeg",
-    url: `${UPLOADS}2018/04/IMG-20180226-WA0001-01-min.jpeg`,
-    // The same iPad with a new touchscreen
-    output: "reparam-tableta-dupa.jpg",
-    width: 1600,
-    crop: { left: 0, top: 75, width: 1200, height: 1500 },
-    jpeg: { quality: 82 },
-  },
-  {
-    source: "raw_site/ADI_9445-min.jpg",
-    url: `${UPLOADS}2018/05/ADI_9445-min.jpg`,
-    // The bench power supply, reading no current
-    output: "reparam-consola-inainte.jpg",
-    width: 1600,
-    crop: { left: 740, top: 0, width: 3029, height: 3787 },
-    jpeg: { quality: 82 },
-  },
-  {
-    source: "raw_site/ADI_9366.jpg",
-    url: `${UPLOADS}2018/05/ADI_9366.jpg`,
-    // A technician at the microscope
-    output: "reparam-consola-dupa.jpg",
-    width: 1600,
-    crop: { left: 540, top: 0, width: 1826, height: 2283 },
-    jpeg: { quality: 82 },
-  },
   {
     source: "raw_site/ADI_9411-min.jpg",
     url: `${UPLOADS}2018/05/ADI_9411-min.jpg`,
-    // The soldering station, a red laptop open behind it
-    output: "reparam-laptop-inainte.jpg",
-    width: 1600,
+    output: "story-statie.jpg",
+    width: 1400,
     crop: { left: 1050, top: 0, width: 3072, height: 3840 },
-    jpeg: { quality: 82 },
-  },
-  {
-    source: "raw_site/LRM_EXPORT_20180330_154905.jpg",
-    url: `${UPLOADS}2018/04/LRM_EXPORT_20180330_154905.jpg`,
-    // A board under the microscope, live on the monitor
-    output: "reparam-laptop-dupa.jpg",
-    width: 1600,
-    crop: { left: 300, top: 0, width: 960, height: 1200 },
-    jpeg: { quality: 82 },
-  },
-  {
-    source: "raw_GSM/R6019.jpg",
-    url: `${UPLOADS}2018/05/ADI_9393-min.jpg`,
-    // A soldering tip on the legs of a chip
-    output: "reparam-audio-inainte.jpg",
-    width: 1600,
-    crop: { left: 1500, top: 0, width: 3072, height: 3840 },
-    jpeg: { quality: 82 },
-  },
-  {
-    source: "raw_GSM/Person.jpg",
-    url: `${UPLOADS}2018/05/ADI_9396-min.jpg`,
-    // A gloved hand soldering the same kind of board
-    output: "reparam-audio-dupa.jpg",
-    width: 1600,
-    crop: { left: 0, top: 700, width: 3840, height: 4800 },
     jpeg: { quality: 82 },
   },
   // Premii
@@ -168,7 +86,7 @@ export const photos = [
 export const logo = { source: "raw_GSM/Logo.png", vector: "src/components/brand/logo-paths.ts" };
 
 /**
- * The film in Povestea magazinului: three clips, in the order they play. An original belongs to
+ * The film behind the glass card: three clips, in the order they play, each animated from one of the shop's own photographs. An original belongs to
  * a clip when its name holds all of these words, whatever the case, spaces, dashes or underscores.
  *
  * `focus` is the object-position that keeps the work in view, for the web copy and for the
@@ -217,33 +135,29 @@ export const smallOutput = (output) => output.replace(/\.mp4$/, `${smallClip.suf
 export const filmPoster = "public/images/story/film-poster.webp";
 
 /**
- * The hero's two pictures, made by scripts/draw-teardown.mjs: the open phone and the processor's
- * face. `frame` is the metal and the cameras, photographed from the 3D phone by
- * scripts/models/smartphone.py. `dropIn` takes the drawing's place once such a file exists.
+ * The hero's pictures. `die` is the processor's face, drawn by scripts/draw-teardown.mjs. The other two are
+ * photographed from the finished 3D phone by scripts/models/internals.py: `open` is what the page first
+ * shows and the 3D phone then takes over from, `apart` stands in for it where there is no WebGL.
  */
 export const hero = {
-  frame: "scripts/models/phone-frame.webp",
-  drawing: "public/images/teardown/phone.webp",
   die: "public/images/teardown/die.webp",
-  dropIn: "public/images/hero-teardown.webp",
+  open: "public/images/teardown/phone.webp",
+  apart: "public/images/teardown/apart.webp",
 };
 
 /**
- * 3D models: put or replace the .glb files in raw_GSM (subfolders are fine) and run
+ * 3D originals: put or replace the .glb files in raw_GSM (subfolders are fine) and run
  *   npm run sync-assets
- * A file belongs to a slot when its name, without case, spaces, dashes or digits at the
- * end, is the slot itself or one of these other names.
+ * A file is one of these when its name, without case, spaces, dashes or digits at the end, is the key itself
+ * or one of the other names.
  */
 export const MODEL_RAW = "raw_GSM";
 export const MODEL_OUT = "public/models";
-export const modelSlots = {
+export const modelSources = {
   smartphone: ["iphone", "phone", "telefon"],
   "payment-terminal": ["terminal", "kiosk", "startpay", "paymentkiosk"],
-  case: ["husa"],
 };
-/** Slots with no original of their own: the case is made to measure for the phone. */
-export const borrowedModels = { case: "smartphone" };
-/** Originals that are not shown in 3D. They stay in raw_GSM and are not copied. */
+/** Originals that are not shown. They stay in raw_GSM and are not copied. */
 export const unusedModels = {
   tablet: ["ipad", "tableta"],
   console: ["ps", "playstation", "consola"],
@@ -254,25 +168,45 @@ export const unusedModels = {
 };
 
 /**
- * Slots whose file is not copied but made from the original, by a script that runs in Blender.
- * The original is only read. Needs Blender (in /Applications, on the PATH, or named by BLENDER)
- * when an original or a script has changed; until then the finished files are used as they are.
- * What each was made from is written down in scripts/models/built.json.
+ * What the page loads in 3D: the phone with everything that is inside it, in one file, and the case it tries
+ * on. Both are made from the original by a script that runs in Blender. The original is only read. Needs
+ * Blender (in /Applications, on the PATH, or named by BLENDER) when an original or a script has changed; until
+ * then the finished files are used as they are. What each was made from is written down in built.json.
+ * `reads` is what else a script works from: a change in any of these files makes its result again.
  */
-export const rebuiltModels = {
-  smartphone: "scripts/models/smartphone.py",
-  "payment-terminal": "scripts/models/kiosk.py",
-  case: "scripts/models/case.py",
+export const models = {
+  internals: {
+    source: "smartphone",
+    script: "scripts/models/internals.py",
+    reads: ["scripts/models/smartphone.py", "scripts/models/logo.py", "src/three/layers.ts", hero.die, `${ART}/parts.json`, ...["board", "cameras", "cell", "coil", "foot", "tray"].map((name) => `${ART}/${name}.webp`)],
+    pictures: { hero: { file: hero.open, webp: { quality: 90, alphaQuality: 100 } }, exploded: { file: hero.apart, webp: { quality: 84, alphaQuality: 90 } } },
+  },
+  case: { source: "smartphone", script: "scripts/models/case.py", reads: ["scripts/models/logo.py", "src/components/brand/logo-paths.ts"] },
 };
-/** What else a script reads. A change in any of these files makes its model again. */
-export const modelParts = {
-  "payment-terminal": ["scripts/models/logo.py", "src/components/brand/startpay-paths.ts"],
-  case: ["scripts/models/logo.py", "src/components/brand/logo-paths.ts"],
+
+/**
+ * The StartPay terminal, photographed from all round by a script in Blender. The page turns these pictures, so
+ * nothing below the hero needs WebGL. Within 45 degrees of its front, where people look at it, a picture is
+ * taken every 3.75 degrees, and further round every 11.25. Phones get every second one, and smaller.
+ */
+const NEAR = Array.from({ length: 25 }, (_, i) => -45 + i * 3.75);
+const ROUND = Array.from({ length: 23 }, (_, i) => 56.25 + i * 11.25);
+export const turntable = {
+  source: "payment-terminal",
+  script: "scripts/models/kiosk.py",
+  reads: ["scripts/models/logo.py", "src/components/brand/startpay-paths.ts"],
+  out: "public/images/startpay",
+  angles: [...NEAR, ...ROUND],
+  small: [...NEAR.keys()].filter((i) => i % 2 === 0).concat([...ROUND.keys()].filter((i) => i % 2 === 1).map((i) => i + NEAR.length)),
+  /** Pixels. The shape of a picture is the shape of the camera that took it, and the page keeps to it. */
+  size: { wide: 648, high: 1170, smallWide: 432 },
+  webp: { quality: 66, alphaQuality: 80 },
+  front: { quality: 78, alphaQuality: 85 },
+  /** Kilobytes, for all pictures of a set together and for the sharp one of its front. */
+  budget: { all: 1.3 * 1024, small: 450, front: 120 },
 };
-export const MODEL_KIT = "scripts/models/common.py";
+export const MODEL_KIT = ["scripts/models/common.py", "scripts/pack-glb.mjs"];
 export const MODEL_RECORD = "scripts/models/built.json";
 
-/** Kilobytes. Above `warn` is reported, above `limit` fails the check. A rebuilt model may not pass `rebuilt`. */
-export const modelBudget = { warn: 750, limit: 1.2 * 1024, rebuilt: 750 };
-/** Slots whose file is still being optimised: over the limit they only warn. */
-export const interimModels = [];
+/** Kilobytes: above `warn` is reported, above `limit` a model fails. */
+export const modelBudget = { warn: 680, limit: 750 };

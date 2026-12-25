@@ -3,13 +3,13 @@
 import Image, { type StaticImageData } from "next/image";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import bench from "@/assets/shop/story-banc.jpg";
+import station from "@/assets/shop/story-statie.jpg";
 import counter from "@/assets/shop/story-tejghea.jpg";
 import microscope from "@/assets/shop/story-microscop.jpg";
 import shelves from "@/assets/shop/story-rafturi.jpg";
 import { history, story, today } from "@/content/history";
 import { jumpTo } from "@/lib/jump";
 import { createScrub, mix, smooth, span } from "@/lib/scrub";
-import { Film } from "./Film";
 import styles from "./Story.module.css";
 import { EACH, REST, turnOf, wheels, yearAt } from "./years";
 
@@ -17,7 +17,9 @@ import { EACH, REST, turnOf, wheels, yearAt } from "./years";
 const HELD = "(min-width: 900px) and (min-height: 560px) and (prefers-reduced-motion: no-preference)";
 const SIZES = "(min-width: 900px) 40vw, (min-width: 641px) 46vw, 92vw";
 
-const photos: Record<string, { src: StaticImageData; alt: string }> = {
+/** Photographs from the shop, none of them older than the shop at number 95. So each says what is to be seen, and never a year. */
+const photos: Record<(typeof history)[number]["year"], { src: StaticImageData; alt: string }> = {
+  "1998": { src: station, alt: "O stație de lipit din atelierul ProfyGSM, cu un laptop roșu desfăcut în spate" },
   "2000": { src: shelves, alt: "Rafturile cu huse și accesorii din magazin" },
   "2012": { src: bench, alt: "Un tehnician în vestă ProfyGSM lucrează la banc" },
   "2018": { src: counter, alt: "Cărți de vizită ProfyGSM pe tejgheaua magazinului" },
@@ -42,7 +44,6 @@ const placeOf = (year: string) => ((Number(year) || today) - FIRST) / LONG;
 export function Story() {
   const track = useRef<HTMLElement>(null);
   const [now, setNow] = useState(0);
-  const [held, setHeld] = useState(false);
 
   useEffect(() => {
     const box = track.current!;
@@ -95,7 +96,6 @@ export function Story() {
       widths = strips.map((strip) => ([...strip.children] as HTMLElement[]).map((figure) => figure.offsetWidth));
       // Its own column, and a little of the air before the picture.
       room = counter.offsetWidth + (Number.parseFloat(getComputedStyle(pin).columnGap) || 0) * 0.3;
-      setHeld(!still);
       if (!still) return;
       for (const picture of pictures) {
         picture.removeAttribute("style");
@@ -152,11 +152,7 @@ export function Story() {
             <li key={year} data-chapter data-keep data-on={i === now} data-past={i < now}>
               <figure data-picture className={styles.picture}>
                 <div>
-                  {photos[year] ? (
-                    <Image src={photos[year].src} alt={photos[year].alt} fill sizes={SIZES} placeholder="blur" />
-                  ) : (
-                    <Film covered={held && now > 0} sizes={SIZES} />
-                  )}
+                  <Image src={photos[year].src} alt={photos[year].alt} fill sizes={SIZES} placeholder="blur" />
                 </div>
               </figure>
               <div className={styles.words}>

@@ -1,10 +1,10 @@
-/* Deep navy, under the light page: it reaches up behind the round corners of Recenzii. */
+/* The deeper ground, under the page: it reaches up behind the round corners of Recenzii. */
 .contact {
-  --light: #eef1ff;
-  --quiet: #a9b1dc; /* 8:1 on --deep */
+  --light: var(--ink);
+  --quiet: #a6adb9; /* 8:1 on --deep */
   /* One flat colour, because the number carries its own piece of it to blend with: see PhoneNumber. */
-  --deep: #10143a;
-  --line: rgb(190 200 255 / 0.18);
+  --deep: var(--ground-deep);
+  --line: var(--hair);
   position: relative;
   margin-top: -5rem;
   overflow: clip;
@@ -24,7 +24,7 @@
 
 .contact ::selection {
   background: var(--yellow);
-  color: var(--navy);
+  color: var(--ground);
 }
 
 .top, .number, .footer {
@@ -72,7 +72,7 @@
   width: 0.65rem;
   height: 0.65rem;
   border-radius: 50%;
-  background: #8089b8;
+  background: #6e7683;
 }
 
 .status span {
@@ -126,7 +126,7 @@
 .copy[data-done] {
   background: var(--yellow);
   box-shadow: none;
-  color: var(--navy);
+  color: var(--ground);
 }
 
 .details {
@@ -215,7 +215,7 @@
 
 @media (hover: none) {
   .main:active {
-    background: var(--white);
+    background: var(--ink);
   }
 
   .copy:active,

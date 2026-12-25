@@ -60,7 +60,6 @@
     margin-left: 0.6rem;
     border-radius: 50%;
     background: var(--yellow);
-    box-shadow: 0 0 0 1.5px rgb(33 39 86 / 0.75);
     vertical-align: 0.08em;
     content: "";
   }

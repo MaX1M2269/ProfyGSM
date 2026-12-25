@@ -30,29 +30,37 @@ function logo(pen: Pen, x: number, y: number, size: number, alpha = 1) {
   pen.restore();
 }
 
-/** Deep blue with one soft light, shared by every Apple display. */
+/** The page's own fonts, with the letters Romanian needs, so the display keeps no stand-in. */
+export const fontsReady = () =>
+  Promise.all([font(40, 500), font(40, 600)].map((one) => document.fonts.load(one, "Aăâîșț0"))).then(
+    () => {},
+    () => {},
+  );
+
+/** Slate, with the phone's own burgundy lit from below. */
 function wallpaper(pen: Pen, w: number, h: number) {
-  pen.fillStyle = "#0c1236";
+  pen.fillStyle = "#0b0d12";
   pen.fillRect(0, 0, w, h);
-  const light = pen.createRadialGradient(w * 0.5, h * 0.62, 0, w * 0.5, h * 0.62, Math.max(w, h) * 0.62);
-  light.addColorStop(0, "#1f6fd0");
-  light.addColorStop(0.45, "#173f9b");
-  light.addColorStop(1, "#0c123600");
+  const light = pen.createRadialGradient(w * 0.5, h * 0.66, 0, w * 0.5, h * 0.66, Math.max(w, h) * 0.6);
+  light.addColorStop(0, "#c0485f");
+  light.addColorStop(0.32, "#7d2338");
+  light.addColorStop(0.7, "#33121d");
+  light.addColorStop(1, "#0b0d1200");
   pen.fillStyle = light;
   pen.fillRect(0, 0, w, h);
 }
 
 export const phoneScreen = () =>
-  drawn(560, 1200, (pen, w, h) => {
+  drawn(660, 1414, (pen, w, h) => {
     wallpaper(pen, w, h);
     pen.fillStyle = "#fff";
     pen.textAlign = "center";
-    pen.font = font(34, 500);
-    pen.fillText("ProfyGSM", w / 2, 190);
-    pen.font = font(158, 600);
-    pen.fillText("9:00", w / 2, 334);
-    logo(pen, w / 2, 720, 330);
+    pen.font = font(40, 500);
+    pen.fillText("ProfyGSM", w / 2, 226);
+    pen.font = font(188, 600);
+    pen.fillText("9:00", w / 2, 396);
+    logo(pen, w / 2, 900, 372);
     pen.fillStyle = "#ffffffcc";
-    round(pen, w / 2 - 92, h - 34, 184, 9, 5);
+    round(pen, w / 2 - 108, h - 40, 216, 10, 5);
     pen.fill();
   });

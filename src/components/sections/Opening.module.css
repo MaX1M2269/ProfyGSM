@@ -1,15 +1,19 @@
 /*
- * The hero is held for --run beats, and for one screen more, in which Reparăm rises over it: the two
- * overlap by exactly that screen, so between them there is never an empty page. timeline.ts says
- * what happens at which beat.
+ * The hero is held for --run beats, and for one screen more, in which the next section rises over it: the two
+ * overlap by exactly that screen, so between them there is never an empty page. timeline.ts says what happens
+ * at which beat.
  */
 .opening {
-  --run: 4.2; /* RUN in timeline.ts */
+  --run: 7.6; /* RUN in timeline.ts */
   --beat: 1; /* screens to a beat */
-  /* The phone after the first act: a little smaller, so the rail and the words have air. */
-  --act-scale: 0.94;
-  --act-middle: 0.485;
+  /* The phone beside the words: while it is apart, once it is dressed, and how far right of the middle, in widths. */
+  --apart-scale: 0.92;
+  --act-scale: 0.96;
+  --act-middle: 0.5;
+  --act-aside: 0.13;
   --act-stacked: 0;
+  /* How far it steps aside, in its own heights, while its layers reach out to the right. */
+  --act-lean: 0;
   position: relative;
   isolation: isolate;
 }
@@ -24,6 +28,20 @@
   top: 0;
   height: 100svh;
   overflow: clip;
+  background: var(--grain), radial-gradient(130% 90% at 50% 108%, rgb(40 44 52 / 0.55), transparent 62%), var(--ground);
+}
+
+/* The studio light behind the phone. It goes where the phone goes, and lights nothing else. */
+.glow {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(108svh, 62vw);
+  aspect-ratio: 1;
+  margin: calc(max(108svh, 62vw) / -2) 0 0 calc(max(108svh, 62vw) / -2);
+  background: var(--grain), radial-gradient(closest-side, rgb(112 122 140 / 0.66), rgb(82 90 105 / 0.44) 30%, rgb(52 58 68 / 0.2) 64%, transparent);
+  pointer-events: none;
+  will-change: transform;
 }
 
 /*
@@ -101,17 +119,31 @@
   will-change: transform;
 }
 
-/* Its shadow on the canvas: a soft patch, whole underneath too, so nothing light shows where the phone moves off it. Drawn once; only its place and opacity change. */
+/* Its shadow on the lit wall behind it: a soft dark patch, drawn once. Only its place and opacity change. */
 .shade {
   position: absolute;
-  top: calc(50svh - var(--phone) * 0.45);
-  left: calc(50% - var(--phone-width) * 0.47);
-  width: calc(var(--phone-width) * 0.94);
-  height: calc(var(--phone) * 0.98);
+  top: calc(50svh - var(--phone) * 0.46);
+  left: calc(50% - var(--phone-width) * 0.5);
+  width: var(--phone-width);
+  height: var(--phone);
   border-radius: calc(var(--phone) * 0.09);
-  background: rgb(33 39 86 / 0.4);
-  filter: blur(calc(var(--phone) * 0.036));
+  background: rgb(6 7 9 / 0.78);
+  filter: blur(calc(var(--phone) * 0.045));
   will-change: transform, opacity;
+}
+
+/* Without WebGL: the phone apart, as one picture. */
+.flat {
+  position: absolute;
+  top: calc(var(--act-middle) * 100svh - var(--phone) * 0.56);
+  left: calc(50% + var(--act-aside) * 100vw - var(--phone) * 0.51);
+  width: calc(var(--phone) * 1.02);
+  height: calc(var(--phone) * 1.12);
+  opacity: 0;
+}
+
+.flat img {
+  object-fit: contain;
 }
 
 /* As large as the screen. The camera inside it is set up for .stage alone. */
@@ -133,6 +165,20 @@
 
 /* ---- Phones and tablets */
 
+/* A phone browser's bars are the plain ground, so the page is just that where it meets them: all its light stays inside. */
+@media (hover: none) {
+  .scene {
+    background: var(--grain), var(--ground);
+  }
+}
+
+@media (max-width: 899px) and (orientation: portrait) {
+  .glow {
+    width: 84svh;
+    margin: -42svh 0 0 -42svh;
+  }
+}
+
 /* A thumb gets through the hero sooner than a wheel does. */
 @media (hover: none) and (max-width: 1279px) {
   .opening {
@@ -140,12 +186,30 @@
   }
 }
 
-/* The title of an act stands above the phone here, and its words below: see Acts.module.css. */
+/* The words of an act stand under the phone here: see Acts.module.css. */
 @media (max-width: 899px) and (orientation: portrait) {
   .opening {
-    /* At most. Opening.tsx measures the room between the two and puts the phone in the middle of it. */
-    --act-scale: 0.96;
+    /* At most. Opening.tsx measures the room over the words and puts the phone in the middle of it. */
+    --apart-scale: 1;
+    --act-scale: 0.98;
+    --act-aside: 0;
     --act-stacked: 1;
+    --act-lean: 0.075;
+  }
+
+  .flat {
+    top: 12svh;
+    left: 2%;
+    width: 96%;
+    height: 48svh;
+  }
+}
+
+/* A tablet on its side */
+@media (min-width: 900px) and (max-width: 1279px) {
+  .opening {
+    --act-aside: 0.16;
+    --apart-scale: 0.82;
   }
 }
 
@@ -165,6 +229,12 @@
 }
 
 @media (max-height: 500px) and (orientation: landscape) and (max-width: 1279px) {
+  .opening {
+    --act-aside: 0.23;
+    --apart-scale: 0.9;
+    --act-scale: 1;
+  }
+
   .stage {
     top: 2svh;
     height: 95.9svh;

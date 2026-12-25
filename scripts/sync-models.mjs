@@ -1,23 +1,22 @@
 /**
- * raw_GSM/*.glb -> public/models/<slot>.glb, plus src/three/models.generated.ts.
+ * raw_GSM/*.glb -> public/models/<name>.glb, plus src/three/models.generated.ts.
  *
- * Runs as part of `npm run sync-assets`. Originals are only ever read. Most are copied byte for
- * byte. Those listed as rebuiltModels are made from the original by a script in Blender, and
- * built.json records which original and which script. The generated file records what is really
- * inside each finished model, so the page, the loader and scripts/verify.mjs all work from the
- * same facts.
+ * Runs as part of `npm run sync-assets`. Originals are only ever read. Each model is made from one by a script
+ * in Blender, packed by pack-glb.mjs, and built.json records which original and which script it came from, so
+ * nothing is made twice. The generated file records what is really inside each finished model, so the page, the
+ * loader and scripts/verify.mjs all work from the same facts.
  */
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync } from "node:fs";
-import { mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import sharp from "sharp";
-import { borrowedModels, hero, MODEL_KIT, MODEL_OUT, MODEL_RAW, MODEL_RECORD, modelBudget, modelParts, modelSlots, rebuiltModels, unusedModels } from "./assets.config.mjs";
+import { MODEL_KIT, MODEL_OUT, MODEL_RAW, MODEL_RECORD, modelBudget, models, modelSources, unusedModels } from "./assets.config.mjs";
 import { copyDecoders } from "./copy-decoders.mjs";
+import { packGlb } from "./pack-glb.mjs";
 
 const run = promisify(execFile);
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -26,11 +25,12 @@ export const GENERATED = "src/three/models.generated.ts";
 
 /** "PS5 final.glb" and "ps-5.glb" both become "ps". */
 const plain = (name) => name.toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g, "").replace(/\d+$/, "");
-const slotOf = (file) => {
+const sourceOf = (file) => {
   const name = plain(path.parse(file).name);
-  return Object.entries({ ...modelSlots, ...unusedModels }).find(([slot, others]) => plain(slot) === name || others.includes(name))?.[0];
+  return Object.entries({ ...modelSources, ...unusedModels }).find(([key, others]) => plain(key) === name || others.includes(name))?.[0];
 };
 
+/** The 3D originals by what they are, and whatever could not be recognised. */
 export async function findModels() {
   const files = (await readdir(at(MODEL_RAW), { recursive: true, withFileTypes: true }))
     .filter((entry) => entry.isFile() && /\.(glb|gltf)$/i.test(entry.name))
@@ -44,11 +44,10 @@ export async function findModels() {
       loose.push(file);
       continue;
     }
-    const slot = slotOf(file);
-    if (!slot) unknown.push(file);
-    else (found[slot] ??= []).push(file);
+    const key = sourceOf(file);
+    if (!key) unknown.push(file);
+    else (found[key] ??= []).push(file);
   }
-  for (const [slot, origin] of Object.entries(borrowedModels)) if (found[origin]) found[slot] ??= found[origin];
   return { found, unknown, loose };
 }
 
@@ -120,12 +119,18 @@ const multiply = (a, b) =>
 
 export const checksum = (data) => createHash("sha256").update(data).digest("hex");
 
-/** What the finished models and the hero's pictures were made from. */
+/** What every finished model and picture was made from. */
 export const readRecord = async () => JSON.parse(await readFile(at(MODEL_RECORD), "utf8").catch(() => "{}"));
-export const writeRecord = (record) => writeFile(at(MODEL_RECORD), `${JSON.stringify(record, null, 2)}\n`);
-/** Changes with the slot's script and with everything that script reads. */
-export const recipeOf = async (slot) =>
-  checksum(Buffer.concat(await Promise.all([MODEL_KIT, rebuiltModels[slot], ...(modelParts[slot] ?? [])].map((file) => readFile(at(file)))))).slice(0, 12);
+/** One entry at a time, because the models and the terminal's pictures are made side by side. */
+let writing = Promise.resolve();
+export const record = (name, entry) =>
+  (writing = writing.then(async () => {
+    const all = { ...(await readRecord()), [name]: entry };
+    await writeFile(at(MODEL_RECORD), `${JSON.stringify(Object.fromEntries(Object.entries(all).sort(([a], [b]) => a.localeCompare(b))), null, 2)}\n`);
+  }));
+/** Changes with the script and with everything that script reads. */
+export const recipeOf = async ({ script, reads = [] }) =>
+  checksum(Buffer.concat(await Promise.all([...MODEL_KIT, script, ...reads].map((file) => readFile(at(file)))))).slice(0, 12);
 
 export async function findBlender() {
   for (const program of [process.env.BLENDER, "/Applications/Blender.app/Contents/MacOS/Blender", "blender"].filter(Boolean)) {
@@ -135,124 +140,100 @@ export async function findBlender() {
   return null;
 }
 
-/** Makes every rebuilt model that is missing or out of date, side by side, and returns the new record. */
-async function rebuild(found) {
-  const record = await readRecord();
-  const due = [];
-  for (const slot of Object.keys(rebuiltModels)) {
-    const source = found[slot]?.[0];
-    if (!source) continue;
-    const [sourceSha256, recipe] = [checksum(await readFile(at(source))), await recipeOf(slot)];
-    const made = await readFile(at(MODEL_OUT, `${slot}.glb`)).catch(() => null);
-    const old = record[slot];
-    const frame = slot !== "smartphone" || (existsSync(at(hero.frame)) && checksum(await readFile(at(hero.frame))) === old?.frameSha256);
-    const kept = made && frame && old?.sourceSha256 === sourceSha256 && old.recipe === recipe && old.sha256 === checksum(made);
-    if (!kept) due.push({ slot, source, sourceSha256, recipe });
-  }
-  if (!due.length) return record;
-
+/** Runs one script in Blender, in a folder of its own, and hands that folder to `collect`. */
+export async function inBlender(script, source, options, collect) {
   const blender = await findBlender();
-  if (!blender) throw new Error(`${due.map(({ slot }) => slot).join(", ")} must be made again, and that needs Blender. Install it, or set BLENDER to its path.`);
+  if (!blender) throw new Error(`${script} has to run again, and that needs Blender. Install it, or set BLENDER to its path.`);
   const folder = await mkdtemp(path.join(tmpdir(), "profygsm-models-"));
   try {
-    await Promise.all(
-      due.map(async ({ slot, source, sourceSha256, recipe }) => {
-        const [result, photo] = [path.join(folder, `${slot}.glb`), path.join(folder, "frame.png")];
-        const extras = slot === "smartphone" ? ["--hero", photo] : [];
-        const started = performance.now();
-        await run(
-          blender,
-          ["-b", "--factory-startup", "--python-exit-code", "1", "--python", at(rebuiltModels[slot]), "--", "--from", at(source), "--to", result, ...extras],
-          { maxBuffer: 64 * 1024 * 1024 },
-        ).catch((error) => {
-          throw new Error(`${rebuiltModels[slot]} failed:\n${`${error.stdout}${error.stderr}`.trim().split("\n").slice(-12).join("\n")}`, { cause: error });
-        });
-        const data = await readFile(result);
-        if (data.length / 1024 > modelBudget.rebuilt) throw new Error(`${slot}.glb came out at ${(data.length / 1024).toFixed(0)} KB, over ${modelBudget.rebuilt} KB.`);
-        await writeFile(at(MODEL_OUT, `${slot}.glb`), data);
-        record[slot] = { source, sourceSha256, recipe, sha256: checksum(data) };
-        if (extras.length) {
-          const next = `${at(hero.frame)}.new`;
-          await sharp(photo).webp({ quality: 94, alphaQuality: 100, effort: 6 }).toFile(next);
-          await rename(next, at(hero.frame));
-          record[slot].frameSha256 = checksum(await readFile(at(hero.frame)));
-          console.log(`drawn   ${hero.frame}. Run \`npm run draw-hero\` to put it into the hero's picture.`);
-        }
-        console.log(`rebuilt ${source} -> ${slot}.glb in ${((performance.now() - started) / 1000).toFixed(0)}s`);
-      }),
-    );
+    const args = Object.entries(options(folder)).flatMap(([name, value]) => [`--${name}`, String(value)]);
+    await run(blender, ["-b", "--factory-startup", "--python-exit-code", "1", "--python", at(script), "--", "--from", at(source), ...args], { maxBuffer: 64 * 1024 * 1024 }).catch((error) => {
+      throw new Error(`${script} failed:\n${`${error.stdout}${error.stderr}`.trim().split("\n").slice(-12).join("\n")}`, { cause: error });
+    });
+    return await collect(folder);
   } finally {
     await rm(folder, { recursive: true, force: true });
   }
-  const sorted = Object.fromEntries([...Object.keys(rebuiltModels), "hero"].filter((key) => record[key]).map((key) => [key, record[key]]));
-  await writeRecord(sorted);
-  return sorted;
+}
+
+/** Makes one model, and the pictures that belong to it, unless all of them are there and up to date. */
+async function make(name, source) {
+  const { script, pictures = {} } = models[name];
+  const target = at(MODEL_OUT, `${name}.glb`);
+  const [sourceSha256, recipe, old] = [checksum(await readFile(at(source))), await recipeOf(models[name]), (await readRecord())[name]];
+  const sumOf = async (file) => checksum(await readFile(file).catch(() => Buffer.alloc(0)));
+  const whole = (await Promise.all(Object.entries(pictures).map(async ([key, { file }]) => (await sumOf(at(file))) === old?.pictures?.[key]))).every(Boolean);
+  if (whole && old?.sourceSha256 === sourceSha256 && old.recipe === recipe && old.sha256 === (await sumOf(target))) return false;
+
+  const started = performance.now();
+  const shot = (folder, key) => path.join(folder, `${key}.png`);
+  await inBlender(
+    script,
+    source,
+    (folder) => ({ to: path.join(folder, "model.glb"), ...Object.fromEntries(Object.keys(pictures).map((key) => [key, shot(folder, key)])) }),
+    async (folder) => {
+      const data = await packGlb(await readFile(path.join(folder, "model.glb")));
+      if (data.length / 1024 > modelBudget.limit) throw new Error(`${name}.glb came out at ${(data.length / 1024).toFixed(0)} KB, over ${modelBudget.limit} KB.`);
+      const sums = {};
+      for (const [key, { file, webp }] of Object.entries(pictures)) {
+        const picture = await sharp(shot(folder, key)).webp({ effort: 6, smartSubsample: true, ...webp }).toBuffer();
+        await mkdir(path.dirname(at(file)), { recursive: true });
+        await writeFile(at(file), picture);
+        sums[key] = checksum(picture);
+      }
+      await writeFile(target, data);
+      await record(name, { source, sourceSha256, recipe, sha256: checksum(data), ...(Object.keys(sums).length && { pictures: sums }) });
+    },
+  );
+  console.log(`rebuilt ${source} -> ${name}.glb in ${((performance.now() - started) / 1000).toFixed(0)}s`);
+  return true;
 }
 
 export async function syncModels() {
   const { found, unknown, loose } = await findModels();
   for (const file of loose) console.warn(`WARN  ${file}: export it as one .glb file, loose .gltf files are skipped.`);
-  for (const file of unknown) {
-    console.warn(`WARN  ${file} matches no slot. Rename it to one of: ${Object.keys(modelSlots).join(", ")}.`);
-  }
-  for (const [slot, files] of Object.entries(found)) {
-    if (files.length > 1) throw new Error(`Two models for "${slot}": ${files.join(" and ")}. Keep one in ${MODEL_RAW}.`);
+  for (const file of unknown) console.warn(`WARN  ${file} is not known. Rename it to one of: ${Object.keys(modelSources).join(", ")}.`);
+  for (const [key, files] of Object.entries(found)) {
+    if (files.length > 1) throw new Error(`Two models for "${key}": ${files.join(" and ")}. Keep one in ${MODEL_RAW}.`);
   }
 
   await mkdir(at(MODEL_OUT), { recursive: true });
-  await rebuild(found);
   const entries = {};
-  for (const slot of Object.keys(modelSlots)) {
-    const target = at(MODEL_OUT, `${slot}.glb`);
-    const source = found[slot]?.[0];
-    if (!source) {
-      await rm(target, { force: true });
-      entries[slot] = null;
-      console.warn(`WARN  no model for "${slot}" in ${MODEL_RAW}: the page shows its generated stand-in.`);
-      continue;
-    }
-    const remade = slot in rebuiltModels;
-    const data = await readFile(remade ? target : at(source));
-    let facts;
-    try {
-      const { low, ...rest } = inspect(data);
-      facts = rest;
-      if (Math.abs(low) > rest.size[1] * 0.005) console.warn(`WARN  ${slot}.glb does not stand on Y = 0, it starts at ${low}.`);
-    } catch (error) {
-      throw new Error(`${source}: ${error.message}`, { cause: error });
-    }
-    const sha256 = checksum(data);
-    const same = existsSync(target) && checksum(await readFile(target)) === sha256;
-    if (!same) await writeFile(target, data);
-    entries[slot] = { url: `/models/${slot}.glb?v=${sha256.slice(0, 10)}`, source, rebuilt: remade, bytes: data.length, ...facts, sha256 };
-    const kb = data.length / 1024;
-    console.log(
-      `${remade ? "rebuilt" : same ? "same   " : "copied "} ${source} -> ${slot}.glb  ${kb.toFixed(0)} KB, ${facts.triangles.toLocaleString("en")} triangles` +
-        (kb > modelBudget.warn ? `  WARN above ${modelBudget.warn} KB` : ""),
-    );
-  }
+  await Promise.all(
+    Object.entries(models).map(async ([name, { source: key }]) => {
+      const source = found[key]?.[0];
+      if (!source) throw new Error(`${MODEL_RAW} has no ${key}.glb, and ${name}.glb is made from it.`);
+      const fresh = await make(name, source);
+      const data = await readFile(at(MODEL_OUT, `${name}.glb`));
+      const { low, ...facts } = inspect(data);
+      if (Math.abs(low) > facts.size[1] * 0.005) console.warn(`WARN  ${name}.glb does not stand on Y = 0, it starts at ${low}.`);
+      const sha256 = checksum(data);
+      const kb = data.length / 1024;
+      entries[name] = { url: `/models/${name}.glb?v=${sha256.slice(0, 10)}`, source, bytes: data.length, ...facts, sha256 };
+      console.log(`${fresh ? "new    " : "same   "} ${name}.glb  ${kb.toFixed(0)} KB, ${facts.triangles.toLocaleString("en")} triangles${kb > modelBudget.warn ? `  WARN above ${modelBudget.warn} KB` : ""}`);
+    }),
+  );
 
   // This folder only holds what the page uses.
   for (const file of await readdir(at(MODEL_OUT))) {
-    if (/\.glb$/.test(file) && !(path.parse(file).name in modelSlots)) {
+    if (/\.glb$/.test(file) && !(path.parse(file).name in models)) {
       await rm(at(MODEL_OUT, file));
       console.log(`removed ${file}, no longer used`);
     }
   }
 
-  const needs = Object.values(entries).flatMap((entry) => entry?.needs ?? []);
+  const needs = Object.values(entries).flatMap((entry) => entry.needs);
   if (needs.some((name) => name === "KHR_draco_mesh_compression" || name === "KHR_texture_basisu")) await copyDecoders();
 
-  const body = Object.entries(entries)
-    .map(([slot, entry]) => `  ${JSON.stringify(slot)}: ${JSON.stringify(entry, null, 2).replaceAll("\n", "\n  ")},`)
-    .join("\n");
+  const names = Object.keys(models);
+  const body = names.map((name) => `  ${name}: ${JSON.stringify(entries[name], null, 2).replaceAll("\n", "\n  ")},`).join("\n");
   await writeFile(
     at(GENERATED),
     `/* Written by \`npm run sync-assets\` from the files in ${MODEL_RAW}. Do not edit by hand. */\n\n` +
       `export type SyncedModel = {\n  /** The hash changes with the file, so a new model is never hidden by a cached one. */\n  url: string;\n` +
-      `  /** The original it was copied from, or rebuilt from by a script in scripts/models. */\n  source: string;\n  rebuilt: boolean;\n  bytes: number;\n  triangles: number;\n  /** Width, height and depth, in the model's own units. */\n  size: number[];\n` +
+      `  /** The original it was made from, by a script in scripts/models. */\n  source: string;\n  bytes: number;\n  triangles: number;\n  /** Width, height and depth, in the model's own units. */\n  size: number[];\n` +
       `  needs: string[];\n  textures: string[];\n  /** Has a display the site can draw on. */\n  screen: boolean;\n  sha256: string;\n};\n\n` +
-      `export const synced: Record<${Object.keys(modelSlots).map((slot) => JSON.stringify(slot)).join(" | ")}, SyncedModel | null> = {\n${body}\n};\n`,
+      `export const synced: Record<${names.map((name) => JSON.stringify(name)).join(" | ")}, SyncedModel> = {\n${body}\n};\n`,
   );
   return entries;
 }

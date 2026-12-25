@@ -2,20 +2,23 @@
  * Strict checks that need no browser. Run `npm run build` first: the last ones read the finished build.
  *   - every original in raw_GSM and raw_site, 3D models included, is byte-for-byte unchanged
  *   - every photograph on the site is the shop's own: a crop of an original on record that the shop itself
- *     published on profygsm.ro (no stock, nothing generated, nothing remote)
- *   - the three 3D models are made from today's original by today's script, at most 750 KB, standing on the ground
- *   - Three.js runs in two places, the hero and the StartPay terminal. The map is a small canvas of its own
- *   - the hero shows today's 3D phone, its one call line dials the shop, and its four acts keep their timing
- *   - Ce reparăm shows a before and an after for each of five things, by the scroll alone, and rises over the hero without a gap
- *   - on phones and tablets a swipe always moves the page, the terminal is seen whole, and no canvas leaves a hole
- *   - the story holds five years; the floating menu is gone
+ *     published on profygsm.ro (no stock, nothing remote)
+ *   - one 3D phone in one file, with four layers that come apart, and its cases: made from today's original by
+ *     today's scripts, at most 750 KB each, standing on the ground
+ *   - Three.js runs in one place, the hero. The map and the terminal are plain canvases without it
+ *   - the hero's picture is a photograph of today's 3D phone, its one call line dials the shop, its acts keep their timing
+ *   - the page is dark slate from end to end: every pair of ink and ground can be read, on glass over a white film too
+ *   - video lives behind the glass card alone, each clip encoded from the original on record, muted, fetched late
+ *   - every number that compares prices has a source and a day, and what is saved is worked out from them
+ *   - the terminal is photographed from all round, and its live display lies exactly on every picture
+ *   - on phones and tablets a swipe always moves the page
+ *   - the story holds five years, each with a photograph of the shop, and no film; the floating menu is gone
  *   - the timeline has five stages, marks none as the visitor's own, and leads to the call
  *   - nothing on the page sounds like a draft, a demonstration or an excuse: what was taken out stays out
  *   - the terminal carries StartPay's name and no other, its former one is nowhere in the project, and its words can be read
  *   - the map is real, has every landmark, and is only fetched when Locație comes near
  *   - reviews are word for word what they were, and every highlight is part of one
  *   - the shop is open when it is open, in summer, in winter and on holidays
- *   - video lives in Povestea magazinului alone, each clip encoded from the original on record, muted, fetched late
  *   - no names of staff, no cedilla letters; external links are the verified ones, their live status is reported
  *   - security: strict headers, a hash for every inline script of every page, no unknown file in public/
  *   - JavaScript, split into the site's own, Three.js, motion and the framework
@@ -26,22 +29,25 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { gzipSync } from "node:zlib";
-import { devices, journey, paymentPartner, paymentServices, promise, specialties } from "../src/content/services.ts";
-import { COUNT, frameAt, INTRO, LAST, STEP } from "../src/components/sections/reparam/frames.ts";
+import { journey, paymentPartner, paymentServices } from "../src/content/services.ts";
 import { googleRating, reviews } from "../src/content/reviews.ts";
 import { map, places, position } from "../src/content/iasi.generated.ts";
 import { START_INK, START_LOGO, START_ORANGE, startpayPaths } from "../src/components/brand/startpay-paths.ts";
 import { diplomas, history, story, trophy } from "../src/content/history.ts";
 import { openNow } from "../src/lib/openNow.ts";
-import { cases, casesNote } from "../src/content/hero.ts";
+import { accessories, cases, casesNote, steps } from "../src/content/hero.ts";
+import { front, SHEET, smallTurns, turns, VIEW } from "../src/content/turntable.generated.ts";
+import { brandNew, devices, fees, repairs, saved, value } from "../src/content/value.ts";
+import { PARTS } from "../src/three/layers.ts";
 import { closedDates, links, moved, site, statusAppLive } from "../src/content/site.ts";
 import { offered } from "../src/content/terminal.ts";
 import { synced } from "../src/three/models.generated.ts";
 import { clips as film, poster } from "../src/content/clips.generated.ts";
-import { CLIP_OUT, clipBudget, clips, filmPoster, hero, interimModels, logo, modelBudget, OUT_DIR, modelParts, photos, RAW_DIRS, rebuiltModels, smallOutput } from "./assets.config.mjs";
+import { CLIP_OUT, clipBudget, clips, filmPoster, hero, logo, modelBudget, models, OUT_DIR, photos, RAW_DIRS, smallOutput, turntable } from "./assets.config.mjs";
 import { builtPages, hashOf, inlineScripts } from "./csp.mjs";
 import { findClips } from "./sync-clips.mjs";
 import { checksum, findModels, inspect, readHeader, readRecord, recipeOf } from "./sync-models.mjs";
+import { sumOfPictures, TURNTABLE } from "./sync-turntable.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const at = (...p) => path.join(root, ...p);
@@ -99,11 +105,12 @@ check(award.source === "raw_GSM/PROFYGSM Top 10k Trophy.jpg" &&
 
 const approved = new Set([
   ...photos.flatMap((p) => [p.output, p.soft].filter(Boolean).map((f) => path.join(OUT_DIR, f))),
-  hero.drawing,
+  hero.open,
+  hero.apart,
   hero.die,
-  hero.dropIn,
   filmPoster,
   "src/app/icon.svg",
+  ...(await sumOfPictures()).files.map((file) => path.join(turntable.out, file)),
 ]);
 const strangers = [...srcFiles, ...publicFiles].filter((f) => IMAGE.test(f) && !approved.has(f));
 check(strangers.length === 0, "no stock or unknown image files", strangers.join(", "));
@@ -124,17 +131,23 @@ check(named.length === 0, "no names of staff on the page", named.join(", "));
 const cedilla = code.filter(([, t]) => /[şţŞŢ]/.test(t)).map(([f]) => f);
 check(cedilla.length === 0, "ș and ț everywhere, never ş or ţ", cedilla.join(", "));
 
-console.log(`NOTE  Hero picture: ${existsSync(at(hero.dropIn)) ? hero.dropIn : `${hero.drawing}, until ${hero.dropIn} exists`}`);
-check(existsSync(at(hero.dropIn)) || existsSync(at(hero.drawing)), "the hero has a picture", "npm run draw-hero");
 const record = await readRecord();
 const sumOf = async (file) => checksum(await readFile(at(file)).catch(() => Buffer.alloc(0)));
-const [frame, drawing, die] = await Promise.all([hero.frame, hero.drawing, hero.die].map(sumOf));
-check(
-  frame === record.smartphone?.frameSha256 && frame === record.hero?.frameSha256 && drawing === record.hero?.drawing && die === record.hero?.die,
-  "the hero's frame and lenses are those of today's 3D phone",
-  "npm run draw-hero",
-);
 const source = (file) => code.find(([f]) => f === file)?.[1] ?? "";
+const [open, apart] = await Promise.all([hero.open, hero.apart].map(sumOf));
+check(open === record.internals?.pictures?.hero && apart === record.internals?.pictures?.exploded, "the hero's two pictures are photographs of today's 3D phone", "npm run sync-assets");
+{
+  // A picture that is there but empty would pass every other check.
+  const { data, info } = await sharp(at(hero.open)).resize({ width: 60 }).raw().toBuffer({ resolveWithObject: true });
+  let solid = 0;
+  const tones = new Set();
+  for (let i = 0; i < data.length; i += info.channels) {
+    if (data[i + 3] <= 200) continue;
+    solid++;
+    tones.add(`${data[i] >> 4},${data[i + 1] >> 4},${data[i + 2] >> 4}`);
+  }
+  check(solid / (info.width * info.height) > 0.85 && tones.size > 40, "and the first one really shows a phone", `${tones.size} different tones`);
+}
 const teardown = source("src/components/graphics/Teardown.tsx");
 const heroControls = source("src/components/sections/opening/Acts.tsx");
 check(!/<a\b/.test(teardown) && (heroControls.match(/<CallLink\b/g) ?? []).length === 1 && (source("src/components/CallLink.tsx").match(/data-call\b[^>]*href=\{site\.phone\.href\}/g) ?? []).length === 1 && site.phone.href === "tel:+40746277555", "one call link outside the rotating phone dials the shop", site.phone.href);
@@ -144,13 +157,13 @@ const KB = 1024;
 
 // Film: one place only. The copies are encoded again, so they are never equal to the originals.
 // What must hold is that each was made from the original on record, and is still what was made.
-const STORY = "src/components/sections/story/Film.tsx";
+const FILM = "src/components/sections/valoare/Film.tsx";
 const originals = new Map(recorded.map(([sum, file]) => [file, sum]));
 const VIDEO = /\.(mp4|webm|mov|m4v|ogv)$/i;
 const videoFiles = [...srcFiles, ...publicFiles].filter((f) => VIDEO.test(f));
 const expected = clips.flatMap(({ output }) => [output, smallOutput(output)]).map((file) => path.join(CLIP_OUT, file));
 const otherVideo = videoFiles.filter((f) => !expected.includes(f));
-check(otherVideo.length === 0, "no video files but the three clips of the story, each in two sizes", otherVideo.join(", "));
+check(otherVideo.length === 0, "no video files but the three clips, each in two sizes", otherVideo.join(", "));
 const clipFiles = await findClips();
 console.log("\nFilm");
 for (const [i, { id, output }] of clips.entries()) {
@@ -189,44 +202,49 @@ const still = await readFile(at(filmPoster)).catch(() => null);
 check(Boolean(still) && checksum(still) === poster.sha256 && poster.sourceSha256 === film[0].sourceSha256, "the film's poster is the first frame of clip 1", still ? "" : "npm run sync-assets");
 
 const players = code.filter(([, t]) => /<video\b|createElement\(["']video/.test(t)).map(([f]) => f);
-check(players.length === 1 && players[0] === STORY, "<video> only in the story, never in the hero or at the terminal", players.join(", "));
-const player = code.find(([f]) => f === STORY)?.[1] ?? "";
+check(players.length === 1 && players[0] === FILM, "<video> behind the glass card alone: not in the hero, the story or at the terminal", players.join(", "));
+const player = source(FILM);
 const tags = player.match(/<video\b[\s\S]*?\/>/g) ?? [];
 const guarded = tags.length > 0 && tags.every((tag) => /\bmuted\b/.test(tag) && /\bplaysInline\b/.test(tag) && /preload="none"/.test(tag) && !/autoPlay|\bloop\b/.test(tag));
 check(guarded, "every <video> is muted, inline, fetched late and never starts by itself");
 check(
-  /usePresence\(/.test(player) && /\{loaded && \(/.test(player) && /const playing = running && !covered;/.test(player) && /set\(playing && wanted && !hidden\)/.test(player) && /prefers-reduced-motion/.test(player),
+  /usePresence\(/.test(player) && /\{loaded && \(/.test(player) && /set\(running && wanted && !hidden\)/.test(player) && /prefers-reduced-motion/.test(player),
   "the film exists only near the screen, plays only on it, and rests with less motion preferred",
 );
+check(/phone && small \? small\.url : url/.test(player), "phones get the small copies");
 const presence = code.find(([f]) => f === "src/three/usePresence.ts")?.[1] ?? "";
 check((presence.match(/new IntersectionObserver/g) ?? []).length === 3, "usePresence still watches the screen for it");
 console.log("");
 
 // Where Three.js runs, and which other canvases there are
-const canvases = code.filter(([f, t]) => f.startsWith("src/components/") && /@\/three\/scenes\//.test(t) && /dynamic\(/.test(t)).map(([f]) => path.basename(f, ".tsx"));
+const canvases = code.filter(([f, t]) => f.startsWith("src/components/") && /@\/three\/scenes\//.test(t)).map(([f]) => path.basename(f, ".tsx"));
 const stages = code.flatMap(([f, t]) => (t.match(/<Stage\b/g) ?? []).map(() => f));
 const threeScenes = code.filter(([f]) => f.startsWith("src/three/scenes/")).map(([f]) => path.basename(f, ".tsx"));
-check(canvases.sort().join() === "Opening,Partner" && stages.length === 2 && threeScenes.sort().join() === "HeroPhone,Kiosk", "Three.js in two places only: the hero's phone and the StartPay terminal", canvases.join(", "));
-const heavy = code.filter(([f, t]) => f.startsWith("src/components/") && !/\/(Opening|Partner)\.tsx$/.test(f) && /from ["'](three|@react-three|@\/three\/(Stage|scenes))/.test(t)).map(([f]) => f);
+check(canvases.join() === "Opening" && stages.length === 1 && threeScenes.join() === "HeroPhone", "Three.js in one place only, on one stage: the hero's phone", `${canvases.join(", ")}, ${stages.length} stage`);
+const heavy = code.filter(([f, t]) => f.startsWith("src/components/") && !/\/Opening\.tsx$/.test(f) && /from ["'](three|@react-three|@\/three\/(Stage|scenes|phone|cases|kit|paint|ModelViewer|loadGlb))/.test(t)).map(([f]) => f);
 const drawnOn = code.filter(([f, t]) => f.startsWith("src/components/") && /<canvas\b|createElement\("canvas"\)/.test(t)).map(([f]) => path.basename(f, ".tsx")).sort();
-check(heavy.length === 0 && drawnOn.join() === "CityMap", "one small canvas without it: the map", [...heavy, ...drawnOn].join(", "));
+const webgl = code.filter(([f, t]) => /getContext\("webgl/.test(t) && f !== "src/three/useStage.ts").map(([f]) => f);
+check(heavy.length + webgl.length === 0 && drawnOn.join() === "CityMap,Turntable", "two plain canvases without it: the map and the terminal", [...heavy, ...webgl, ...drawnOn].join(", "));
+const rig = source("src/three/phone.ts");
+const frameOf = rig.slice(rig.indexOf("    step(pose, dt) {"), rig.indexOf("    knock: ()"));
+check(frameOf.length > 400 && !/\bnew |\.clone\(|\.map\(|\.filter\(|\.\.\.|=> \{|\[\]/.test(frameOf) && /\.copy\(colour\)\.multiplyScalar/.test(frameOf), "taking the phone apart and lighting its layers leaves nothing behind in a frame");
 const bakery = code.filter(([, t]) => /from ["']sharp["']|require\(["']sharp/.test(t)).map(([f]) => f);
 check(bakery.length === 0, "sharp is used by scripts only, never by the site", bakery.join(", "));
 
 // The hero's four acts. Their timing is part of the design, so a change here must be made on purpose.
 const timeline = source("src/components/sections/opening/timeline.ts");
-const acts = [...timeline.matchAll(/\{ id: "(\w+)", name: "[^"]+", from: ([\d.]+), at: ([\d.]+) \}/g)].map(([, id, from, at_]) => ({ id, from: Number(from), at: Number(at_) }));
+const acts = [...timeline.matchAll(/\{ id: "(\w+)", from: ([\d.]+), at: ([\d.]+) \}/g)].map(([, id, from, at_]) => ({ id, from: Number(from), at: Number(at_) }));
 /** The page from top to bottom. */
 const CHAPTERS = ["acasa", "servicii", "despre", "startpay", "premii", "status", "locatie", "marci", "recenzii", "contact"];
 const places_ = [...CHAPTERS, ...acts.slice(1).map(({ id }) => id)];
 check(
-  acts.length === 4 && acts.slice(1).map(({ id }) => id).join() === specialties.map(({ id }) => id).join() && acts.every(({ from, at: goal }, i) => goal >= from && goal < (acts[i + 1]?.from ?? 9)),
-  "the hero plays four acts",
+  acts.length === 6 && acts.slice(1).map(({ id }) => id).join() === [...steps, accessories].map(({ id }) => id).join() && acts.every(({ from, at: goal }, i) => goal >= from && goal < (acts[i + 1]?.from ?? 9)),
+  "the hero plays six acts: the phone, its four layers, and its cases",
   acts.map(({ id }) => id).join(", "),
 );
 check(
-  acts.map(({ from, at: goal }) => `${from}/${goal}`).join() === "0/0,0.52/1.4,1.66/2.36,2.6/3.06" && /RUN = 4\.2;/.test(timeline) && /CASES = \[2\.84, 3\.22, 3\.55, 3\.88\]/.test(timeline) && /\[0\.24, 0\.76\],\s*\[2\.44, 2\.86\]/.test(timeline),
-  "the hero's acts, turns and cases keep their timing",
+  acts.map(({ from, at: goal }) => `${from}/${goal}`).join() === "0/0,0.5/1.35,1.95/2.6,3.2/3.85,4.4/5.05,5.75/6.45" && /RUN = 7\.6;/.test(timeline) && /--run: 7\.6;/.test(source("src/components/sections/Opening.module.css")) && /CASES = \[6\.2, 6\.56, 6\.9, 7\.24\]/.test(timeline),
+  "the hero's acts and cases keep their timing",
 );
 
 // The first screen: a title on either side of the phone, the call above it, and nothing in the corners
@@ -234,52 +252,39 @@ const actsCss = source("src/components/sections/opening/Acts.module.css");
 check(/writing-mode: vertical-rl/.test(actsCss) && /\{hero\.left\}/.test(heroControls) && /\{hero\.right\}/.test(heroControls) && heroControls.indexOf("<CallLink") < heroControls.indexOf("<h1") && !/<Logo\b|styles\.(brand|motto)/.test(heroControls), "the phone stands between two upright titles, with the call above it");
 check(!srcFiles.some((f) => /nav\/Dial|useActiveSection/.test(f)) && !/position: fixed/.test(source("src/components/nav/Anchors.tsx")) && !/data-dial/.test(all), "no floating menu");
 
-// Ce reparăm: ten states, each a recorded crop of an original the shop published, and nothing to press
-const reparam = source("src/components/sections/reparam/Reparam.tsx");
-const states = devices.flatMap(({ slot }) => ["inainte", "dupa"].map((state) => `reparam-${slot}-${state}.jpg`));
-const unproven = [];
-for (const output of states) {
-  const photo = photos.find((one) => one.output === output);
-  if (!photo || !known.has(photo.source) || !photo.url?.startsWith(UPLOADS) || !photo.crop || !reparam.includes(`@/assets/shop/${output}`)) {
-    unproven.push(output);
-    continue;
-  }
-  // Made again from the original, it has to be the very same file: nothing may be painted into one of them.
-  const again = await sharp(at(photo.source)).rotate().extract(photo.crop).resize({ width: photo.width, withoutEnlargement: true }).jpeg({ mozjpeg: true, ...photo.jpeg }).toBuffer();
-  if (!again.equals(await readFile(at(OUT_DIR, output)).catch(() => Buffer.alloc(0)))) unproven.push(output);
-}
-check(states.length === 10 && new Set(states).size === 10 && unproven.length === 0, "Ce reparăm: a before and an after for all five, each a direct crop of a shop photo proven on profygsm.ro", unproven.join(", "));
-check(new Set(states.map((output) => photos.find((one) => one.output === output)?.source)).size === 10, "ten different photos, none shown twice");
-const held = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].every((k) => [0, 0.25, 0.5].every((later) => Math.abs(frameAt(INTRO + k * STEP + later) - k) < 1e-9));
-const seenAll = new Set(Array.from({ length: 4000 }, (_, i) => Math.round(frameAt((i / 4000) * (INTRO + 9 * STEP + LAST)))));
-check(COUNT === 10 && held && LAST >= 0.5 && seenAll.size === 10, "the scroll passes every one of the ten, and holds each for at least half a screen");
-check(!/<button|onClick|onWheel|onTouch|preventDefault|setPointerCapture/.test(reparam) && !/touch-action|overscroll/.test(source("src/components/sections/reparam/Reparam.module.css")), "nothing in it to press, and nothing takes hold of a finger or a wheel");
-const gone = code.filter(([f, t]) => /Showcase|Platter|Carousel|ShownSlot|DeviceDrawing|SwapDial/.test(`${f}${t.replace(/SHOWCASE/g, "")}`)).map(([f]) => f);
-const old = srcFiles.filter((f) => /\/(refine|DeviceDrawing)\.|procedural\/(?!smartphone)|\/specialties\//.test(f));
-check(gone.length + old.length === 0 && !places_.some((id) => id in moved) && Object.values(moved).every((id) => places_.includes(id)), "nothing is left of the 3D dial and its props", [...gone, ...old].join(", "));
-check(
-  devices.map(({ name }) => name).join() === "iPhone și telefoane,Tablete,Console PS5,PC și laptopuri,Audio, TV și GPS" && devices.every(({ before, after, sight, repairs }) => before && after && sight && repairs) && /Laptopuri: display, tastatură, porturi, mufe\. Curățăm și refacem lipiturile plăcii video/.test(devices.find(({ id }) => id === "desktop").repairs),
-  "it still says what is repaired, for all five",
-);
-const told = [...promise, ...devices.flatMap(({ before, after }) => [before, after])].join(" ");
-check(!/\b(voastr\w*|vostru|voi|dumneavoastră|dvs|\w+(ați|eți|iți))\b/i.test(told), "its stories speak to one person, as the rest of the site does", told.match(/\b(voastr\w*|vostru|voi|\w+(ați|eți|iți))\b/i)?.[0] ?? "");
-check(/height: calc\(\(var\(--run\) \* var\(--beat\) \+ 2\) \* 100svh\)/.test(source("src/components/sections/Opening.module.css")) && /margin-top: -100svh/.test(source("src/components/sections/reparam/Reparam.module.css")), "Reparăm rises over the hero, which is still held: no empty page between them");
+// What was there before v4 stays away
+const gone = code.filter(([f, t]) => /[Rr]eparam\b|reparam-|Showcase|Platter|Carousel|DeviceDrawing|SwapDial|phoneScreens|terminalScreen|createDisplays/.test(`${f}${t}`)).map(([f]) => f);
+const old = [...srcFiles, ...publicFiles].filter((f) => /reparam|\/(refine|DeviceDrawing|Kiosk|Ground)\.|procedural\/(?!smartphone)|models\/(smartphone|payment-terminal)\.glb/.test(f));
+check(gone.length + old.length === 0 && !places_.some((id) => id in moved) && Object.values(moved).every((id) => places_.includes(id)) && ["decodari", "software", "specializari"].every((id) => id in moved), "nothing is left of the photo slideshow and the old displays, and links to them lead on", [...gone, ...old].join(", "));
+
+// The card of glass: numbers with a source and a day, and nothing of ProfyGSM's that the shop has not confirmed
+const card = `${source("src/components/sections/valoare/Card.tsx")}${source("src/components/sections/valoare/Valoare.tsx")}`;
+const market = [...fees, brandNew, ...repairs.map(({ price }) => price)];
+const DAY = /^20\d\d-\d\d-\d\d$/;
+check(market.every(({ lei, url, read, what }) => lei > 0 && /^https:\/\/[\w.-]+\.ro\//.test(url) && DAY.test(read) && what), `all ${market.length} market prices have a page and a day`);
+const newest = market.map(({ read }) => read).sort().at(-1);
+const said = new Intl.DateTimeFormat("ro-RO", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${newest}T12:00:00Z`));
+check(value.note.join(" ").includes(said) && /^Estimări din prețuri publice/.test(value.note[0]) && /Nu sunt prețurile ProfyGSM/.test(value.note[0]) && /animate pornind de la fotografii/.test(value.note[1]) && /value\.note\.map/.test(card), "the note says they are estimates, from when, and whose they are not", said);
+const age = Math.round((Date.now() - Date.parse(newest)) / 86_400_000);
+if (age > 90) console.log(`NOTE  The market prices in src/content/value.ts are ${age} days old: read them again.`);
+check(repairs.every(({ price }, i) => saved(i).lei === brandNew.lei - price.lei && saved(i).share === Math.round((1 - price.lei / brandNew.lei) * 100)), "what is saved is worked out from them", repairs.map((_, i) => `${saved(i).lei} lei, ${saved(i).share}%`).join("; "));
+check(value.views.map(({ id }) => id).join() === "diagnosticare,repari,garantie" && /role="tablist"/.test(card) && /ArrowRight/.test(card) && !/\d+\s*(luni|zile|ani)\b/i.test(JSON.stringify(value.care)), "three views, for keys and fingers, and no length of warranty that nobody has confirmed");
+check(devices.join(" · ") === "Telefoane · Tablete · Laptopuri · PC · Console · Audio, TV & GPS", "one line names everything the shop repairs");
+const spokenTo = [...steps, accessories].map(({ body }) => body).concat(value.title, value.text, value.note);
+check(!/\b(voastr\w*|vostru|voi|dumneavoastră|dvs|\w+(ați|eți|iți))\b/i.test(spokenTo.join(" ")), "its words speak to one person, as the rest of the site does");
+check(/height: calc\(\(var\(--run\) \* var\(--beat\) \+ 2\) \* 100svh\)/.test(source("src/components/sections/Opening.module.css")) && /margin-top: -100svh/.test(source("src/components/sections/valoare/Valoare.module.css")), "it rises over the hero, which is still held: no empty page between them");
 // Phones and tablets: what a finger does, and what a browser's own bars take away
-const kioskScene = source("src/three/scenes/Kiosk.tsx");
 const sheetCss = source("src/components/sections/location/Location.module.css");
 const upDown = /touch-action: pan-y pinch-zoom/;
 check([source("src/components/sections/Opening.module.css"), source("src/components/sections/Partner.module.css"), sheetCss].every((text) => upDown.test(text)) && !/touch-action: none|overscroll-behavior: none/.test(all), "a swipe up or down over the phone, the terminal and the map belongs to the page");
-const whole = Number(kioskScene.match(/const WHOLE = \{ tall: ([\d.]+)/)?.[1]);
-check(whole > synced["payment-terminal"].size[1] * 1.08 && /compact \? WHOLE : NEAR/.test(kioskScene), "below a desktop the whole terminal is in view, foot and all", `${whole} m for ${synced["payment-terminal"].size[1]} m`);
-check(/losses\.current\.length >= LOSSES/.test(source("src/three/useStage.ts")) && /\{late && \(/.test(source("src/components/sections/Partner.tsx")), "a late, failed or lost canvas leaves a flat terminal in its place, never a blank one");
 const tallest = code.filter(([f, t]) => f.endsWith(".css") && t.split("\n").some((line, i, lines) => /\b100vh\b/.test(line) && !/\b100[ds]vh\b/.test(lines[i + 1] ?? ""))).map(([f]) => f);
 check(tallest.length === 0, "no height counts on a screen without a browser's bars", tallest.join(", "));
-check(/@media \(hover: none\) \{\s*\.intro \{\s*position: absolute/.test(source("src/components/intro/Intro.module.css")), "on touch screens the intro is not fixed, or Safari would keep its bars navy");
+check(/@media \(hover: none\) \{\s*\.intro \{\s*position: absolute/.test(source("src/components/intro/Intro.module.css")), "on touch screens the intro is not fixed, or Safari would keep its colour in its bars");
 check(/links\.mapCredit/.test(source("src/components/sections/location/Location.tsx")) && !/\.note[^{}]*\{[^}]*display: none/.test(sheetCss.replace(/\.note span/g, "")), "the map names OpenStreetMap on every screen");
 const looks = source("src/three/cases.ts");
 check(cases.length === 4 && cases.every(({ id }) => new RegExp(`\\b${id}: \\{ color`).test(looks)) && !/Obsidian|Bleumarin|Fumuriu|Carbon/.test(casesNote) && /\{casesNote\}/.test(source("src/components/sections/opening/Acts.tsx")), "four cases, each with a look of its own, and a note that never says these four are for sale");
 const early = source("src/three/early.ts");
-check(!/from ["']three/.test(`${early}${timeline}${source("src/three/pose.ts")}${source("src/three/framing.ts")}${source("src/three/terminalLayout.ts")}`) && /whenIdle\(/.test(source("src/components/sections/Opening.tsx")), "the hero's models are fetched in the first quiet moment, by code without Three.js");
+check(!/from ["']three/.test(`${early}${timeline}${source("src/three/pose.ts")}${source("src/three/framing.ts")}${source("src/three/layers.ts")}`) && /whenIdle\(/.test(source("src/components/sections/Opening.tsx")), "the hero's models are fetched in the first quiet moment, by code without Three.js");
 // Whole @keyframes blocks, each to its own closing brace: a still filter elsewhere in the file is fine
 const moves = (text) => text.match(/@keyframes\s+[\w-]+\s*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g) ?? [];
 const blurred = code.filter(([f, t]) => f.endsWith(".css") && (moves(t).some((block) => /filter:/.test(block)) || /transition[^;]*filter/.test(t))).map(([f]) => f);
@@ -288,80 +293,89 @@ check(!/sessionStorage|localStorage/.test(all), "the intro remembers nothing, so
 
 // 3D models: raw_GSM is the source, public/models the result, models.generated.ts and built.json the record
 const { found, unknown, loose } = await findModels();
-check(unknown.length + loose.length === 0, "every 3D file in raw_GSM belongs to a slot", [...unknown, ...loose].join(", "));
+check(unknown.length + loose.length === 0, "every 3D file in raw_GSM is known", [...unknown, ...loose].join(", "));
 const slots = Object.entries(synced);
 const stale = [];
 console.log("\n3D models");
-for (const [slot, entry] of slots) {
-  const original = found[slot]?.[0];
-  if (!original) {
-    console.log(`  ${slot.padEnd(17)} no file: the generated stand-in is shown`);
-    if (entry) stale.push(slot);
-    continue;
-  }
-  const remade = slot in rebuiltModels;
-  const [raw, result] = await Promise.all([readFile(at(original)), readFile(at("public/models", `${slot}.glb`)).catch(() => null)]);
-  if (!result || !entry || entry.source !== original || entry.rebuilt !== remade || checksum(result) !== entry.sha256) {
-    stale.push(slot);
-    if (!result) continue;
-  }
-  if (!remade && checksum(raw) !== checksum(result)) stale.push(slot);
-  if (remade) {
-    const made = record[slot];
-    const fresh = made?.sourceSha256 === checksum(raw) && made.recipe === (await recipeOf(slot)) && made.sha256 === checksum(result);
-    if (!fresh) stale.push(slot);
-  }
+for (const [name, entry] of slots) {
+  const original = found[models[name]?.source]?.[0];
+  const [raw, result] = await Promise.all([readFile(at(original ?? "")).catch(() => Buffer.alloc(0)), readFile(at("public/models", `${name}.glb`)).catch(() => null)]);
+  const made = record[name];
+  if (!result || entry.source !== original || checksum(result) !== entry.sha256 || made?.sourceSha256 !== checksum(raw) || made.recipe !== (await recipeOf(models[name])) || made.sha256 !== entry.sha256) stale.push(name);
+  if (!result) continue;
   const facts = inspect(result);
   const size = result.length / KB;
-  const limit = remade ? modelBudget.rebuilt : modelBudget.limit;
-  const interim = interimModels.includes(slot);
-  const remark = size > limit ? `over ${limit.toFixed(0)} KB${interim ? ", noted as interim" : ""}` : size > modelBudget.warn ? `WARN  above ${modelBudget.warn} KB` : "";
-  console.log(
-    `  ${slot.padEnd(17)} ${size.toFixed(0).padStart(5)} KB  ${facts.triangles.toLocaleString("en").padStart(7)} triangles  ${remade ? "rebuilt" : "copied "}  ` +
-      `${facts.needs.map((n) => n.replace(/^(EXT|KHR)_/, "")).join(", ")}${remark && `  ${remark}`}`,
-  );
-  if (size > limit && !interim) check(false, `${slot}.glb is at most ${limit.toFixed(0)} KB`, `${size.toFixed(0)} KB`);
-  if (Math.abs(facts.low) > facts.size[1] * 0.005) check(false, `${slot}.glb stands on Y = 0`, `it starts at ${facts.low}`);
-  for (const [extension, folder] of [["KHR_draco_mesh_compression", "draco"], ["KHR_texture_basisu", "basis"]]) {
-    if (facts.needs.includes(extension)) check(existsSync(at("public/decoders", folder)), `${slot}.glb has its ${folder} decoder`, "npm run sync-assets");
-  }
+  console.log(`  ${name.padEnd(10)} ${size.toFixed(0).padStart(5)} KB  ${facts.triangles.toLocaleString("en").padStart(7)} triangles  ${facts.needs.map((n) => n.replace(/^(EXT|KHR)_/, "")).join(", ")}${size > modelBudget.warn ? `  WARN above ${modelBudget.warn} KB` : ""}`);
+  if (size > modelBudget.limit) check(false, `${name}.glb is at most ${modelBudget.limit} KB`, `${size.toFixed(0)} KB`);
+  if (Math.abs(facts.low) > facts.size[1] * 0.005) check(false, `${name}.glb stands on Y = 0`, `it starts at ${facts.low}`);
 }
-const triangles = slots.reduce((sum, [, entry]) => sum + (entry?.triangles ?? 0), 0);
-const weight = slots.reduce((sum, [, entry]) => sum + (entry?.bytes ?? 0), 0) / KB;
-console.log(`  ${"all together".padEnd(17)} ${weight.toFixed(0).padStart(5)} KB  ${triangles.toLocaleString("en").padStart(7)} triangles\n`);
-check(stale.length === 0, "every model is today's original, copied or rebuilt by today's script", stale.length ? `run npm run sync-assets: ${[...new Set(stale)].join(", ")}` : "");
+const triangles = slots.reduce((sum, [, entry]) => sum + entry.triangles, 0);
+const weight = slots.reduce((sum, [, entry]) => sum + entry.bytes, 0) / KB;
+console.log(`  ${"together".padEnd(10)} ${weight.toFixed(0).padStart(5)} KB  ${triangles.toLocaleString("en").padStart(7)} triangles\n`);
+check(stale.length === 0 && slots.length === 2, "both models are made from today's original by today's scripts", stale.length ? `run npm run sync-assets: ${stale.join(", ")}` : "");
+check(triangles < 70_000 && weight < 1000, "and are light enough for a phone");
 // The map is a .bin too, and has a check of its own further down.
 const extra = publicFiles.filter((f) => MODEL.test(f) && f !== "public/map/iasi.bin" && !slots.some(([slot, entry]) => entry && f === `public/models/${slot}.glb`));
 check(extra.length === 0, "nothing else in public/models", extra.join(", "));
 
-// What the rebuilds are for
-const partsOf = async (slot) => {
-  const { nodes = [], meshes = [], materials = [] } = readHeader(await readFile(at("public/models", `${slot}.glb`)));
-  return nodes.flatMap(({ name, mesh }) => (meshes[mesh]?.primitives ?? []).map(({ attributes, material }) => ({ name, attributes, material: materials[material] ?? {} })));
+// What the phone is for: one file, every layer on a node of its own
+const headerOf = async (name) => readHeader(await readFile(at("public/models", `${name}.glb`)));
+const partsOf = async (name) => {
+  const { nodes = [], meshes = [], materials = [] } = await headerOf(name);
+  return nodes.flatMap(({ name: called, mesh }) => (meshes[mesh]?.primitives ?? []).map(({ attributes, material }) => ({ name: called, attributes, material: materials[material] ?? {} })));
 };
-const [phone, shell, terminal] = await Promise.all(["smartphone", "case", "payment-terminal"].map(partsOf));
+const [phone, shell, { nodes }] = await Promise.all([partsOf("internals"), partsOf("case"), headerOf("internals")]);
+const childrenOf = (name) => (nodes.find((node) => node.name === name)?.children ?? []).map((i) => nodes[i].name).sort().join();
+check(
+  childrenOf("LayerDisplay") === "Glass,Panel" && childrenOf("LayerCameras") === "Bodies,Optic1,Optic2,Optic3,Rings" && childrenOf("LayerBoard") === "Board,Die" && childrenOf("LayerPower") === "Cell,Coil,Foot" && Object.keys(PARTS).every((name) => nodes.some((node) => node.name === name)),
+  "the phone comes apart into its four layers, and the page moves nothing that is not there",
+);
+check((source("src/three/models.ts").match(/synced\.\w+\.url/g) ?? []).join() === "synced.internals.url,synced.case.url", "one phone is fetched, once, and one case");
 // Vertex colours are multiplied into the material, so an old silver one would dull the new finish.
-const tinted = [...phone, ...shell, ...terminal].filter(({ attributes }) => "COLOR_0" in attributes);
+const tinted = [...phone, ...shell].filter(({ attributes }) => "COLOR_0" in attributes);
 check(tinted.length === 0, "no old vertex colours under the new finishes", [...new Set(tinted.map(({ name }) => name))].join(", "));
 const coats = ["Main", "UltraWide", "Telephoto"].map((lens) => phone.find(({ material }) => material.name === `${lens}Front`)?.material.extensions?.KHR_materials_iridescence?.iridescenceThicknessMaximum);
 check(coats.every(Boolean) && new Set(coats).size === 3, "the phone has three different rear lenses", coats.join(", "));
-check([phone, terminal].every((parts) => parts.some(({ name, attributes }) => name === "Screen" && "TEXCOORD_0" in attributes)), "phone and terminal have a display the page can draw on");
-const has = (parts, names) => names.filter((name) => !parts.some((one) => one.name === name));
-const lacking = [...has(shell, ["Shell", "Lip", "Seat", "Logo", "Groove", "Tray", "TraySlot"]), ...has(terminal, ["Screen", "Sign", "LabelCash", "LabelCard", "LabelReceipt", "BillGlow", "CardGlow", "ReceiptGlow", "ShelfGlow", "Nfc1", "Nfc2", "Nfc3", "StartPay", "Plinth", "Sides"])];
-check(lacking.length === 0, "case and terminal have every part the page works with", lacking.join(", "));
+check(phone.some(({ material, attributes }) => material.name === "Screen" && "TEXCOORD_0" in attributes), "the phone has a display the page can draw on");
+const lacking = ["Shell", "Lip", "Seat", "Logo", "Groove"].filter((name) => !shell.some((one) => one.name === name));
+check(lacking.length === 0, "the case has every part the page works with", lacking.join(", "));
 const metal = shell.find(({ material }) => material.name === "LogoFace")?.material.pbrMetallicRoughness ?? {};
 check(metal.baseColorTexture && Math.abs(metal.metallicFactor - 0.62) < 0.01, "the logo in the cases is the brushed metal of the hero's processor");
-// The terminal is StartPay's: its mark, its orange, and nobody else's name
-const theirs = terminal.filter(({ name, material }) => /^(Logo|Groove|Mark|Word)/.test(name) || /^Logo/.test(material.name ?? ""));
+// The terminal: photographs all round, each with a display that lies exactly on it
+const { files: shots, sum: shotSum } = await sumOfPictures();
+const placesText = await readFile(at(TURNTABLE), "utf8").catch(() => "");
+const terminalRaw = await readFile(at(found[turntable.source]?.[0] ?? "")).catch(() => Buffer.alloc(0));
+check(
+  record.startpay?.pictures === shotSum && record.startpay.places === checksum(placesText) && record.startpay.sourceSha256 === checksum(terminalRaw) && record.startpay.recipe === `${await recipeOf(turntable)}-${checksum(JSON.stringify(turntable)).slice(0, 8)}`,
+  "the terminal's pictures are made from today's original by today's script",
+  "npm run sync-assets",
+);
+const weigh = async (list) => (await Promise.all(list.map(({ url }) => readFile(at("public", url.split("?")[0]))))).reduce((sum, { length }) => sum + length, 0) / KB;
+const [allRound, forPhones, face] = await Promise.all([weigh(turns), weigh(smallTurns), weigh([{ url: front }])]);
+check(turns.length === 48 && smallTurns.length === 24 && shots.length === 73 && allRound <= turntable.budget.all && forPhones <= turntable.budget.small && face <= turntable.budget.front, "48 pictures of it all round, 24 small ones for phones, one sharp front", `${allRound.toFixed(0)}, ${forPhones.toFixed(0)} and ${face.toFixed(0)} KB`);
+const shapes = await Promise.all([turns[0].url, smallTurns[0].url, front].map(async (url) => sharp(at("public", url.split("?")[0])).metadata()));
+check(shapes.every(({ width, height }) => Math.abs(width / height - VIEW.wide / VIEW.high) < 0.002) && turntable.size.wide === VIEW.wide && turntable.size.high === VIEW.high, "every picture has the shape of the camera's view, so nothing has to be fitted", shapes.map(({ width, height }) => `${width}x${height}`).join(", "));
+const corner = ({ place: [a, b, c, d, e, f, g, h] }, x, y) => [(a * x + b * y + c) / (g * x + h * y + 1), (d * x + e * y + f) / (g * x + h * y + 1)];
+const sheetAt = (turn) => [[0, 0], [SHEET.wide, 0], [SHEET.wide, SHEET.high], [0, SHEET.high]].map(([x, y]) => corner(turn, x, y));
+const facing = turns.filter(({ angle }) => Math.abs(angle) < 70);
+const strayed = facing.filter((turn) => sheetAt(turn).some(([x, y]) => x < 0 || y < 0 || x > VIEW.wide || y > VIEW.high * 0.4) || sheetAt(turn)[1][0] <= sheetAt(turn)[0][0]);
+const straight = sheetAt(turns.find(({ angle }) => angle === 0));
+check(strayed.length === 0 && Math.abs(straight[0][0] + straight[1][0] - VIEW.wide) < 1 && Math.abs(straight[0][1] - straight[1][1]) < 0.5, `the display lies inside all ${facing.length} pictures that show it, and level on the front`);
+const table = source("src/components/sections/partner/Turntable.tsx");
+const partnerCss = source("src/components/sections/Partner.module.css");
+check(/const \[LEANS, LOST\] = \[58, 70\]/.test(table) && /visibility = lean >= LOST \? "hidden"/.test(table) && /pointerEvents = lean >= LEANS \? "none"/.test(table) && !/object-fit/.test(partnerCss), "turned away it can neither be seen nor pressed, and no picture is stretched to fit");
+check(/<Image src=\{front\}/.test(table), "its front is an ordinary picture, there without any script");
+{
+  const { data } = await sharp(at("public", front.split("?")[0])).extract({ left: 260, top: 1500, width: 120, height: 120 }).resize(1, 1).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const [red, green, blue] = data;
+  check(red > 190 && green > 70 && green < 150 && blue < 80, "a matte orange cabinet", `rgb ${red} ${green} ${blue}`);
+}
 const kiosk = await readFile(at("scripts/models/kiosk.py"), "utf8");
-check(theirs.length === 0 && !/inlay|logo-paths/.test(kiosk) && !modelParts["payment-terminal"].some((file) => file.includes("logo-paths")), "no PROFYGSM on the terminal, only StartPay", theirs.map(({ name }) => name).join(", "));
-const coat = (name) => terminal.find(({ material }) => material.name === name)?.material.pbrMetallicRoughness;
-const [front, sides, enamel] = ["Coat", "Side", "StartFace"].map((name) => coat(name)?.baseColorFactor ?? [0, 0, 0]);
-check([front, sides].every(([r, g, b]) => r > 0.75 && g > 0.1 && g < 0.3 && b < 0.02) && Math.min(...enamel.slice(0, 3)) > 0.85 && coat("Coat").roughnessFactor >= 0.5, "a matte orange cabinet with a white mark");
+check(!/inlay|logo-paths/.test(kiosk) && !turntable.reads.some((file) => file.includes("logo-paths")) && /startpay-paths/.test(kiosk), "no PROFYGSM on the terminal, only StartPay");
 const light = (hex) => [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
 const contrast = (a, b) => (Math.max(light(a), light(b)) + 0.05) / (Math.min(light(a), light(b)) + 0.05);
-const display = source("src/three/terminalScreen.ts");
-check(/pen\.fillStyle = INK;\s*pen\.fillRect\(0, 0, WIDE, HEAD\)/.test(display) && /wordmark\(pen,/.test(display) && Object.values(startpayPaths).every((d) => /^M[MLHVCAZ\d .-]+Z$/.test(d)), "the display's header carries StartPay's own wordmark on its ink");
+const display = source("src/components/sections/partner/Display.tsx");
+check(/startpayPaths\.start/.test(display) && /startpayPaths\.pay/.test(display) && /\.head \{[^}]*background: var\(--start-ink\)/.test(partnerCss) && Object.values(startpayPaths).every((d) => /^M[MLHVCAZ\d .-]+Z$/.test(d)), "the display's header carries StartPay's own wordmark on its ink");
 const pairs = [[START_INK, "#ffffff"], [START_INK, START_LOGO], [START_ORANGE, START_INK]].map(([a, b]) => contrast(a, b));
 check(pairs.every((ratio) => ratio > 4.5), "and its words can be read", pairs.map((ratio) => `${ratio.toFixed(1)}:1`).join(", "));
 // The company had another name until 2023. Spelled so that this line does not find itself.
@@ -369,6 +383,33 @@ const FORMER = /q[i]wi/i;
 const everyFile = [...srcFiles, ...publicFiles, ...(await list("scripts"))];
 const former = (await Promise.all(everyFile.map(async (f) => (FORMER.test(f) || FORMER.test((await readFile(at(f))).toString("latin1")) ? f : null)))).filter(Boolean);
 check(former.length === 0 && paymentPartner.name === "StartPay" && paymentPartner.label === "Partener StartPay", "the terminal's former name is in no source, script, picture or model", former.join(", "));
+
+// Dark slate from end to end, and everything on it can be read
+const tokens = source("src/styles/tokens.css");
+const token = (name) => tokens.match(new RegExp(`--${name}: (#[0-9a-f]{6});`))?.[1] ?? "#000000";
+const grounds = ["ground-deep", "ground", "surface", "surface-high"];
+const read = [
+  ...grounds.flatMap((ground) => [["ink", ground, 7], ["ink-soft", ground, 4.5], ["ice", ground, 4.5], ["yellow", ground, 4.5]]),
+  ["etched", "steel", 4.5], ["ground", "ink", 7], ["ground", "yellow", 7],
+].map(([ink, ground, least]) => ({ ink, ground, least, ratio: contrast(token(ink), token(ground)) }));
+const faint = read.filter(({ ratio, least }) => ratio < least);
+check(faint.length === 0 && grounds.every((name) => light(token(name)) < 0.03), `dark slate, and all ${read.length} pairs of ink and ground can be read`, faint.map(({ ink, ground, ratio }) => `${ink} on ${ground} ${ratio.toFixed(1)}:1`).join(", ") || `the least is ${Math.min(...read.map(({ ratio }) => ratio)).toFixed(1)}:1`);
+{
+  // The worst that can lie under the glass is a white film: first darkened by the glass itself, then covered by its slate.
+  const glassCss = source("src/components/sections/valoare/Valoare.module.css");
+  const dims = [...glassCss.matchAll(/ {2}backdrop-filter: blur\((\d+)px\) saturate\([\d.]+\) brightness\(([\d.]+)\)/g)].map(([, blur, dim]) => ({ blur: Number(blur), dim: Number(dim) }));
+  const panes = [...(glassCss.match(/\.card \{[^}]*?background: linear-gradient\(([^;]+)\);/)?.[1] ?? "").matchAll(/rgb\((\d+) (\d+) (\d+) \/ ([\d.]+)\)/g)].map((m) => m.slice(1).map(Number));
+  const worst = dims.flatMap(({ dim }) => panes.map(([r, g, b, a]) => `#${[r, g, b].map((v) => Math.round(v * a + 255 * dim * (1 - a)).toString(16).padStart(2, "0")).join("")}`));
+  const [big, small] = ["ink", "ink-glass"].map((ink) => Math.min(...worst.map((ground) => contrast(token(ink), ground))));
+  check(worst.length >= 9 && big >= 7 && small >= 4.5, "on the glass too, even over a white film", `${big.toFixed(1)}:1 and ${small.toFixed(1)}:1`);
+  check(dims.slice(1).length >= 2 && dims.slice(1).every(({ blur }) => blur >= 10 && blur <= 12) && /\.frame \{[^}]*isolation: isolate/.test(glassCss), "phones get a small blur, on a frame of its own", dims.map(({ blur }) => `${blur}px`).join(", "));
+}
+const layout = source("src/app/layout.tsx");
+check(layout.includes(`themeColor: "${token("ground")}"`) && /color-scheme: dark/.test(source("src/app/globals.css")), "a phone browser's bars, and its scrollbars, are the page's own slate", token("ground"));
+const LIGHT = /#f3f6f9|#212756|#171b40|#10143a|#4d547f|#0049b7|#eff3f8|#e8edf5|rgb\((33 39 86|23 27 64)|var\(--(navy|bench|white|navy-soft|navy-deep|sign)\)/i;
+const pale = code.filter(([f, t]) => /\.(css|tsx?)$/.test(f) && !f.startsWith("src/three/procedural/") && f !== "src/three/paint.ts" && LIGHT.test(t)).map(([f]) => f);
+check(pale.length === 0, "nothing is left of the light page's colours", pale.join(", "));
+
 check(synced.case.bytes < 350 * KB, "the case weighs less than 350 KB", `${(synced.case.bytes / KB).toFixed(0)} KB`);
 console.log("");
 
@@ -382,12 +423,14 @@ check(ruled.length === 0, "no divider lines between sections", ruled.join(", "))
 
 // The order of the page
 const page = source("src/app/page.tsx");
-const order = ["<Opening", "<Reparam", "<Story", "<Partner", "<Awards", "<StatusFlow", "<Location", "<Brands", "<Reviews", "<Contact"].map((tag) => page.indexOf(tag));
+const order = ["<Opening", "<Valoare", "<Story", "<Partner", "<Awards", "<StatusFlow", "<Location", "<Brands", "<Reviews", "<Contact"].map((tag) => page.indexOf(tag));
 const ids = CHAPTERS.filter((id) => new RegExp(`id="${id}"`).test(all));
 check(order.every((at_, i) => at_ > (order[i - 1] ?? 0)) && ids.length === CHAPTERS.length, "ten chapters in one order, with the reviews right before the end");
 
 const tale = source("src/components/sections/story/Story.tsx");
 check(history.map(({ year }) => year).join() === "1998,2000,2012,2018,Azi" && !("note" in story) && /încercăm să fim cei mai Profy/.test(history.at(-1).text) && /history\.map/.test(tale) && !srcFiles.some((f) => /story\/(Ribbon|shape)/.test(f)), "the story holds five years, and ends with the shop's own words");
+const told = [...tale.matchAll(/@\/assets\/shop\/(story-\w+\.jpg)/g)].map(([, file]) => photos.find(({ output }) => output === file));
+check(told.length === 5 && told.every((photo) => photo && known.has(photo.source) && photo.url.startsWith(UPLOADS)) && new Set(told.map(({ source: from }) => from)).size === 5 && !/<video|Film|clips/.test(tale), "each with a photograph of the shop, five different ones, and no film");
 
 const brands = `${source("src/components/sections/Brands.tsx")}${source("src/components/sections/Brands.module.css")}`;
 check(!/<button|play-state|:hover|onPointer|paused/i.test(brands) && /infinite/.test(brands), "Mărci glides without a stop or a button");
@@ -413,9 +456,8 @@ check(["directions", "waze", "appleMaps"].every((key) => new RegExp(`links\\.${k
 check((cityMap.match(/fetch\(/g) ?? []).length === 1 && /if \(!mounted \|\| city\.current\) return;/.test(cityMap) && !code.some(([f, t]) => f !== "src/components/sections/location/CityMap.tsx" && /map\.url/.test(t)), "the city is fetched once, and only when Locație comes near");
 check(!/<iframe|maps\/embed|maps\.googleapis/.test(all), "no embedded map service");
 const panel = source("src/components/sections/partner/Panel.tsx");
-const shownOn = source("src/three/terminalScreen.ts");
-check(offered.length === 6 && offered.every(({ pays }) => pays.length > 0) && /onChoose\(i\)/.test(panel) && /offered\.forEach/.test(shownOn) && /pays\.join/.test(shownOn), "six services, chosen on the terminal's screen or by ordinary buttons, with what each covers");
-check(paymentServices.every((service) => !("steps" in service)) && !/receipt(Picture|s)|demonstrat/i.test(`${panel}${shownOn}${source("src/components/sections/Partner.tsx")}`), "nobody is taught how to use a payment terminal");
+check(offered.length === 6 && offered.every(({ pays }) => pays.length > 0) && /onChoose\(i\)/.test(panel) && /offered\.map/.test(display) && /pays\.join/.test(display) && /data-tile=/.test(display), "six services, chosen on the terminal's screen or by ordinary buttons, with what each covers");
+check(paymentServices.every((service) => !("steps" in service)) && !/receipt(Picture|s)|demonstrat/i.test(`${panel}${display}${source("src/components/sections/Partner.tsx")}`), "nobody is taught how to use a payment terminal");
 const leaked = code.filter(([f, t]) => f !== "src/content/services.ts" && /needsConfirmation/.test(t)).map(([f]) => f);
 check(leaked.length === 0, "notes about what is still to be confirmed never reach the page", leaked.join(", "));
 
@@ -475,7 +517,7 @@ check(tabs.length === 0, "every link to a new tab is noopener and noreferrer", t
 const chatty = code.filter(([, t]) => /console\.(log|debug|info)|debugger/.test(t)).map(([f]) => f);
 const secrets = [...code, ["next.config.ts", await readFile(at("next.config.ts"), "utf8")]].filter(([, t]) => /(gh[pousr]_\w{20,}|sk-[\w-]{20,}|AKIA[0-9A-Z]{16}|AIza[\w-]{30,}|-----BEGIN)/.test(t)).map(([f]) => f);
 check(chatty.length + secrets.length === 0, "no debug output and nothing that looks like a key", [...chatty, ...secrets].join(", "));
-const PUBLIC = /^public\/(images\/(teardown|story)\/[\w-]+\.webp|images\/hero-teardown\.webp|models\/(smartphone|case|payment-terminal)\.glb|videos\/story-[\w-]+\.mp4|map\/iasi\.bin|decoders\/.+)$/;
+const PUBLIC = /^public\/(images\/(teardown|story)\/[\w-]+\.webp|images\/startpay\/(\d\d(-s)?|front)\.webp|models\/(internals|case)\.glb|videos\/story-[\w-]+\.mp4|map\/iasi\.bin|decoders\/.+)$/;
 const odd = publicFiles.filter((f) => !PUBLIC.test(f));
 check(odd.length === 0, "public/ holds only what the page shows", odd.join(", "));
 
@@ -516,7 +558,7 @@ if (html) {
     // Strings that survive minification and belong to one library or to this project.
     ["Three.js", /THREE\.WebGLRenderer|R3F:|WebGLRenderer: |EXT_meshopt|DRACOLoader|KTX2Loader|MeshoptDecoder/],
     ["motion", /framer-motion|motionValue|useMotionValue/],
-    ["own", /data-jumping|jumpend|Așa a ajuns la noi|Ce vrei să plătești/],
+    ["own", /data-jumping|jumpend|Reparat corect costă|Ce vrei să plătești/],
   ];
   const size = { first: {}, later: {} };
   for (const file of new Set([...first, ...chunks])) {
@@ -531,10 +573,10 @@ if (html) {
   console.log(`  later, Three.js and scenes: ${line((size.later["Three.js"] ?? 0) + (size.later.own ?? 0))}`);
   check(!size.first["Three.js"], "no Three.js in the first load", line(size.first["Three.js"]));
   check((size.first.own ?? 0) < 45 * KB, "own JavaScript under 45 KB");
-  check(!html.includes("iasi.bin") && !/<link[^>]+(reparam|\.glb)/.test(html), "neither the city, nor the photos of Ce reparăm, nor a model is asked for by the first load");
+  check(!html.includes("iasi.bin") && !/<link[^>]+(\.mp4|\.glb|startpay)/.test(html) && !/<video/.test(html), "neither the city, nor a clip, nor a model, nor the terminal is asked for by the first load");
   const words = html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, " ");
   const scripts = await Promise.all(chunks.map((file) => readFile(at(".next", file), "utf8")));
-  const back = [...banned(words), ...banned(scripts.filter((text) => kinds[2][1].test(text) || /createTerminal|Rețea deblocată/.test(text)).join("\n"))];
+  const back = [...banned(words), ...banned(scripts.filter((text) => kinds[2][1].test(text)).join("\n"))];
   check(back.length === 0, "none of the words taken out is in the finished page or its scripts", [...new Set(back)].join(", "));
 
   // The headers of the finished build, and whether each inline script of each page may run under them

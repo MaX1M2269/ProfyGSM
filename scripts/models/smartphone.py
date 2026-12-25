@@ -1,21 +1,18 @@
-"""iPhone 18 Pro Max in Burgundy, from raw_GSM/smartphone.glb.
+"""The outside of the hero's phone: an iPhone 18 Pro Max in Burgundy, from raw_GSM/smartphone.glb.
 
-Kept: the frame, keys, plateau, back glass, display and every outside measure, so the hero's
-picture and the 3D phone still trade places without a change of shape.
+Kept: the frame, keys, plateau, back glass, display and every outside measure.
 New: the finish, and the whole rear camera. Three lenses with real depth, each one different.
 
-    --from raw_GSM/smartphone.glb --to public/models/smartphone.glb [--hero picture.png]
+Not run by itself: scripts/models/internals.py takes `parts` from here and puts the inside in.
 """
 import math
-import os
-import sys
 
-sys.dont_write_bytecode = True
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import *  # noqa: E402, F403
+from common import *  # noqa: F403
 
 given = arguments()
 parts = open_original(given["from"])
+#: Around each lens. More would not show on a phone that is never larger than a screen.
+SIDES = 52
 
 # ------------------------------------------------------------------ the finish
 
@@ -85,7 +82,7 @@ def lens(name, x, z, *, front, opening, rise, depth, films, shape=None, bend=1.0
     add([(7.36, STAND), (7.24, STAND - 0.06)], chamfer)
     # The barrel goes down in fine steps, each with a lit edge
     top, low = STAND - 0.34, 0.12
-    count = max(3, round((wide - front) / 0.24))
+    count = max(3, round((wide - front) / 0.36))
     add([(wide + 0.06, top)], baffle)
     for i in range(count):
         r = wide + (front + 0.05 - wide) * i / count
@@ -105,7 +102,7 @@ def lens(name, x, z, *, front, opening, rise, depth, films, shape=None, bend=1.0
     return turned(
         name, (x, PLATEAU, z), outline,
         [CROWN, CHAMFER, BAFFLE, coated(f"{name}Front", films[0]), coated(f"{name}Inner", films[1], "#020203"), HAIR],
-        slots[:-1], sides=84, shape=shape,
+        slots[:-1], sides=SIDES, shape=shape,
     )
 
 
@@ -132,7 +129,7 @@ lenses = [
     lens("Telephoto", *CENTRES["Telephoto"], front=5.3, opening=3.0, rise=0.58, depth=1.75, films=(255, 500), shape=squarish, bend=1.0),
 ]
 for x, z in CENTRES.values():
-    hole = turned("Hole", (x, PLATEAU, z), [(7.4, -1.95), (7.4, 1.0), (0.01, 1.0)], BLACK, sides=84)
+    hole = turned("Hole", (x, PLATEAU, z), [(7.4, -1.95), (7.4, 1.0), (0.01, 1.0)], BLACK, sides=SIDES)
     # Closed underneath too, or it could not be cut with.
     bottom = bmesh.new()
     bottom.from_mesh(hole.data)
@@ -147,40 +144,10 @@ LED = material("Flash", "#E9D9BC", 0.34, coat=0.8, coat_rough=0.08, glow=("#FFE9
 SENSOR = material("DepthSensor", "#08070B", 0.08, coat=1.0, film=380)
 FX, FLASH, DEPTH = -23.31, 137.64, 119.12
 extras = [
-    turned("FlashRing", (FX, PLATEAU, FLASH), [(3.62, -0.1), (3.62, 0.14), (3.5, 0.2), (3.24, 0.2), (3.14, 0.1), (3.12, -0.02)], CROWN, sides=56),
-    turned("FlashLight", (FX, PLATEAU, FLASH), [(3.12, 0.02), (2.6, 0.09), (2.56, 0.05), (2.1, 0.12), (2.06, 0.08), (1.5, 0.14), (1.46, 0.1), (0.8, 0.16), (0.05, 0.16)], LED, sides=56, sharp=20),
+    turned("FlashRing", (FX, PLATEAU, FLASH), [(3.62, -0.1), (3.62, 0.14), (3.5, 0.2), (3.24, 0.2), (3.14, 0.1), (3.12, -0.02)], CROWN, sides=40),
+    turned("FlashLight", (FX, PLATEAU, FLASH), [(3.12, 0.02), (2.6, 0.09), (2.56, 0.05), (2.1, 0.12), (2.06, 0.08), (1.5, 0.14), (1.46, 0.1), (0.8, 0.16), (0.05, 0.16)], LED, sides=40, sharp=20),
     turned("Mic", (FX, PLATEAU, 128.38), [(0.62, 0.03), (0.52, 0.03), (0.5, 0.012), (0.03, 0.012)], [CROWN, BLACK], [0, 0, 1], sides=28),
-    turned("Depth", (FX, PLATEAU, DEPTH), [(3.62, -0.1), (3.62, 0.12), (3.52, 0.17), (3.34, 0.17), (3.28, 0.1), (2.2, 0.13), (0.05, 0.14)], [CROWN, SENSOR], [0, 0, 0, 0, 1, 1], sides=56),
+    turned("Depth", (FX, PLATEAU, DEPTH), [(3.62, -0.1), (3.62, 0.12), (3.52, 0.17), (3.34, 0.17), (3.28, 0.1), (2.2, 0.13), (0.05, 0.14)], [CROWN, SENSOR], [0, 0, 0, 0, 1, 1], sides=40),
 ]
 join("Lenses", lenses)
 join("Sensors", extras)
-export(given["to"])
-
-# ------------------------------------------------------------------ the hero's picture
-
-if "hero" in given:
-    # The open phone of the hero, seen from behind: only the metal frame and the three cameras.
-    # scripts/draw-teardown.mjs lays them over its drawing of the inside. Same metal, same glass
-    # and same light as the 3D phone, so the scroll can swap one for the other.
-    INSET = 1.725  # where the drawing's own inside begins, 23 of its units
-    wide, tall, corner = 71.92 - INSET * 2, 150.02 - INSET * 2, 12.3 - INSET
-
-    def level(by, y):
-        return [(x, y, z + 75.01) for x, z in rounded(wide - by * 2, tall - by * 2, corner - by, steps=24, fullness=2)]
-
-    frame = cut(parts["Frame"], outward(skin("Inside", [level(0, 9), level(0, -9)], [SEAM])))
-    lip = outward(skin("Lip", [level(-0.1, 0.9), level(-0.02, 1.12), level(0.16, 1.02), level(0.3, 0.3), level(0.3, -2)], [CHAMFER, METAL], [0, 0, 1, 1], ends=(False, False)))
-    shown = [frame, lip, parts["Buttons"], bpy.data.objects["Lenses"]]
-    discard(*(item for item in list(bpy.data.objects) if item not in shown))
-    for item in shown:
-        item.data.transform(Matrix.Rotation(math.pi, 4, "Z"))
-    # The site's reflections are blurred a little, by studio.ts. Clear glass would mirror the lamps' hard edges.
-    for one in bpy.data.materials:
-        if one.name.endswith(("Front", "Inner")):
-            shader = next(node for node in one.node_tree.nodes if node.type == "BSDF_PRINCIPLED")
-            shader.inputs["Roughness"].default_value = shader.inputs["Coat Roughness"].default_value = 0.11
-    # The drawing is lit from the left, so the scene's lamp stands on that side here, and a slim
-    # window beside it draws one slanted highlight on each lens, at its own place on each curve.
-    studio(sun=(-3, 6, 6), window=((-3.4, 4.6, 8.2), 1.1, 5.2, -34, 7))
-    # 972 x 2000 units, two pixels to a unit, 13.332 units to a millimetre: the phone's own outline fills it.
-    photograph(given["hero"], 1944, 4000, 2000 / 13.332, samples=int(given.get("samples", 96)))

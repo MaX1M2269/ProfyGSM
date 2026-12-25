@@ -1,28 +1,24 @@
 /**
- * Draws the open phone of the hero, seen from behind with its back glass off, and bakes it into
- * one picture. Run `npm run draw-hero` after changing it.
+ * Draws the inside of the hero's phone, seen from behind with its back glass off, one picture for each
+ * layer that comes apart, and the face of its processor. Run `npm run draw-hero` after changing it, then
+ * `npm run sync-assets`, which builds the 3D phone from these pictures.
  *
- * Two hands make it. The metal frame, its keys and the three cameras are photographed from the
- * site's own 3D phone by scripts/models/smartphone.py, straight on and in the site's own light, so
- * the scroll can swap this picture for that model. Everything inside the frame is drawn here as
- * SVG and lit with SVG filters. Browsers render those slowly and not alike, so the page never
- * sees them: sharp turns both into WebP here, once, on this computer.
+ * Everything is drawn here as SVG and lit with SVG filters. Browsers render those slowly and not alike,
+ * so the page never sees them: sharp turns them into WebP here, once, on this computer.
+ *   scripts/models/art/*.webp   one layer each, laid by scripts/models/internals.py over parts with real depth
+ *   scripts/models/art/parts.json  where the solid parts of each layer are, so that depth fits the drawing
+ *   public/images/teardown/die.webp  the processor's face. The intro ends on it, and the 3D phone wears it
  *
- * The processor's face is a second picture, die.webp, because the intro ends on it too. Under it
- * a stamped steel bracket holds the display connectors against the board.
- *
- * The grid is 972 x 2000. All outside measures are those of raw_GSM/smartphone.glb, so the 3D
- * phone takes over without a change of shape: 13.332 units to a millimetre, a frame of 71.9 by
- * 150 mm with corners of 12.3 mm, and the same three lenses.
+ * The grid is 972 x 2000. All outside measures are those of raw_GSM/smartphone.glb: 13.332 units to a
+ * millimetre, a frame of 71.9 by 150 mm with corners of 12.3 mm, and the same three lenses.
  */
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
-import { hero as files } from "./assets.config.mjs";
+import { ART, hero as files } from "./assets.config.mjs";
 import { LOGO_VIEWBOX, logoPaths } from "../src/components/brand/logo-paths.ts";
 import { hero } from "../src/content/hero.ts";
-import { checksum, readRecord, writeRecord } from "./sync-models.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const [W, H] = [972, 2000];
@@ -165,7 +161,14 @@ defs.push(
 const place = (id, x, y, turn = 0) => `<use href="#${id}" transform="translate(${n(x)} ${n(y)})${turn ? ` rotate(${turn})` : ""}"/>`;
 const screw = (x, y, size = 1) => `<use href="#s" transform="translate(${n(x)} ${n(y)}) scale(${size}) rotate(${Math.floor(between(0, 72))})"/>`;
 
-const out = [];
+/** What is drawn, by the layer it belongs to, and the parts of it that stand up from that layer. */
+const art = { tray: [], board: [], cameras: [], cell: [], coil: [], foot: [] };
+const solids = [];
+let onto = "tray";
+const out = { push: (...items) => art[onto].push(...items) };
+/** `kind` tells internals.py how high and of what. A path, or a box with rounded corners. */
+const solid = (kind, x, y, w, h, r = 0) => solids.push({ layer: onto, kind, x: n(x), y: n(y), w: n(w), h: n(h), r });
+const outline = (kind, d) => solids.push({ layer: onto, kind, d });
 
 /* ------------------------------------------------------------------ the tray inside the frame */
 
@@ -206,11 +209,13 @@ for (const y of [336, 706, 1096, 1486]) {
 
 /* ------------------------------------------------------------------ the main board */
 
+onto = "board";
 const half = (hero.chip.size * W) / 2;
 const [cx, cy] = [hero.chip.x * W, hero.chip.y * H];
 // A wide block around the processor, with an arm up beside the cameras
 const board = "M566 78H846A30 30 0 0 1 876 108V1034A30 30 0 0 1 846 1064H126A30 30 0 0 1 96 1034V576A26 26 0 0 1 122 550H508A28 28 0 0 0 536 522V108A30 30 0 0 1 566 78Z";
 out.push(shadow(board, { by: 10, blur: 14, opacity: 0.75 }), shape(board, { fill: "#4c4a35", transform: "translate(0 2.4)" }), shape(board, { fill: "url(#mask)", filter: "url(#edge)" }));
+outline("board", board);
 defs.push(`<clipPath id="board"><path d="${board}"/></clipPath>`);
 const onBoard = [];
 
@@ -260,6 +265,7 @@ const code = (x, y, cell, color = "#a9adb5", opacity = 0.55) =>
   );
 const chip = (x, y, w, h, name, small) => {
   book(x, y, w, h);
+  solid("chip", x, y, w, h, 3);
   const d = box(x, y, w, h, 3);
   const size = Math.min(15, w / (name.length * 0.74));
   return [
@@ -291,6 +297,7 @@ const scatter = (id, w, h, count, gap) => {
     const y = Math.round(between(upper ? 90 : 562, upper ? 556 : 1050) / 4) * 4;
     if (!inBoard(x, y, a, b) || !free(x, y, a, b, gap)) continue;
     book(x, y, a, b);
+    if (id === "q" || id === "c") solid(id, x, y, a, b, 1);
     onBoard.push(place(id, x + a / 2, y + b / 2, across ? 0 : 90));
     i++;
   }
@@ -343,8 +350,10 @@ const can = (x, y, w, h, { name, small, holes } = {}) => {
   ];
 };
 out.push(can(720, 896, 138, 138, { holes: [7, 7] }));
+solid("can", 720, 896, 138, 138, 9);
 
 /* ------------------------------------------------------------------ cameras */
+onto = "cameras";
 
 /** The steel can each lens sits in. The lens itself comes with the frame's photograph. */
 const camera = (x, y) => {
@@ -392,16 +401,19 @@ for (const [d, sx, sy] of [
   ["M300 74H508A14 14 0 0 1 520 88V172A8 8 0 0 1 508 180C486 168 452 164 424 170L308 190A10 10 0 0 1 296 180V84A10 10 0 0 1 300 74Z", [326, 490], [98, 98]],
   ["M296 400A10 10 0 0 1 308 390L424 408C452 414 486 410 508 398A8 8 0 0 1 520 406V486A14 14 0 0 1 508 500H306A10 10 0 0 1 296 490Z", [326, 490], [476, 476]],
 ]) {
+  outline("brace", d);
   out.push(shadow(d, { by: 7, blur: 7, opacity: 0.7 }), shape(d, { fill: "url(#steel)", filter: "url(#raised)" }), brushed(d, 0.4), sx.map((x, i) => screw(x, sy[i])));
 }
 out.push(circle(408, 128, 7, { fill: "#0a0b0d" }), circle(408.6, 129, 7, { fill: "none", stroke: "#fff", "stroke-opacity": 0.55, "stroke-width": 1 }), text(408, 452, 12, "PG 95", { fill: "#565b65", "text-anchor": "middle", "letter-spacing": 1.6, "font-weight": 600 }));
 
 // Flash and depth sensor, on the far side of the arm
+onto = "board";
 const flash = [(36.43 + 23.31) * MM, (75.01 - 62.63) * MM];
 const depth = [(36.43 + 23.31) * MM, (75.01 - 44.11) * MM];
 {
   const [x, y] = flash;
   const d = box(x - 58, y - 58, 116, 116, 26);
+  solid("module", x - 58, y - 58, 116, 116, 26);
   out.push(
     shadow(d, { by: 8, blur: 7, opacity: 0.7 }), shape(d, { fill: "url(#graphite)", filter: "url(#raised)" }), brushed(d, 0.2),
     spun(x, y, 38, 45, { dark: 110, light: 250 }), circle(x, y, 38, { fill: "#caa251" }), circle(x, y, 37, { fill: "url(#led)" }),
@@ -414,6 +426,7 @@ const depth = [(36.43 + 23.31) * MM, (75.01 - 44.11) * MM];
 {
   const [x, y] = depth;
   const d = box(x - 56, y - 58, 112, 116, 26);
+  solid("module", x - 56, y - 58, 112, 116, 26);
   out.push(
     shadow(d, { by: 8, blur: 7, opacity: 0.7 }), shape(d, { fill: "url(#graphite)", filter: "url(#raised)" }), brushed(d, 0.2),
     spun(x, y, 41, 46, { dark: 60, light: 190 }), circle(x, y, 41, { fill: "#08080c" }),
@@ -425,6 +438,7 @@ const depth = [(36.43 + 23.31) * MM, (75.01 - 44.11) * MM];
 
 /* ------------------------------------------------------------------ battery, coil and magnets */
 
+onto = "cell";
 const cell = { x: 96, y: 1132, w: 780, h: 560 };
 {
   const { x, y, w, h } = cell;
@@ -451,6 +465,7 @@ const cell = { x: 96, y: 1132, w: 780, h: 560 };
     line(`M${x + w - 98} ${y + 56}h16M${x + w - 90} ${y + 48}v16`, { stroke: "#b8bcc3", "stroke-width": 2, opacity: 0.8 }),
   );
 }
+onto = "coil";
 const coil = { x: 486, y: 1416 };
 {
   const { x, y } = coil;
@@ -488,12 +503,14 @@ const coil = { x: 486, y: 1416 };
   out.push(ribbon(x - 24, y + 190, 48, 132, 0), line(`M${x - 11} ${y + 178}v136M${x + 11} ${y + 178}v136`, { stroke: "#6d3515", "stroke-width": 8 }), line(`M${x - 12} ${y + 178}v136M${x + 10} ${y + 178}v136`, { stroke: "#e8a873", "stroke-width": 3.4 }), line(`M${x - 13} ${y + 178}v136M${x + 9} ${y + 178}v136`, { stroke: "#fff1df", "stroke-opacity": 0.8, "stroke-width": 1 }));
 }
 // Antenna strips on both sides of the battery
+onto = "tray";
 for (const x of [70, W - 94]) {
   out.push(ribbon(x, 1172, 24, 416, 2));
   for (const y of [1190, 1376, 1560]) out.push(rect(x + 3, y, 18, 13, 2, { fill: "url(#gold)", filter: "url(#edge)" }));
 }
 
 /* ------------------------------------------------------------------ the foot: motor, port, speaker */
+onto = "foot";
 
 {
   const d = box(112, 1722, 308, 158, 18);
@@ -532,16 +549,19 @@ out.push(ribbon(434, 1716, 104, 158, 12), plug(440, 1700, 92, 30));
     Array.from({ length: 12 }, (_, i) => rect(451 + i * 6, 1878.5, 3.2, 9, 0.6, { fill: "url(#goldFlat)" })),
   );
 }
+onto = "tray";
 for (const x of [150, 180, 210, 240, 270, 300]) {
   for (const at of [x, W - x]) out.push(circle(at, 1918, 7.4, { fill: "#050608" }), circle(at + 0.4, 1919.2, 7.4, { fill: "none", stroke: "#fff", "stroke-opacity": 0.32, "stroke-width": 1 }));
 }
 
 // Flex connectors, insulating pads and stamped steel retaining bracket.
+onto = "board";
 {
-  const bracket = "M201 1022h154l24 16h205l23-16h128q13 0 13 13v63q0 12-13 12H604l-18-15H384l-23 15H201q-13 0-13-13v-62q0-13 13-13Z";
+  const bracket = "M201 1022H355L379 1038H584L607 1022H735C743.7 1022 748 1026.3 748 1035V1098C748 1106 743.7 1110 735 1110H604L586 1095H384L361 1110H201C192.3 1110 188 1105.7 188 1097V1035C188 1026.3 192.3 1022 201 1022Z";
   for (const x of [266, 600]) {
     out.push(ribbon(x, 1000, 76, 158, 9), plug(x - 20, 1003, 116, 27), plug(x - 20, 1095, 116, 30));
   }
+  outline("bracket", bracket);
   out.push(
     shadow(bracket, { by: 9, blur: 10, opacity: 0.95 }),
     shape(bracket, { fill: "url(#steel)", filter: "url(#raised)" }), brushed(bracket, 0.52),
@@ -562,18 +582,13 @@ const fasteners = [
   [112, 540], [548, 566], [862, 566], [862, 250], [108, 1082], [W - 108, 1082], [738, 912], [842, 1018], [104, 1706], [W - 104, 1706],
   [132, 1742], [400, 1742], [400, 1860], [132, 1860], [572, 1742], [840, 1742], [840, 1860], [572, 1860], [862, 96], [440, 1690], [532, 1690],
 ];
-out.push(fasteners.map(([x, y]) => screw(x, y, 0.94)));
+for (const [x, y] of fasteners) {
+  onto = y > 1710 ? "foot" : x > 100 && x < 872 && y < 1070 && (y > 545 || x > 545) ? "board" : "tray";
+  out.push(screw(x, y, 0.94));
+}
 
-// The walls of the frame throw their shadow in from the top left, and the room lights the whole.
-out.push(
-  group([shape(step(30), { fill: "none", stroke: "#000", "stroke-width": 34, "stroke-opacity": 0.62, filter: "url(#soft14)", transform: "translate(4 9)" })], { "clip-path": "url(#well)" }),
-  shape(step(39), { fill: "none", stroke: "#000", "stroke-opacity": 0.7, "stroke-width": 2 }),
-);
-radial("room", [[0, "#fff", 0.16], [0.6, "#fff", 0.03], [1, "#000", 0.16]], { cx: 0.24, cy: 0.1, r: 1.05 });
-out.push(shape(step(39), { fill: "url(#room)" }));
-
-const page = (width, height, body, more = "") =>
-  `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${width} ${height}" width="${width * SCALE}" height="${height * SCALE}"><defs>${defs.join("")}${more}</defs>${body}</svg>\n`;
+const page = (width, height, body) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${width} ${height}" width="${width * SCALE}" height="${height * SCALE}"><defs>${defs.join("")}</defs>${body}</svg>\n`;
 const picture = (svg) => sharp(Buffer.from(svg), { unlimited: true });
 
 /* ------------------------------------------------------------------ the processor's face */
@@ -621,18 +636,33 @@ const die = [
 
 /* ------------------------------------------------------------------ baking */
 
-const frame = await readFile(path.join(root, files.frame)).catch(() => {
-  throw new Error(`${files.frame} is missing. Run \`npm run sync-assets\` to photograph it from the 3D phone.`);
-});
-const svg = page(W, H, out.flat(9).filter(Boolean).join(""));
-const [inside, faceOfDie] = await Promise.all([picture(svg).png().toBuffer(), picture(page(DIE, DIE, die)).webp({ quality: 88, effort: 6 }).toBuffer()]);
-const phone = await sharp(inside).composite([{ input: frame }]).webp({ quality: 90, alphaQuality: 100, effort: 5, smartSubsample: true }).toBuffer({ resolveWithObject: true });
-await mkdir(path.dirname(path.join(root, files.drawing)), { recursive: true });
-await Promise.all([writeFile(path.join(root, files.drawing), phone.data), writeFile(path.join(root, files.die), faceOfDie)]);
-// verify.mjs reads here that the hero shows today's 3D phone, not an older one.
-const record = await readRecord();
-record.hero = { frameSha256: checksum(frame), drawing: checksum(phone.data), die: checksum(faceOfDie) };
-await writeRecord(record);
-if (process.argv.includes("--svg")) await writeFile(process.argv[process.argv.indexOf("--svg") + 1], svg);
-console.log(`${files.drawing}  ${phone.info.width}x${phone.info.height}  ${(phone.data.length / 1024).toFixed(0)} KB, from ${(svg.length / 1024).toFixed(0)} KB of SVG and ${files.frame}`);
-console.log(`${files.die}  ${Math.round(DIE * SCALE)} px  ${(faceOfDie.length / 1024).toFixed(0)} KB`);
+/** Which part of the grid each picture shows, and its width in pixels: no wider than a screen ever shows it. */
+const CROPS = {
+  tray: { x: 0, y: 0, w: 972, h: 2000, wide: 480, quality: 74 },
+  board: { x: 84, y: 66, w: 804, h: 1100, wide: 1024, quality: 76 },
+  cameras: { x: 60, y: 62, w: 472, h: 544, wide: 448, quality: 78 },
+  cell: { x: 92, y: 1128, w: 788, h: 568, wide: 640, quality: 78 },
+  coil: { x: 244, y: 1174, w: 484, h: 566, wide: 512, quality: 72 },
+  foot: { x: 104, y: 1694, w: 764, h: 232, wide: 704, quality: 78 },
+};
+const at = (file) => path.join(root, file);
+await Promise.all([mkdir(at(ART), { recursive: true }), mkdir(path.dirname(at(files.die)), { recursive: true })]);
+await Promise.all(
+  Object.entries(CROPS).map(async ([name, { x, y, w, h, wide, quality }]) => {
+    const drawing = await picture(page(W, H, art[name].flat(9).filter(Boolean).join(""))).png().toBuffer();
+    const { data, info } = await sharp(drawing)
+      .extract({ left: x * SCALE, top: y * SCALE, width: w * SCALE, height: h * SCALE })
+      .resize({ width: wide })
+      // Whatever lies round a part is never seen, so it need not be kept: the parts' own edges run out into it.
+      .flatten({ background: "#15161a" })
+      .webp({ quality, effort: 6, smartSubsample: true })
+      .toBuffer({ resolveWithObject: true });
+    await writeFile(at(`${ART}/${name}.webp`), data);
+    console.log(`${ART}/${name}.webp  ${info.width}x${info.height}  ${(data.length / 1024).toFixed(0)} KB`);
+  }),
+);
+const boxes = Object.fromEntries(Object.entries(CROPS).map(([name, { x, y, w, h }]) => [name, [x, y, w, h]]));
+await writeFile(at(`${ART}/parts.json`), `${JSON.stringify({ unit: MM, crops: boxes, die: [n(cx - half), n(cy - half), n(half * 2)], solids })}\n`);
+const faceOfDie = await picture(page(DIE, DIE, die)).webp({ quality: 88, effort: 6 }).toBuffer();
+await writeFile(at(files.die), faceOfDie);
+console.log(`${files.die}  ${Math.round(DIE * SCALE)} px  ${(faceOfDie.length / 1024).toFixed(0)} KB\nNow run \`npm run sync-assets\`: the 3D phone is built from these.`);

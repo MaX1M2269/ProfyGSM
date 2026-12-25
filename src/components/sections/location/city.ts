@@ -13,24 +13,27 @@ const TILE = 420;
 const OWN = "Bd. Tudor Vladimirescu";
 const AREAS = new Set<string>(["green", "pitch", "campus", "water", "low", "tall", "shop"]);
 
+/** The city at night, in the slate of the page: water and the shop's own boulevard are the only colours. */
 const paint = {
-  ground: "#eff3f8",
-  green: "#d9e9dd",
-  pitch: "#c9e0d0",
-  campus: "rgb(0 160 225 / 0.075)",
-  water: "#b9dff1",
-  edge: "#cfd8e5",
-  road: "#ffffff",
-  rail: "#c0c8d6",
-  tram: "#8d97b3",
-  low: "#d5dde9",
-  tall: "#bcc7da",
-  shade: "rgb(33 39 86 / 0.11)",
-  line: "rgb(33 39 86 / 0.17)",
-  blue: "#00a0e1",
-  navy: "#212756",
-  soft: "#4d547f",
+  ground: "#181a20",
+  green: "#1c2625",
+  pitch: "#20302d",
+  campus: "rgb(108 200 242 / 0.05)",
+  water: "#17323f",
+  edge: "#14161b",
+  road: "#363b46",
+  rail: "#3b414c",
+  tram: "#0c3f56",
+  low: "#252932",
+  tall: "#2f343f",
+  shade: "rgb(0 0 0 / 0.3)",
+  line: "rgb(222 230 244 / 0.1)",
+  blue: "#2a9fd0",
   yellow: "#fdf100",
+  outline: "#0d0f13",
+  halo: "rgb(20 22 27 / 0.92)",
+  big: "#dfe4ec",
+  small: "#a6aebb",
 };
 
 /** Metres across, and never thinner than this many pixels. */
@@ -153,7 +156,7 @@ export function drawCity(pen: CanvasRenderingContext2D, { city, names }: City, v
     pen.globalAlpha = 1;
   }
   fill("shop", paint.yellow);
-  stroke("shop", paint.navy, 0, 2);
+  stroke("shop", paint.outline, 0, 2);
 
   if (!written) return;
   // Names of streets, the big ones first, wherever there is room for them.
@@ -176,12 +179,12 @@ export function drawCity(pen: CanvasRenderingContext2D, { city, names }: City, v
     used.push(box);
     pen.translate(px, py);
     pen.rotate(turn);
-    // The shop's own boulevard is blue, so its name is written on it in white.
+    // The shop's own boulevard is lit, so its name is written on it in the dark.
     const own = text === OWN;
     pen.lineWidth = 4;
-    pen.strokeStyle = own ? "#0077ad" : "rgb(255 255 255 / 0.94)";
+    pen.strokeStyle = own ? paint.blue : paint.halo;
     pen.strokeText(text, 0, 0.5);
-    pen.fillStyle = own ? "#fff" : big ? paint.navy : paint.soft;
+    pen.fillStyle = own ? paint.outline : big ? paint.big : paint.small;
     pen.fillText(text, 0, 0.5);
   }
 }

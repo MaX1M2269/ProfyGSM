@@ -1,9 +1,10 @@
 /**
  * What the page tells the 3D phone, written on every scrolled frame and read on every drawn one.
- * The hero's 2D phone is moved by the same numbers, so either can stand in for the other.
+ * The hero's picture is moved by the same numbers, so either can stand in for the other.
  */
 export type Pose = {
-  /** Pixels below the middle of the frame, which is where the camera looks. */
+  /** Pixels right of and below the middle of the frame, which is where the camera looks. */
+  x: number;
   y: number;
   /** Its height in pixels, where it stands. */
   tall: number;
@@ -12,12 +13,12 @@ export type Pose = {
   pitch: number;
   /** 0 to 1: how much of what the hand turned counts. */
   free: number;
-  /** See displayAt in the hero's timeline. */
-  on: number;
+  /** 0 is the phone in one piece, 1 all of it apart. */
   open: number;
-  tests: number;
-  clock: number;
-  tray: number;
+  /** How far each of the four layers stands out: display, cameras, board, power. */
+  focus: number[];
+  /** 0 to 1: the rear glass, from out of sight to where it belongs. */
+  back: number;
   /** Which case it should wear, or -1, and how loose that one already is. */
   wear: number;
   loose: number;
@@ -26,8 +27,8 @@ export type Pose = {
 };
 
 export const createPose = (): Pose => ({
-  y: 0, tall: 1, yaw: -Math.PI, pitch: 0, free: 0,
-  on: 0, open: 0, tests: 0, clock: 0, tray: 0, wear: -1, loose: 0, still: false,
+  x: 0, y: 0, tall: 1, yaw: -Math.PI, pitch: 0, free: 0,
+  open: 0, focus: [0, 0, 0, 0], back: 0, wear: -1, loose: 0, still: false,
 });
 
 /** The part of the screen the camera is set up for, in pixels. The canvas itself is as large as the screen. */
